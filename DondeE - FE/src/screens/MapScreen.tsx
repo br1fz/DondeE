@@ -83,7 +83,7 @@ interface Props {
   venues: Venue[];
   events: NightEvent[];
   selectedVenue: Venue | null;
-  onVenueSelect: (v: Venue) => void;
+  onVenueSelect: (v: Venue | null) => void;
   onReserve: (v: Venue, event?: NightEvent) => void;
   activeCity: City;
   onCityChange: (city: City) => void;
@@ -329,17 +329,33 @@ export default function MapScreen({
     return true;
   });
 
-  // Active venue
+  // Active venue (null initially so the map starts clear without the bottom sheet)
   const active =
     selectedVenue && filteredVenues.some((v) => v.id === selectedVenue.id)
       ? selectedVenue
-      : filteredVenues[0] || venues[0];
+      : null;
+
+  // Bottom sheet visibility: opens on venue tap, search/sector, or when "Eventos" chip is clicked
+  const isSheetOpen = Boolean(
+    active || 
+    searchQuery.trim().length > 0 || 
+    activeSector !== null || 
+    chip === "Eventos"
+  );
 
   // 3 events for active venue
-  const activeVenueEvents = events.filter((e) => e.venueId === active?.id);
+  const activeVenueEvents = active ? events.filter((e) => e.venueId === active.id) : [];
+
+  // All events for the current city / selection
+  const cityEvents = events.filter((e) => {
+    if (activeCity === "Gran Valparaíso" || isUnlimitedRadius) return true;
+    return e.city === activeCity;
+  });
 
   const pick = (v: Venue) => {
     onVenueSelect(v);
+    setExpanded(true);
+    setBottomTab("events");
     mapInstanceRef.current?.panTo([v.lat, v.lng], { animate: true, duration: 0.5 });
   };
 
@@ -385,6 +401,10 @@ export default function MapScreen({
 
     map.on("zoomend", () => {
       setCurrentZoom(map.getZoom());
+    });
+
+    map.on("click", () => {
+      onVenueSelect(null);
     });
 
     const timer = setTimeout(() => {
@@ -457,7 +477,11 @@ export default function MapScreen({
             </svg>
           </div>
           ${
-            v.hot
+            chip === "Eventos"
+              ? `<div style="position: absolute; top: -3px; right: -3px; width: 16px; height: 16px; border-radius: 99px; background: #9333ea; border: 1.5px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 9px; box-shadow: 0 0 10px #ec4899;">
+                  🎉
+                 </div>`
+              : v.hot
               ? `<div style="position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 99px; background: #f97316; border: 1px solid #07071a; display: flex; align-items: center; justify-content: center; font-size: 8px;">
                   🔥
                  </div>`
@@ -480,7 +504,7 @@ export default function MapScreen({
       });
       group.addLayer(marker);
     });
-  }, [filteredVenues, active]);
+  }, [filteredVenues, active, chip]);
 
   // 3. User location marker and PostGIS distance coverage circle
   useEffect(() => {
@@ -548,7 +572,7 @@ export default function MapScreen({
       <div ref={mapContainerRef} className="absolute inset-0 z-0 bg-[#07071a]" />
 
       {/* ── FLOATING MAP NAVIGATION CONTROLS (DEEP ZOOM, SCALE & LAYER PICKER) ── */}
-      <div className="absolute right-3.5 top-56 z-20 flex flex-col gap-2 pointer-events-auto">
+      <div className="absolute right-3.5 top-36 z-20 flex flex-col gap-2 pointer-events-auto">
         {/* Layer Selector button */}
         <div className="relative">
           <button
@@ -651,311 +675,276 @@ export default function MapScreen({
         </button>
       </div>
 
-      {/* ── DYNAMIC SCALE INDICATOR BADGE ── */}
-      <div className="absolute top-52 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-all">
-        <div className="px-3 py-1 rounded-full bg-black/85 backdrop-blur-md border border-purple-500/40 text-[10px] font-mono text-purple-200 shadow-2xl flex items-center gap-2 whitespace-nowrap">
+      {/* ── DYNAMIC SCALE INDICATOR BADGE (COMPACT & UNINTRUSIVE) ── */}
+      <div className="absolute top-36 left-3 z-20 pointer-events-none transition-all">
+        <div className="px-2.5 py-1 rounded-full bg-black/85 backdrop-blur-md border border-purple-500/40 text-[9px] font-mono text-purple-200 shadow-2xl flex items-center gap-1.5 whitespace-nowrap">
           <span>
             {currentZoom >= 16
-              ? "🔍 Nivel Calle / Bar"
+              ? "🔍 Calle"
               : currentZoom >= 13
-              ? "🏙️ Nivel Ciudad"
+              ? "🏙️ Ciudad"
               : currentZoom >= 10
-              ? "🗺️ Nivel V Región / Borde Costero"
+              ? "🗺️ Región"
               : currentZoom >= 6
-              ? "🇨🇱 Nivel País (Chile & Sudamérica)"
-              : "🌍 Nivel Continental / Mundial"}
+              ? "🇨🇱 País"
+              : "🌍 Global"}
           </span>
           <span className="w-1 h-1 rounded-full bg-purple-400" />
           <span className="text-cyan-300 font-bold">Z-{currentZoom}</span>
         </div>
       </div>
 
-      {/* ── TOP BAR & SEARCH ── */}
-      <div className="absolute top-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-20 pt-7 px-3.5">
-        {/* Brand + Client Switcher */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center shadow-[0_0_16px_rgba(168,85,247,0.6)]">
-              <span className="font-display font-extrabold text-white text-sm">D</span>
-            </div>
-            <div>
-              <span className="font-display font-extrabold text-white text-base tracking-tight leading-none block">
-                Donde<span className="text-purple-400">E</span>
-              </span>
-              <span className="font-mono text-[8px] text-white/40">
-                42 Locales · 126 Eventos · Multiciudad
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
+      {/* ── TOP FLOATING CONTROL BAR ── */}
+      <div className="absolute top-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-20 pt-4 px-3 pointer-events-auto flex flex-col gap-2">
+        {/* Row 1: Unified Floating Search & Profile Bar */}
+        <div
+          className="rounded-2xl border flex items-center gap-2 p-1.5 pl-3 shadow-2xl transition-all"
+          style={{
+            background: "rgba(10, 10, 26, 0.94)",
+            backdropFilter: "blur(24px)",
+            borderColor: "rgba(168, 85, 247, 0.35)",
+            boxShadow: "0 10px 32px rgba(0,0,0,0.65)",
+          }}
+        >
+          <span className="text-purple-400 text-xs">🔍</span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar evento, bar o sector (ej: Cerro Alegre, OVO, Reñaca)..."
+            className="w-full bg-transparent text-white text-xs placeholder-white/40 focus:outline-none font-sans"
+          />
+          {isSearchingDb && (
+            <span className="font-mono text-[9px] text-cyan-300 animate-pulse flex-shrink-0">
+              BD...
+            </span>
+          )}
+          {(searchQuery || activeSector) && (
             <button
-              onClick={onOpenDbModal}
-              title="Ver esquema SQL y PostGIS"
-              className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-mono text-purple-300 flex items-center gap-1 transition-all cursor-pointer"
+              onClick={() => {
+                setSearchQuery("");
+                setActiveSector(null);
+                setSelectedSearchedEvent(null);
+              }}
+              className="text-white/40 hover:text-white text-xs cursor-pointer px-1"
+              title="Limpiar búsqueda"
             >
-              <span>🗄️</span>
-              <span>PostGIS</span>
+              ✕
             </button>
+          )}
 
-            <button
-              onClick={onOpenClientDrawer}
-              title={`Cliente actual: ${activeClient.name}`}
-              className="flex items-center gap-1.5 p-1 pr-2 rounded-full border border-purple-500/40 bg-purple-950/40 hover:bg-purple-900/60 transition-all cursor-pointer"
-            >
-              <div
-                className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] font-bold shadow"
-                style={{ background: activeClient.avatarGradient }}
-              >
-                {activeClient.name.slice(0, 1)}
-              </div>
-              <span className="font-mono text-[9px] text-white/80 max-w-[65px] truncate">
-                {activeClient.name.split(" ")[0]}
-              </span>
-              {activeClient.activeTickets.length > 0 && (
-                <span className="w-3.5 h-3.5 rounded-full bg-pink-500 text-white text-[8px] font-bold flex items-center justify-center">
-                  {activeClient.activeTickets.length}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* City Switcher */}
-        <div className="flex p-1 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-purple-500/25 mb-2 shadow-lg">
-          {(["Valparaíso", "Viña del Mar", "Gran Valparaíso"] as City[]).map((c) => {
-            const isActive = activeCity === c && !isUnlimitedRadius;
-            return (
-              <button
-                key={c}
-                onClick={() => {
-                  onCityChange(c);
-                  setIsUnlimitedRadius(false);
-                }}
-                className={`flex-1 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
-                  isActive
-                    ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md"
-                    : "text-white/45 hover:text-white/80"
-                }`}
-              >
-                {c === "Valparaíso"
-                  ? "📍 Valparaíso (21)"
-                  : c === "Viña del Mar"
-                  ? "🌊 Viña del Mar (21)"
-                  : "🗺️ Gran Valpo (42)"}
-              </button>
-            );
-          })}
+          {/* Technical PostGIS button */}
           <button
-            onClick={() => {
-              setIsUnlimitedRadius(true);
-              onCityChange("Gran Valparaíso");
-              mapInstanceRef.current?.flyTo([-33.03, -71.58], 11, { duration: 1.2 });
-            }}
-            title="Ver todas las ciudades sin límites"
-            className={`px-2 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
-              isUnlimitedRadius
-                ? "bg-cyan-500 text-black shadow-md shadow-cyan-500/30"
-                : "text-cyan-400/80 hover:text-cyan-300"
-            }`}
+            onClick={onOpenDbModal}
+            title="Ver arquitectura PostGIS / Base de datos"
+            className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-purple-300 flex items-center justify-center text-xs transition-all cursor-pointer flex-shrink-0"
           >
-            🌐 Todo
+            🗄️
+          </button>
+
+          {/* User Profile Avatar Button */}
+          <button
+            onClick={onOpenClientDrawer}
+            title={`Perfil: ${activeClient.name} (Toca para ver tus reservas y entradas)`}
+            className="relative w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold border border-purple-500/50 shadow-md cursor-pointer flex-shrink-0 transition-transform active:scale-95"
+            style={{ background: activeClient.avatarGradient }}
+          >
+            {activeClient.name.slice(0, 1)}
+            {activeClient.activeTickets.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[8px] font-bold flex items-center justify-center border border-black shadow">
+                {activeClient.activeTickets.length}
+              </span>
+            )}
           </button>
         </div>
 
-        {/* GPS bar + Search input + User Limit Config */}
-        <div
-          className="rounded-2xl border"
-          style={{
-            background: "rgba(10,10,28,0.88)",
-            backdropFilter: "blur(20px)",
-            borderColor: "rgba(168,85,247,0.25)",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.55)",
-          }}
-        >
-          {/* Quick Search */}
-          <div className="flex items-center gap-2 px-3 py-1.5 border-b border-white/5">
-            <span className="text-white/40 text-xs">🔍</span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar evento, localidad o pub (ej: Cerro Alegre, Techno, OVO, Reñaca)..."
-              className="w-full bg-transparent text-white text-xs placeholder-white/30 focus:outline-none font-sans"
-            />
-            {isSearchingDb && (
-              <span className="font-mono text-[9px] text-cyan-300 animate-pulse flex-shrink-0">
-                BD...
-              </span>
-            )}
-            {(searchQuery || activeSector) && (
-              <button
-                onClick={() => {
-                  setSearchQuery("");
-                  setActiveSector(null);
-                  setSelectedSearchedEvent(null);
-                }}
-                className="text-white/40 hover:text-white text-xs cursor-pointer"
-                title="Limpiar búsqueda y filtros"
-              >
-                ✕
-              </button>
-            )}
+        {/* Row 2: City Selector & GPS Limit */}
+        <div className="flex items-center justify-between gap-2">
+          {/* City switcher pills */}
+          <div className="flex p-0.5 rounded-xl bg-[#0b0b24]/92 backdrop-blur-md border border-purple-500/30 shadow-lg">
+            {(["Valparaíso", "Viña del Mar"] as City[]).map((c) => {
+              const isActive = activeCity === c && !isUnlimitedRadius;
+              return (
+                <button
+                  key={c}
+                  onClick={() => {
+                    onCityChange(c);
+                    setIsUnlimitedRadius(false);
+                  }}
+                  className={`px-3 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
+                    isActive
+                      ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md"
+                      : "text-white/55 hover:text-white"
+                  }`}
+                >
+                  {c === "Valparaíso" ? "📍 Valparaíso" : "🌊 Viña"}
+                </button>
+              );
+            })}
+            <button
+              onClick={() => {
+                setIsUnlimitedRadius(true);
+                onCityChange("Gran Valparaíso");
+                mapInstanceRef.current?.flyTo([-33.03, -71.58], 11, { duration: 1.2 });
+              }}
+              title="Ver todas las ciudades sin límites"
+              className={`px-2.5 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
+                isUnlimitedRadius
+                  ? "bg-cyan-500 text-black shadow-md"
+                  : "text-cyan-400/80 hover:text-cyan-300"
+              }`}
+            >
+              🌐 Todo
+            </button>
           </div>
 
-          {/* GPS Position & User Defined Limit row */}
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 relative">
+          {/* GPS Status & Limit Button */}
+          <div className="relative">
             <button
-              onClick={onRequestGeoModal}
-              title="Actualizar o cambiar permisos GPS"
-              className="flex items-center gap-1.5 truncate flex-1 text-left cursor-pointer hover:opacity-85 transition-opacity"
+              onClick={() => setShowRadiusSelector(!showRadiusSelector)}
+              className={`font-mono text-[10px] px-2.5 py-1 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer shadow-lg backdrop-blur-md ${
+                isUnlimitedRadius
+                  ? "bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold"
+                  : "bg-[#0b0b24]/92 border-purple-500/35 text-purple-200 font-bold"
+              }`}
+              title="Configurar radio de búsqueda"
             >
-              <span className="text-xs">🛰️</span>
-              <span className="font-mono text-[9px] text-purple-300 font-semibold truncate">
-                {userCoordinates
-                  ? `${userCoordinates.label || "GPS Activo"} (${userCoordinates.latitude.toFixed(3)}, ${userCoordinates.longitude.toFixed(3)})`
-                  : `📍 ${CITY_GPS[activeCity].address}`}
-              </span>
-              {userCoordinates && (
-                <span className="w-1.5 h-1.5 rounded-full bg-green-400 shadow-[0_0_6px_rgba(34,197,94,0.9)] animate-pulse flex-shrink-0" />
-              )}
+              <span>🛰️</span>
+              <span>{isUnlimitedRadius ? "Sin Límite" : `${radius} km`}</span>
+              <span className="text-[8px] text-white/50">⚙️</span>
             </button>
 
-            {/* User defined exploration limit button */}
-            <div className="relative flex items-center">
-              <button
-                onClick={() => setShowRadiusSelector(!showRadiusSelector)}
-                className={`font-mono text-[9px] px-2 py-0.5 rounded-full border transition-all flex items-center gap-1 cursor-pointer ${
-                  isUnlimitedRadius
-                    ? "bg-cyan-500/20 border-cyan-400 text-cyan-300 font-bold shadow-[0_0_10px_rgba(34,211,238,0.3)]"
-                    : "bg-purple-950/50 border-purple-500/40 text-purple-200 font-bold"
-                }`}
-                title="Configurar límite de exploración territorial"
-              >
-                <span>{isUnlimitedRadius ? "🌐 Sin Límite" : `Límite: ${radius}km`}</span>
-                <span className="text-[7px]">⚙️</span>
-              </button>
-
-              {/* Limit Configuration Modal / Dropdown */}
-              {showRadiusSelector && (
-                <div
-                  className="absolute right-0 top-full mt-2 p-2.5 rounded-2xl bg-[#09091e]/98 backdrop-blur-2xl border border-purple-500/40 shadow-2xl z-40 flex flex-col gap-2 min-w-[230px]"
-                >
-                  <div className="flex items-center justify-between text-[10px] font-mono pb-1 border-b border-white/10">
-                    <span className="font-bold text-purple-300">Definir Límite de Búsqueda</span>
-                    <button
-                      onClick={() => setShowRadiusSelector(false)}
-                      className="text-white/40 hover:text-white"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <p className="text-[9px] text-white/50 font-sans">
-                    Escala el rango de exploración según la ciudad o territorio deseado:
-                  </p>
-
-                  <div className="grid grid-cols-3 gap-1">
-                    {[
-                      { label: "3 km", km: 3, unl: false },
-                      { label: "8 km", km: 8, unl: false },
-                      { label: "15 km", km: 15, unl: false },
-                      { label: "30 km", km: 30, unl: false },
-                      { label: "50 km", km: 50, unl: false },
-                      { label: "∞ Global", km: 50, unl: true },
-                    ].map((p) => (
-                      <button
-                        key={p.label}
-                        onClick={() => {
-                          setIsUnlimitedRadius(p.unl);
-                          if (!p.unl) setRadius(p.km);
-                          setShowRadiusSelector(false);
-                        }}
-                        className={`py-1 px-1 rounded-lg text-[9px] font-mono font-bold transition-all cursor-pointer text-center ${
-                          (p.unl && isUnlimitedRadius) || (!p.unl && !isUnlimitedRadius && radius === p.km)
-                            ? "bg-purple-600 text-white shadow-md shadow-purple-500/40 border border-purple-400"
-                            : "bg-white/5 text-white/70 hover:bg-white/10 border border-white/5"
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {!isUnlimitedRadius && (
-                    <div className="pt-1 flex items-center gap-2 border-t border-white/5 mt-1">
-                      <span className="font-mono text-[9px] text-white/40">Manual:</span>
-                      <input
-                        type="range"
-                        min={1}
-                        max={50}
-                        value={radius}
-                        onChange={(e) => setRadius(Number(e.target.value))}
-                        className="w-full"
-                      />
-                      <span className="font-mono text-[9px] text-purple-300 font-bold w-8 text-right">
-                        {radius}km
-                      </span>
-                    </div>
-                  )}
+            {/* Radius Selector Dropdown */}
+            {showRadiusSelector && (
+              <div className="absolute right-0 top-full mt-2 p-2.5 rounded-2xl bg-[#09091e]/98 backdrop-blur-2xl border border-purple-500/40 shadow-2xl z-40 flex flex-col gap-2 min-w-[220px]">
+                <div className="flex items-center justify-between text-[10px] font-mono pb-1 border-b border-white/10">
+                  <span className="font-bold text-purple-300">Radio de Búsqueda</span>
+                  <button
+                    onClick={() => setShowRadiusSelector(false)}
+                    className="text-white/40 hover:text-white cursor-pointer"
+                  >
+                    ✕
+                  </button>
                 </div>
-              )}
-            </div>
+
+                <div className="grid grid-cols-3 gap-1">
+                  {[
+                    { label: "3 km", km: 3, unl: false },
+                    { label: "8 km", km: 8, unl: false },
+                    { label: "15 km", km: 15, unl: false },
+                    { label: "30 km", km: 30, unl: false },
+                    { label: "50 km", km: 50, unl: false },
+                    { label: "∞ Global", km: 50, unl: true },
+                  ].map((p) => (
+                    <button
+                      key={p.label}
+                      onClick={() => {
+                        setIsUnlimitedRadius(p.unl);
+                        if (!p.unl) setRadius(p.km);
+                        setShowRadiusSelector(false);
+                      }}
+                      className={`py-1 px-1 rounded-lg text-[9px] font-mono font-bold transition-all cursor-pointer text-center ${
+                        (p.unl && isUnlimitedRadius) || (!p.unl && !isUnlimitedRadius && radius === p.km)
+                          ? "bg-purple-600 text-white shadow-md shadow-purple-500/40 border border-purple-400"
+                          : "bg-white/5 text-white/70 hover:bg-white/10 border border-white/5"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                {!isUnlimitedRadius && (
+                  <div className="pt-1 flex items-center gap-2 border-t border-white/5 mt-1">
+                    <span className="font-mono text-[9px] text-white/40">Manual:</span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={50}
+                      value={radius}
+                      onChange={(e) => setRadius(Number(e.target.value))}
+                      className="w-full"
+                    />
+                    <span className="font-mono text-[9px] text-purple-300 font-bold w-8 text-right">
+                      {radius}km
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Category Chips */}
-        <div className="flex gap-1.5 mt-2 overflow-x-auto pb-1 scrollbar-hide">
-          {CHIPS.map((c) => (
-            <button
-              key={c}
-              onClick={() => setChip(c)}
-              className="flex-shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-medium font-display transition-all cursor-pointer"
-              style={
-                chip === c
-                  ? {
-                      background: "linear-gradient(135deg,rgba(168,85,247,0.4),rgba(236,72,153,0.3))",
-                      border: "1px solid rgba(168,85,247,0.6)",
-                      color: "#e9d5ff",
-                    }
-                  : {
-                      background: "rgba(255,255,255,0.06)",
-                      border: "1px solid rgba(255,255,255,0.1)",
-                      color: "rgba(255,255,255,0.45)",
-                    }
-              }
-            >
-              {c === "Eventos" ? "🎉 126 Eventos" : c}
-            </button>
-          ))}
+        {/* Row 3: Category Filter Chips (High Contrast, Solid & Clearly Visible) */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+          {[
+            { id: "Todos", icon: "✨", label: "Todos" },
+            { id: "Bares", icon: "🍸", label: "Bares" },
+            { id: "Pubs", icon: "🍻", label: "Pubs" },
+            { id: "Clubs", icon: "🪩", label: "Clubs" },
+            { id: "Eventos", icon: "🎉", label: "Eventos (126)" },
+          ].map((item) => {
+            const isSelected = chip === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setChip(item.id)}
+                className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-display font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-lg backdrop-blur-md ${
+                  isSelected
+                    ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold border border-pink-400 shadow-[0_0_12px_rgba(168,85,247,0.6)]"
+                    : "bg-[#0b0b24]/95 hover:bg-[#16163b] text-white/90 border border-purple-500/35 hover:border-purple-400"
+                }`}
+              >
+                <span>{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* ── BOTTOM SHEET (LOCAL + 3 EVENTOS + RESEÑAS O RESULTADOS DE BD) ── */}
-      <div
-        className="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-2xl z-20 transition-all duration-300"
-        style={{
-          height: expanded || searchQuery.trim().length > 0 || activeSector !== null ? "78%" : "auto",
-        }}
-      >
+      {isSheetOpen && (
         <div
-          className="relative h-full flex flex-col overflow-hidden"
+          className="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-2xl z-20 transition-all duration-300 animate-slide-up"
           style={{
-            background:
-              "linear-gradient(180deg,rgba(8,8,24,0.0) 0%,rgba(8,8,24,0.96) 6%,rgba(8,8,24,0.99) 100%)",
-            backdropFilter: "blur(24px)",
-            borderTop: "1px solid rgba(168,85,247,0.2)",
-            borderRadius: "28px 28px 0 0",
-            boxShadow: "0 -20px 60px rgba(0,0,0,0.7)",
+            height: expanded || searchQuery.trim().length > 0 || activeSector !== null || chip === "Eventos" ? "78%" : "auto",
           }}
         >
-          {/* Drag Handle */}
-          <button
-            className="w-full flex justify-center pt-2 pb-1 flex-shrink-0 cursor-pointer"
-            onClick={() => setExpanded(!expanded)}
+          <div
+            className="relative h-full flex flex-col overflow-hidden"
+            style={{
+              background:
+                "linear-gradient(180deg,rgba(8,8,24,0.0) 0%,rgba(8,8,24,0.96) 6%,rgba(8,8,24,0.99) 100%)",
+              backdropFilter: "blur(24px)",
+              borderTop: "1px solid rgba(168,85,247,0.2)",
+              borderRadius: "28px 28px 0 0",
+              boxShadow: "0 -20px 60px rgba(0,0,0,0.7)",
+            }}
           >
-            <div className="w-10 h-[3px] rounded-full bg-white/25" />
-          </button>
+            {/* Header handle + Close button */}
+            <div className="flex items-center justify-between px-4 pt-2.5 pb-1 flex-shrink-0">
+              <div className="w-7" />
+              <button
+                className="flex justify-center flex-1 cursor-pointer py-1"
+                onClick={() => setExpanded(!expanded)}
+              >
+                <div className="w-10 h-[3px] rounded-full bg-white/30 hover:bg-white/60 transition-colors" />
+              </button>
+              <button
+                onClick={() => {
+                  onVenueSelect(null);
+                  setSearchQuery("");
+                  setActiveSector(null);
+                  setSelectedSearchedEvent(null);
+                  if (chip === "Eventos") setChip("Todos");
+                }}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition-colors"
+                title="Cerrar y volver al mapa"
+              >
+                ✕
+              </button>
+            </div>
 
           {/* Counts and Live Indicator */}
           <div className="flex items-center justify-between px-4 mb-2 flex-shrink-0">
@@ -970,6 +959,10 @@ export default function MapScreen({
                   </span>
                 )}
               </div>
+            ) : chip === "Eventos" && !active ? (
+              <span className="font-mono text-[9px] text-pink-300 uppercase tracking-wider font-bold">
+                🎉 Cartelera: {cityEvents.length} Eventos en {activeCity}
+              </span>
             ) : (
               <span className="font-mono text-[9px] text-white/50 uppercase tracking-wider">
                 {filteredVenues.length} locales en {activeCity} ({radius} km)
@@ -1480,6 +1473,101 @@ export default function MapScreen({
                 </div>
               )}
             </div>
+          ) : chip === "Eventos" && !active ? (
+            /* ═══════════════════════════════════════════════════════════════
+               MODE C: LIVE EVENTS CARTELERA (126 SIMULATED EVENTS)
+               ═══════════════════════════════════════════════════════════════ */
+            <div className="flex-1 flex flex-col overflow-hidden px-3.5">
+              <div className="flex items-center justify-between mb-2 flex-shrink-0">
+                <div>
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-pink-300 font-bold">
+                    🎉 Cartelera en Vivo · {activeCity}
+                  </span>
+                  <h3 className="font-display font-bold text-white text-sm">
+                    {cityEvents.length} Eventos Disponibles para Reserva
+                  </h3>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-green-400 shadow-[0_0_6px_rgba(34,197,94,0.9)] animate-pulse" />
+                  <span className="font-mono text-[9px] text-green-400 font-semibold uppercase">
+                    Aforo en Vivo
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-2 pb-6">
+                {cityEvents.map((evt) => {
+                  const host = venues.find((v) => v.id === evt.venueId) || venues[0];
+                  return (
+                    <div
+                      key={evt.id}
+                      className="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all flex flex-col gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                            <span className="font-mono text-[8px] px-1.5 py-0.2 rounded bg-purple-500/25 text-purple-300 font-bold border border-purple-500/30">
+                              {evt.genre}
+                            </span>
+                            <span className="font-mono text-[8px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-bold">
+                              📍 {evt.venueName}
+                            </span>
+                            <span className="font-mono text-[8px] px-1.5 py-0.2 rounded bg-pink-500/20 text-pink-300">
+                              Boletería: {evt.ticketProvider}
+                            </span>
+                            {evt.hot && (
+                              <span className="font-mono text-[8px] px-1.5 py-0.2 rounded bg-orange-500/20 text-orange-300 font-bold">
+                                🔥 DESTACADO
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="font-display font-bold text-white text-xs leading-snug">
+                            {evt.title}
+                          </h4>
+                          <p className="font-mono text-[9px] text-white/50 mt-0.5">
+                            📅 {evt.date} · ⏰ {evt.time}
+                          </p>
+                        </div>
+
+                        <div className="text-right flex-shrink-0">
+                          <span className="font-display font-bold text-sm text-emerald-400">
+                            {evt.price === 0 ? "Gratis" : `$${(evt.price / 1000).toFixed(0)}.000`}
+                          </span>
+                          <p className="font-mono text-[8px] text-emerald-400 font-semibold">
+                            {evt.availableCapacity} cupos
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="text-[10px] text-white/60 font-sans leading-relaxed">
+                        {evt.description}
+                      </p>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                        <span className="font-mono text-[9px] text-white/40 truncate max-w-[170px]">
+                          {evt.djsOrArtists.join(", ")}
+                        </span>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => pick(host)}
+                            className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white font-display text-[10px] font-bold cursor-pointer"
+                          >
+                            📍 Ver en Mapa
+                          </button>
+                          <button
+                            onClick={() => onReserve(host, evt)}
+                            className="px-3 py-1 rounded-xl font-display text-[10px] font-bold text-white shadow-md cursor-pointer flex items-center gap-1"
+                            style={{ background: "linear-gradient(135deg,#9333ea,#db2777)" }}
+                          >
+                            <span>🎟️ Reservar</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           ) : (
             /* ═══════════════════════════════════════════════════════════════
                MODE B: STANDARD VENUE CARD & 3 EVENTS / REVIEWS TABS
@@ -1646,48 +1734,50 @@ export default function MapScreen({
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-mono text-[10px] uppercase tracking-wider text-purple-300 font-bold">
-                          Cartelera: 3 Eventos en {active.name}
+                          🎉 Eventos ({activeVenueEvents.length})
                         </p>
-                        <span className="font-mono text-[9px] text-white/40">
-                          Propias y productoras aliadas
-                        </span>
                       </div>
 
                       <div className="space-y-2">
                         {activeVenueEvents.map((evt) => (
                           <div
                             key={evt.id}
-                            className="p-3 rounded-2xl border transition-all"
+                            className="p-2.5 rounded-2xl border transition-all"
                             style={{
                               background: "rgba(255, 255, 255, 0.03)",
-                              borderColor: "rgba(168, 85, 247, 0.2)",
+                              borderColor: "rgba(168, 85, 247, 0.18)",
                             }}
                           >
-                            <div className="flex items-start justify-between gap-2 mb-1.5">
-                              <div>
-                                <div className="flex items-center gap-1.5 mb-0.5">
-                                  <span className="font-mono text-[8px] px-1.5 py-0.2 rounded bg-purple-500/25 text-purple-300 border border-purple-500/30 font-semibold">
-                                    {evt.producer}
-                                  </span>
-                                  <span className="font-mono text-[8px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
-                                    Boletería: {evt.ticketProvider}
-                                  </span>
+                            {/* Fila superior: título + precio/cupos */}
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                {/* Badges compactos */}
+                                <div className="flex items-center gap-1 mb-1">
                                   {evt.hot && (
-                                    <span className="font-mono text-[8px] px-1.5 py-0.2 rounded bg-orange-500/20 text-orange-300 font-bold">
-                                      DESTACADO
+                                    <span className="font-mono text-[8px] px-1.5 py-0.5 rounded-full bg-orange-500/25 border border-orange-500/40 text-orange-300 font-bold">
+                                      🔥
                                     </span>
                                   )}
+                                  <span className="font-mono text-[8px] px-1.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/50">
+                                    {evt.ticketProvider}
+                                  </span>
                                 </div>
-                                <h4 className="font-display font-bold text-white text-xs leading-tight">
+                                {/* Título */}
+                                <h4 className="font-display font-bold text-white text-xs leading-tight truncate">
                                   {evt.title}
                                 </h4>
-                                <p className="font-mono text-[9px] text-white/50 mt-0.5">
-                                  {evt.date} · {evt.time}
+                                {/* Fecha · hora */}
+                                <p className="font-mono text-[9px] text-white/45 mt-0.5">
+                                  📅 {evt.date} &nbsp;⏰ {evt.time}
                                 </p>
                               </div>
 
+                              {/* Precio + cupos */}
                               <div className="text-right flex-shrink-0">
-                                <span className="font-display font-bold text-sm text-purple-300">
+                                <span
+                                  className="font-display font-bold text-sm"
+                                  style={{ color: evt.price === 0 ? "#4ade80" : "#d8b4fe" }}
+                                >
                                   {evt.price === 0 ? "Gratis" : `$${(evt.price / 1000).toFixed(0)}.000`}
                                 </span>
                                 <p className="font-mono text-[8px] text-emerald-400 font-semibold">
@@ -1696,21 +1786,17 @@ export default function MapScreen({
                               </div>
                             </div>
 
-                            <p className="text-[10px] text-white/60 mb-2 font-sans leading-relaxed">
-                              {evt.description}
-                            </p>
-
-                            <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                              <span className="font-mono text-[9px] text-white/40 truncate max-w-[190px]">
-                                Lineup: {evt.djsOrArtists.join(", ")}
+                            {/* Fila inferior: lineup truncado + botón */}
+                            <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-white/5">
+                              <span className="font-mono text-[8px] text-white/30 truncate max-w-[140px]">
+                                {evt.djsOrArtists[0]}{evt.djsOrArtists.length > 1 ? ` +${evt.djsOrArtists.length - 1}` : ""}
                               </span>
-
                               <button
                                 onClick={() => onReserve(active, evt)}
-                                className="px-3 py-1 rounded-xl font-display text-[10px] font-bold text-white transition-all cursor-pointer flex items-center gap-1"
+                                className="px-3 py-1 rounded-xl font-display text-[10px] font-bold text-white transition-all cursor-pointer flex items-center gap-1 flex-shrink-0"
                                 style={{ background: "linear-gradient(135deg,#9333ea,#db2777)" }}
                               >
-                                <span>Comprar en {evt.ticketProvider} ↗</span>
+                                🎟️ Comprar ↗
                               </button>
                             </div>
                           </div>
@@ -1783,6 +1869,7 @@ export default function MapScreen({
           )}
         </div>
       </div>
+      )}
 
       {/* Review Modal */}
       {showReviewModal && active && (

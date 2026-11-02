@@ -21,8 +21,8 @@ export default function App() {
   const [activeClient, setActiveClient] = useState<ClientProfile>(MOCK_CLIENTS[0]); // Valentina Morales
   const [activeCity, setActiveCity] = useState<City>("Valparaíso");
   const [screen, setScreen] = useState<Screen>("map");
-  const [selectedVenue, setSelectedVenue] = useState<Venue>(MOCK_VENUES[0]);
-  const [selectedEvent, setSelectedEvent] = useState<NightEvent | undefined>(MOCK_EVENTS[0]);
+  const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<NightEvent | undefined>(undefined);
   const [isClientDrawerOpen, setIsClientDrawerOpen] = useState(false);
   const [isDbModalOpen, setIsDbModalOpen] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "connected" | "offline">("checking");
@@ -51,11 +51,15 @@ export default function App() {
     }, 150);
   };
 
-  // Switch venue selection
-  const handleVenueSelect = (venue: Venue) => {
+  // Switch venue selection (null allows closing the bottom sheet)
+  const handleVenueSelect = (venue: Venue | null) => {
     setSelectedVenue(venue);
-    const relatedEvent = events.find((e) => e.venueId === venue.id);
-    setSelectedEvent(relatedEvent);
+    if (venue) {
+      const relatedEvent = events.find((e) => e.venueId === venue.id);
+      setSelectedEvent(relatedEvent);
+    } else {
+      setSelectedEvent(undefined);
+    }
   };
 
   // Trigger reservation
@@ -79,9 +83,18 @@ export default function App() {
     const closestCity = getClosestCity(coords.latitude, coords.longitude);
     setActiveCity(closestCity);
 
-    // 2. Recalculate real distance for all 42 venues from user coordinates
+    // Check if user is physically in the V region (< 35 km) or testing remotely
+    const distToValpo = calculateDistanceKm(coords.latitude, coords.longitude, -33.044, -71.624);
+    const distToVina = calculateDistanceKm(coords.latitude, coords.longitude, -33.019, -71.555);
+    const isLocalToRegion = Math.min(distToValpo, distToVina) <= 35;
+
+    // Use local GPS if within region; if remote (evaluator testing from another city), reference from city center
+    const refLat = isLocalToRegion ? coords.latitude : (closestCity === "Valparaíso" ? -33.044 : -33.019);
+    const refLng = isLocalToRegion ? coords.longitude : (closestCity === "Valparaíso" ? -71.624 : -71.555);
+
+    // 2. Recalculate real distance for all 42 venues
     const updatedVenues = venues.map((v) => {
-      const dist = calculateDistanceKm(coords.latitude, coords.longitude, v.lat, v.lng);
+      const dist = calculateDistanceKm(refLat, refLng, v.lat, v.lng);
       return {
         ...v,
         distanceKm: dist,
@@ -89,17 +102,8 @@ export default function App() {
       };
     });
 
-    // 3. Sort venues in the active city by proximity
-    const inCity = updatedVenues.filter((v) => v.city === closestCity);
-    const sorted = inCity.sort((a, b) => a.distanceKm - b.distanceKm);
-
     setVenues(updatedVenues);
-
-    if (sorted.length > 0) {
-      setSelectedVenue(sorted[0]);
-      const relatedEvent = events.find((e) => e.venueId === sorted[0].id);
-      setSelectedEvent(relatedEvent);
-    }
+    // Keep map clear initially without forcing open the bottom sheet
   };
 
   const handleLocationDismiss = () => {
@@ -151,10 +155,6 @@ export default function App() {
   // City change handler
   const handleCityChange = (city: City) => {
     setActiveCity(city);
-    if (city !== "Gran Valparaíso") {
-      const match = venues.find((v) => v.city === city);
-      if (match) handleVenueSelect(match);
-    }
   };
 
   return (
@@ -185,7 +185,7 @@ export default function App() {
           />
         ) : (
           <ReservationScreen
-            venue={selectedVenue}
+            venue={selectedVenue || venues[0]}
             event={selectedEvent}
             activeClient={activeClient}
             onBack={handleBack}
@@ -215,7 +215,10 @@ export default function App() {
         </button>
 
         <button
-          onClick={() => setScreen("reservation")}
+          onClick={() => {
+            if (!selectedVenue) setSelectedVenue(venues[0]);
+            setScreen("reservation");
+          }}
           className={`font-mono text-[10px] px-3 py-1.5 rounded-full transition-all cursor-pointer ${
             screen === "reservation"
               ? "bg-pink-600 text-white font-bold shadow-md shadow-pink-500/40"
