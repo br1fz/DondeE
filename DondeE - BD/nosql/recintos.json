@@ -1,1233 +1,1660 @@
-[
-  {
-    "id_recinto": 1,
-    "nombre_local": "Club El Huevo",
-    "direccion": "Blanco 1386, Valparaíso",
-    "sector": "Barrio Puerto / Blanco",
-    "ciudad": "Valparaíso",
-    "tipo": "club",
-    "patente_municipal": "PAT-VALP-001",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 500,
-    "aforo_disponible": 42,
-    "precio_entrada": 10000,
-    "rating": 4.8,
-    "reviews_count": 420,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6245,
-        -33.0425
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": [
-      {
-        "id_resena": 1,
-        "calificacion": 5,
-        "comentario": "Los 3 ambientes de El Huevo estuvieron increíbles. La pista subterránea de techno estuvo a otro nivel.",
-        "fecha": "2026-10-07T12:00:00.000Z",
-        "usuario": {
-          "id_usuario": 3,
-          "nombre": "Diego Silva"
-        }
-      }
-    ]
-  },
-  {
-    "id_recinto": 2,
-    "nombre_local": "Bar La Playa",
-    "direccion": "Serrano 568, Barrio Puerto, Valparaíso",
-    "sector": "Barrio Puerto Histórico",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-002",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 120,
-    "aforo_disponible": 15,
-    "precio_entrada": 0,
-    "rating": 4.9,
-    "reviews_count": 530,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.631,
-        -33.0375
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": [
-      {
-        "id_resena": 2,
-        "calificacion": 5,
-        "comentario": "Excelente bohemia y tradición centenaria en pleno Barrio Puerto.",
-        "fecha": "2026-10-08T14:30:00.000Z",
-        "usuario": {
-          "id_usuario": 5,
-          "nombre": "Ignacio Valenzuela"
-        }
-      }
-    ]
-  },
-  {
-    "id_recinto": 3,
-    "nombre_local": "Bar Cinzano",
-    "direccion": "Plaza Aníbal Pinto 1182, Valparaíso",
-    "sector": "Plaza Aníbal Pinto",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-003",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 140,
-    "aforo_disponible": 22,
-    "precio_entrada": 5000,
-    "rating": 4.7,
-    "reviews_count": 380,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6248,
-        -33.0445
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 4,
-    "nombre_local": "Terraza Bellavista Valpo",
-    "direccion": "Blanco 1240, Bellavista, Valparaíso",
-    "sector": "Bellavista / Vista Bahía",
-    "ciudad": "Valparaíso",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VALP-004",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 180,
-    "aforo_disponible": 35,
-    "precio_entrada": 5000,
-    "rating": 4.6,
-    "reviews_count": 290,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.622,
-        -33.044
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": [
-      {
-        "id_resena": 3,
-        "calificacion": 5,
-        "comentario": "La vista panorámica a los barcos de la bahía iluminada es impagable.",
-        "fecha": "2026-10-09T01:00:00.000Z",
-        "usuario": {
-          "id_usuario": 4,
-          "nombre": "Camila Rojas"
-        }
-      }
-    ]
-  },
-  {
-    "id_recinto": 5,
-    "nombre_local": "El Gato en la Ventana",
-    "direccion": "Cumming 113, Subida Ecuador, Valparaíso",
-    "sector": "Subida Ecuador / Cumming",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-005",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 90,
-    "aforo_disponible": 18,
-    "precio_entrada": 3000,
-    "rating": 4.6,
-    "reviews_count": 210,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6272,
-        -33.0448
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 6,
-    "nombre_local": "El Internado Resto-Cultural",
-    "direccion": "Pasaje Dimalow 167, Cerro Alegre, Valparaíso",
-    "sector": "Cerro Alegre / Paseo Dimalow",
-    "ciudad": "Valparaíso",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VALP-006",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 160,
-    "aforo_disponible": 28,
-    "precio_entrada": 4000,
-    "rating": 4.8,
-    "reviews_count": 340,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6288,
-        -33.0412
-      ]
-    },
-    "host": {
-      "id_usuario": 11,
-      "nombre": "Host Cerros Alegre & Concepción",
-      "email": "administracion@cerroalegre.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 7,
-    "nombre_local": "Cervecería Altamira",
-    "direccion": "Av. Elías 122, Valparaíso",
-    "sector": "Pie de Ascensor Reina Victoria",
-    "ciudad": "Valparaíso",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VALP-007",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 150,
-    "aforo_disponible": 30,
-    "precio_entrada": 4000,
-    "rating": 4.7,
-    "reviews_count": 410,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6265,
-        -33.0438
-      ]
-    },
-    "host": {
-      "id_usuario": 11,
-      "nombre": "Host Cerros Alegre & Concepción",
-      "email": "administracion@cerroalegre.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 8,
-    "nombre_local": "Mascara Pub & Club",
-    "direccion": "Plaza Aníbal Pinto 1178, Valparaíso",
-    "sector": "Plaza Aníbal Pinto",
-    "ciudad": "Valparaíso",
-    "tipo": "club",
-    "patente_municipal": "PAT-VALP-008",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 220,
-    "aforo_disponible": 40,
-    "precio_entrada": 7000,
-    "rating": 4.5,
-    "reviews_count": 310,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6247,
-        -33.0442
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 9,
-    "nombre_local": "La Piedra Feliz",
-    "direccion": "Av. Errázuriz 1054, Valparaíso",
-    "sector": "Av. Errázuriz / Borde Mar",
-    "ciudad": "Valparaíso",
-    "tipo": "club",
-    "patente_municipal": "PAT-VALP-009",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 350,
-    "aforo_disponible": 55,
-    "precio_entrada": 8000,
-    "rating": 4.6,
-    "reviews_count": 450,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6212,
-        -33.0418
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 10,
-    "nombre_local": "Bar Liberty",
-    "direccion": "Cochrane 115, Plaza Echaurren, Valparaíso",
-    "sector": "Plaza Echaurren / Barrio Puerto",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-010",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 80,
-    "aforo_disponible": 12,
-    "precio_entrada": 0,
-    "rating": 4.9,
-    "reviews_count": 390,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6325,
-        -33.0365
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 11,
-    "nombre_local": "Páramo Bar",
-    "direccion": "Condell 1395, Valparaíso",
-    "sector": "Condell / Teatro Municipal",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-011",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 100,
-    "aforo_disponible": 20,
-    "precio_entrada": 4000,
-    "rating": 4.5,
-    "reviews_count": 180,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6235,
-        -33.0458
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 12,
-    "nombre_local": "El Rincón de las Guitarras",
-    "direccion": "Freire 631, Valparaíso",
-    "sector": "El Almendral / Freire",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-012",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 110,
-    "aforo_disponible": 14,
-    "precio_entrada": 5000,
-    "rating": 4.8,
-    "reviews_count": 260,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6185,
-        -33.0478
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 13,
-    "nombre_local": "Bar Proa Valparaíso",
-    "direccion": "Cochrane 451, Plaza Sotomayor, Valparaíso",
-    "sector": "Plaza Sotomayor",
-    "ciudad": "Valparaíso",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VALP-013",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 130,
-    "aforo_disponible": 25,
-    "precio_entrada": 4000,
-    "rating": 4.6,
-    "reviews_count": 230,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.628,
-        -33.039
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 14,
-    "nombre_local": "Pagano Club",
-    "direccion": "Av. Errázuriz 1080, Valparaíso",
-    "sector": "Av. Errázuriz",
-    "ciudad": "Valparaíso",
-    "tipo": "club",
-    "patente_municipal": "PAT-VALP-014",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 300,
-    "aforo_disponible": 48,
-    "precio_entrada": 8000,
-    "rating": 4.7,
-    "reviews_count": 360,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.621,
-        -33.0415
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 15,
-    "nombre_local": "Waddington Bar & Resto",
-    "direccion": "Av. Gran Bretaña 437, Playa Ancha, Valparaíso",
-    "sector": "Playa Ancha Histórico",
-    "ciudad": "Valparaíso",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VALP-015",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 140,
-    "aforo_disponible": 26,
-    "precio_entrada": 4500,
-    "rating": 4.7,
-    "reviews_count": 240,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6395,
-        -33.0315
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 16,
-    "nombre_local": "Bar Flamingo",
-    "direccion": "Urriola 560, Cerro Alegre, Valparaíso",
-    "sector": "Cerro Alegre / Urriola",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-016",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 85,
-    "aforo_disponible": 16,
-    "precio_entrada": 3500,
-    "rating": 4.5,
-    "reviews_count": 190,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6268,
-        -33.0428
-      ]
-    },
-    "host": {
-      "id_usuario": 11,
-      "nombre": "Host Cerros Alegre & Concepción",
-      "email": "administracion@cerroalegre.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 17,
-    "nombre_local": "House Rock Bar",
-    "direccion": "Cumming 98, Subida Ecuador, Valparaíso",
-    "sector": "Subida Ecuador",
-    "ciudad": "Valparaíso",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VALP-017",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 150,
-    "aforo_disponible": 32,
-    "precio_entrada": 5000,
-    "rating": 4.6,
-    "reviews_count": 280,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6268,
-        -33.0442
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 18,
-    "nombre_local": "Fauna Restaurant & Bar",
-    "direccion": "Pasaje Dimalow 166, Cerro Alegre, Valparaíso",
-    "sector": "Cerro Alegre",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-018",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 170,
-    "aforo_disponible": 24,
-    "precio_entrada": 6000,
-    "rating": 4.8,
-    "reviews_count": 480,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6285,
-        -33.0415
-      ]
-    },
-    "host": {
-      "id_usuario": 11,
-      "nombre": "Host Cerros Alegre & Concepción",
-      "email": "administracion@cerroalegre.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 19,
-    "nombre_local": "Trolebús Bar",
-    "direccion": "Condell 1450, Valparaíso",
-    "sector": "Plaza Victoria / Condell",
-    "ciudad": "Valparaíso",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VALP-019",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 95,
-    "aforo_disponible": 19,
-    "precio_entrada": 3000,
-    "rating": 4.4,
-    "reviews_count": 150,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6225,
-        -33.0465
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 20,
-    "nombre_local": "Restobar El Cielo",
-    "direccion": "San Juan de Dios 555, Subida Ecuador, Valparaíso",
-    "sector": "San Juan de Dios / Subida Ecuador",
-    "ciudad": "Valparaíso",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VALP-020",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 110,
-    "aforo_disponible": 21,
-    "precio_entrada": 4000,
-    "rating": 4.5,
-    "reviews_count": 170,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.628,
-        -33.046
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 21,
-    "nombre_local": "Club Subterráneo Valpo",
-    "direccion": "Cochrane 560, Valparaíso",
-    "sector": "Barrio Puerto / Cochrane",
-    "ciudad": "Valparaíso",
-    "tipo": "club",
-    "patente_municipal": "PAT-VALP-021",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 240,
-    "aforo_disponible": 38,
-    "precio_entrada": 7000,
-    "rating": 4.6,
-    "reviews_count": 290,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.6295,
-        -33.0385
-      ]
-    },
-    "host": {
-      "id_usuario": 10,
-      "nombre": "Host Valparaíso Puerto SpA",
-      "email": "contacto@valpopuerto.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 22,
-    "nombre_local": "Club OVO (Enjoy Viña)",
-    "direccion": "Av. San Martín 199, Viña del Mar",
-    "sector": "Av. San Martín / Casino",
-    "ciudad": "Viña del Mar",
-    "tipo": "club",
-    "patente_municipal": "PAT-VINA-101",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 600,
-    "aforo_disponible": 75,
-    "precio_entrada": 18000,
-    "rating": 4.8,
-    "reviews_count": 560,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5582,
-        -33.0185
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": [
-      {
-        "id_resena": 4,
-        "calificacion": 5,
-        "comentario": "El mejor club nocturno de Viña del Mar por lejos. La infraestructura en Enjoy es insuperable.",
-        "fecha": "2026-10-09T08:00:00.000Z",
-        "usuario": {
-          "id_usuario": 8,
-          "nombre": "Francisca Contreras"
-        }
-      }
-    ]
-  },
-  {
-    "id_recinto": 23,
-    "nombre_local": "Journal Bar & Resto",
-    "direccion": "3 Poniente 420, Viña del Mar",
-    "sector": "3 Poniente / Casco Gastronómico",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-102",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 180,
-    "aforo_disponible": 30,
-    "precio_entrada": 5000,
-    "rating": 4.6,
-    "reviews_count": 320,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.554,
-        -33.0192
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 24,
-    "nombre_local": "Stylo Sunset & Lounge",
-    "direccion": "Av. San Martín 650, Viña del Mar",
-    "sector": "Av. San Martín / Playa Acapulco",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-103",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 200,
-    "aforo_disponible": 34,
-    "precio_entrada": 6000,
-    "rating": 4.7,
-    "reviews_count": 340,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.556,
-        -33.016
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 25,
-    "nombre_local": "Living Club Reñaca",
-    "direccion": "Av. Borgoño 14500, Sector 5, Reñaca",
-    "sector": "Reñaca / Sector 5 Costanera",
-    "ciudad": "Viña del Mar",
-    "tipo": "club",
-    "patente_municipal": "PAT-VINA-104",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 450,
-    "aforo_disponible": 62,
-    "precio_entrada": 12000,
-    "rating": 4.8,
-    "reviews_count": 490,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.545,
-        -32.9715
-      ]
-    },
-    "host": {
-      "id_usuario": 13,
-      "nombre": "Host Reñaca Beach Clubs",
-      "email": "contacto@renacabeach.cl"
-    },
-    "resenas": [
-      {
-        "id_resena": 5,
-        "calificacion": 5,
-        "comentario": "¡La fiesta en Reñaca frente a las olas no tiene comparación! El sistema de reserva nos evitó la fila.",
-        "fecha": "2026-10-09T10:00:00.000Z",
-        "usuario": {
-          "id_usuario": 3,
-          "nombre": "Diego Silva"
-        }
-      }
-    ]
-  },
-  {
-    "id_recinto": 26,
-    "nombre_local": "La Tertulia Cervecería",
-    "direccion": "1 Poniente 340, Viña del Mar",
-    "sector": "1 Poniente",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-105",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 130,
-    "aforo_disponible": 22,
-    "precio_entrada": 4500,
-    "rating": 4.7,
-    "reviews_count": 270,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5552,
-        -33.0205
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 27,
-    "nombre_local": "Bar Hollywood",
-    "direccion": "Av. San Martín 480, Viña del Mar",
-    "sector": "Av. San Martín",
-    "ciudad": "Viña del Mar",
-    "tipo": "club",
-    "patente_municipal": "PAT-VINA-106",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 280,
-    "aforo_disponible": 45,
-    "precio_entrada": 8000,
-    "rating": 4.5,
-    "reviews_count": 380,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5568,
-        -33.0172
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 28,
-    "nombre_local": "Del Barrio Pub",
-    "direccion": "3 Poniente 510, Viña del Mar",
-    "sector": "3 Poniente",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-107",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 160,
-    "aforo_disponible": 28,
-    "precio_entrada": 5000,
-    "rating": 4.6,
-    "reviews_count": 290,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5535,
-        -33.0185
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 29,
-    "nombre_local": "Club de la Cerveza Viña",
-    "direccion": "4 Norte 142, Viña del Mar",
-    "sector": "4 Norte",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-108",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 150,
-    "aforo_disponible": 26,
-    "precio_entrada": 5000,
-    "rating": 4.7,
-    "reviews_count": 310,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.552,
-        -33.015
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 30,
-    "nombre_local": "Sunset Lounge Reñaca",
-    "direccion": "Av. Borgoño 15200, Reñaca",
-    "sector": "Reñaca / Costanera",
-    "ciudad": "Viña del Mar",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VINA-109",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 220,
-    "aforo_disponible": 35,
-    "precio_entrada": 7000,
-    "rating": 4.8,
-    "reviews_count": 410,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5435,
-        -32.973
-      ]
-    },
-    "host": {
-      "id_usuario": 13,
-      "nombre": "Host Reñaca Beach Clubs",
-      "email": "contacto@renacabeach.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 31,
-    "nombre_local": "Murano Viña Club",
-    "direccion": "Av. San Martín 520, Viña del Mar",
-    "sector": "Av. San Martín",
-    "ciudad": "Viña del Mar",
-    "tipo": "club",
-    "patente_municipal": "PAT-VINA-110",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 320,
-    "aforo_disponible": 50,
-    "precio_entrada": 9000,
-    "rating": 4.6,
-    "reviews_count": 350,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5565,
-        -33.0168
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 32,
-    "nombre_local": "Deck 00 Reñaca",
-    "direccion": "Av. Borgoño 14800, Reñaca",
-    "sector": "Reñaca / Borde Costero",
-    "ciudad": "Viña del Mar",
-    "tipo": "club",
-    "patente_municipal": "PAT-VINA-111",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 400,
-    "aforo_disponible": 58,
-    "precio_entrada": 12000,
-    "rating": 4.8,
-    "reviews_count": 480,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5442,
-        -32.9722
-      ]
-    },
-    "host": {
-      "id_usuario": 13,
-      "nombre": "Host Reñaca Beach Clubs",
-      "email": "contacto@renacabeach.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 33,
-    "nombre_local": "Gatsby Resto Bar",
-    "direccion": "Av. San Martín 250, Viña del Mar",
-    "sector": "Plaza México / San Martín",
-    "ciudad": "Viña del Mar",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VINA-112",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 140,
-    "aforo_disponible": 24,
-    "precio_entrada": 6000,
-    "rating": 4.5,
-    "reviews_count": 230,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5575,
-        -33.018
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 34,
-    "nombre_local": "Bar Callejero Viña",
-    "direccion": "2 Poniente 380, Viña del Mar",
-    "sector": "2 Poniente",
-    "ciudad": "Viña del Mar",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VINA-113",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 110,
-    "aforo_disponible": 18,
-    "precio_entrada": 4500,
-    "rating": 4.6,
-    "reviews_count": 210,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5548,
-        -33.0198
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 35,
-    "nombre_local": "Bar El Patio 4 Norte",
-    "direccion": "4 Norte 230, Viña del Mar",
-    "sector": "4 Norte",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-114",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 120,
-    "aforo_disponible": 20,
-    "precio_entrada": 4000,
-    "rating": 4.5,
-    "reviews_count": 190,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5512,
-        -33.0145
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 36,
-    "nombre_local": "La Cava del Pisco Viña",
-    "direccion": "5 Norte 180, Viña del Mar",
-    "sector": "5 Norte",
-    "ciudad": "Viña del Mar",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VINA-115",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 105,
-    "aforo_disponible": 17,
-    "precio_entrada": 5000,
-    "rating": 4.7,
-    "reviews_count": 250,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5505,
-        -33.0135
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 37,
-    "nombre_local": "Pub Dublín Viña",
-    "direccion": "8 Norte 550, Viña del Mar",
-    "sector": "8 Norte / Población Vergara",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-116",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 170,
-    "aforo_disponible": 29,
-    "precio_entrada": 5000,
-    "rating": 4.6,
-    "reviews_count": 280,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.548,
-        -33.011
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 38,
-    "nombre_local": "Restobar Antojos",
-    "direccion": "Quillota 420, Viña del Mar",
-    "sector": "Quillota / Sector Oriente",
-    "ciudad": "Viña del Mar",
-    "tipo": "bar",
-    "patente_municipal": "PAT-VINA-117",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 95,
-    "aforo_disponible": 15,
-    "precio_entrada": 3500,
-    "rating": 4.4,
-    "reviews_count": 160,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.542,
-        -33.024
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 39,
-    "nombre_local": "Bora Bora Reñaca",
-    "direccion": "Av. Borgoño 14100, Sector 4, Reñaca",
-    "sector": "Reñaca / Sector 4",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-118",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 260,
-    "aforo_disponible": 42,
-    "precio_entrada": 8000,
-    "rating": 4.7,
-    "reviews_count": 390,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.546,
-        -32.9728
-      ]
-    },
-    "host": {
-      "id_usuario": 13,
-      "nombre": "Host Reñaca Beach Clubs",
-      "email": "contacto@renacabeach.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 40,
-    "nombre_local": "Viña Rock Bar",
-    "direccion": "1 Norte 1250, Viña del Mar",
-    "sector": "1 Norte / Sporting",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-119",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 150,
-    "aforo_disponible": 25,
-    "precio_entrada": 5000,
-    "rating": 4.6,
-    "reviews_count": 240,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5385,
-        -33.028
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 41,
-    "nombre_local": "Club Soho Viña",
-    "direccion": "Av. San Martín 410, Viña del Mar",
-    "sector": "Av. San Martín / 4 Norte",
-    "ciudad": "Viña del Mar",
-    "tipo": "club",
-    "patente_municipal": "PAT-VINA-120",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 360,
-    "aforo_disponible": 52,
-    "precio_entrada": 10000,
-    "rating": 4.7,
-    "reviews_count": 430,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.557,
-        -33.0175
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  },
-  {
-    "id_recinto": 42,
-    "nombre_local": "Cervecería Kunstmann Viña",
-    "direccion": "7 Norte 440, Viña del Mar",
-    "sector": "7 Norte / Libertad",
-    "ciudad": "Viña del Mar",
-    "tipo": "pub",
-    "patente_municipal": "PAT-VINA-121",
-    "estado_validacion": "APROBADO",
-    "aforo_total": 210,
-    "aforo_disponible": 33,
-    "precio_entrada": 6000,
-    "rating": 4.8,
-    "reviews_count": 510,
-    "ubicacion": {
-      "type": "Point",
-      "coordinates": [
-        -71.5495,
-        -33.0125
-      ]
-    },
-    "host": {
-      "id_usuario": 12,
-      "nombre": "Host Viña Poniente & Casino",
-      "email": "contacto@vinaponiente.cl"
-    },
-    "resenas": []
-  }
+﻿[
+    {
+        "id_recinto":  1,
+        "nombre_local":  "Club El Huevo",
+        "direccion":  "Blanco 1386, ValparaÃ­so",
+        "sector":  "Barrio Puerto / Blanco",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VALP-001",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  500,
+        "aforo_disponible":  42,
+        "precio_entrada":  10000,
+        "rating":  4.8,
+        "reviews_count":  420,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6245,
+                                              -33.0425
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  1,
+                            "calificacion":  5,
+                            "comentario":  "Los 3 pisos de El Huevo nunca defraudan. El sÃ³tano de techno subterrÃ¡neo es insuperable en la Quinta RegiÃ³n.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  2,
+                                            "nombre":  "Diego Silva"
+                                        }
+                        },
+                        {
+                            "id_resena":  2,
+                            "calificacion":  5,
+                            "comentario":  "Excelente control de aforo en la entrada, la aplicaciÃ³n funcionÃ³ perfecto con el QR.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  1,
+                                            "nombre":  "Valentina Morales"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  2,
+        "nombre_local":  "Bar La Playa",
+        "direccion":  "Serrano 568, Barrio Puerto, ValparaÃ­so",
+        "sector":  "Barrio Puerto HistÃ³rico",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-002",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  120,
+        "aforo_disponible":  15,
+        "precio_entrada":  0,
+        "rating":  4.9,
+        "reviews_count":  530,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.631,
+                                              -33.0375
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  3,
+                            "calificacion":  5,
+                            "comentario":  "Patrimonio vivo de ValparaÃ­so. Sentarse en la barra a escuchar boleros con un buen borgoÃ±a es una experiencia Ãºnica.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  4,
+                                            "nombre":  "Ignacio Valenzuela"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  3,
+        "nombre_local":  "Bar Cinzano",
+        "direccion":  "Plaza AnÃ­bal Pinto 1182, ValparaÃ­so",
+        "sector":  "Plaza AnÃ­bal Pinto",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-003",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  140,
+        "aforo_disponible":  22,
+        "precio_entrada":  5000,
+        "rating":  4.7,
+        "reviews_count":  380,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6248,
+                                              -33.0445
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  4,
+                            "calificacion":  5,
+                            "comentario":  "La bohemia porteÃ±a en su mÃ¡xima expresiÃ³n. Los cantores de tango en vivo le dan un toque inolvidable.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  8,
+                                            "nombre":  "Lucas SepÃºlveda"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  4,
+        "nombre_local":  "Terraza Bellavista Valpo",
+        "direccion":  "Blanco 1240, Bellavista, ValparaÃ­so",
+        "sector":  "Bellavista / Vista BahÃ­a",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VALP-004",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  180,
+        "aforo_disponible":  35,
+        "precio_entrada":  5000,
+        "rating":  4.6,
+        "reviews_count":  290,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.622,
+                                              -33.044
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  5,
+                            "calificacion":  5,
+                            "comentario":  "La vista a los barcos iluminados es alucinante. CÃ³cteles 10/10 y gran ambiente.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  3,
+                                            "nombre":  "Camila Rojas"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  5,
+        "nombre_local":  "El Gato en la Ventana",
+        "direccion":  "Cumming 113, Subida Ecuador, ValparaÃ­so",
+        "sector":  "Subida Ecuador / Cumming",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-005",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  90,
+        "aforo_disponible":  18,
+        "precio_entrada":  3000,
+        "rating":  4.6,
+        "reviews_count":  210,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6272,
+                                              -33.0448
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  6,
+                            "calificacion":  5,
+                            "comentario":  "El corazÃ³n del carrete universitario. Precios accesibles y el mejor ambiente para empezar la noche.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  6,
+                                            "nombre":  "MatÃ­as Tapia"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  6,
+        "nombre_local":  "El Internado Resto-Cultural",
+        "direccion":  "Pasaje Dimalow 167, Cerro Alegre, ValparaÃ­so",
+        "sector":  "Cerro Alegre / Paseo Dimalow",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VALP-006",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  160,
+        "aforo_disponible":  28,
+        "precio_entrada":  4000,
+        "rating":  4.8,
+        "reviews_count":  340,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6288,
+                                              -33.0412
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  11,
+                     "nombre":  "Host Cerros Alegre \u0026 ConcepciÃ³n",
+                     "email":  "administracion@cerroalegre.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  7,
+                            "calificacion":  5,
+                            "comentario":  "El cuarteto de jazz y la panorÃ¡mica al mar son insuperables. Lugar perfecto para una noche tranquila.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  5,
+                                            "nombre":  "SofÃ­a HenrÃ­quez"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  7,
+        "nombre_local":  "CervecerÃ­a Altamira",
+        "direccion":  "Av. ElÃ­as 122, ValparaÃ­so",
+        "sector":  "Pie de Ascensor Reina Victoria",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VALP-007",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  150,
+        "aforo_disponible":  30,
+        "precio_entrada":  4000,
+        "rating":  4.7,
+        "reviews_count":  410,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6265,
+                                              -33.0438
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  11,
+                     "nombre":  "Host Cerros Alegre \u0026 ConcepciÃ³n",
+                     "email":  "administracion@cerroalegre.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  8,
+                            "calificacion":  5,
+                            "comentario":  "La cerveza Mestiza y el maridaje con empanadas de carne al vino tinto son de otro planeta.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  8,
+                                            "nombre":  "Lucas SepÃºlveda"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  8,
+        "nombre_local":  "Mascara Pub \u0026 Club",
+        "direccion":  "Plaza AnÃ­bal Pinto 1178, ValparaÃ­so",
+        "sector":  "Plaza AnÃ­bal Pinto",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VALP-008",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  220,
+        "aforo_disponible":  40,
+        "precio_entrada":  7000,
+        "rating":  4.5,
+        "reviews_count":  310,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6247,
+                                              -33.0442
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  9,
+                            "calificacion":  5,
+                            "comentario":  "El mejor club indie/alternativo de ValparaÃ­so. Fiesta garantizada y siempre la mejor selecciÃ³n musical.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  2,
+                                            "nombre":  "Diego Silva"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  9,
+        "nombre_local":  "La Piedra Feliz",
+        "direccion":  "Av. ErrÃ¡zuriz 1054, ValparaÃ­so",
+        "sector":  "Av. ErrÃ¡zuriz / Borde Mar",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VALP-009",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  350,
+        "aforo_disponible":  55,
+        "precio_entrada":  8000,
+        "rating":  4.6,
+        "reviews_count":  450,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6212,
+                                              -33.0418
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  10,
+                            "calificacion":  5,
+                            "comentario":  "Pisar La Piedra Feliz es sentir la historia viva de los carnavales porteÃ±os. Banda en vivo monumental.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  4,
+                                            "nombre":  "Ignacio Valenzuela"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  10,
+        "nombre_local":  "Bar Liberty",
+        "direccion":  "Cochrane 115, Plaza Echaurren, ValparaÃ­so",
+        "sector":  "Plaza Echaurren / Barrio Puerto",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-010",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  80,
+        "aforo_disponible":  12,
+        "precio_entrada":  0,
+        "rating":  4.9,
+        "reviews_count":  390,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6325,
+                                              -33.0365
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  11,
+                            "calificacion":  5,
+                            "comentario":  "Un museo vivo. Cantar cuecas espontÃ¡neas con los vecinos en la barra no tiene comparaciÃ³n en ningÃºn otro lado.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  8,
+                                            "nombre":  "Lucas SepÃºlveda"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  11,
+        "nombre_local":  "PÃ¡ramo Bar",
+        "direccion":  "Condell 1395, ValparaÃ­so",
+        "sector":  "Condell / Teatro Municipal",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-011",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  100,
+        "aforo_disponible":  20,
+        "precio_entrada":  4000,
+        "rating":  4.5,
+        "reviews_count":  180,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6235,
+                                              -33.0458
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  12,
+                            "calificacion":  4,
+                            "comentario":  "Excelente mÃºsica britpop y cervezas a buen precio en la barra.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  2,
+                                            "nombre":  "Diego Silva"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  12,
+        "nombre_local":  "El RincÃ³n de las Guitarras",
+        "direccion":  "Freire 631, ValparaÃ­so",
+        "sector":  "El Almendral / Freire",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-012",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  110,
+        "aforo_disponible":  14,
+        "precio_entrada":  5000,
+        "rating":  4.8,
+        "reviews_count":  260,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6185,
+                                              -33.0478
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  13,
+                            "calificacion":  5,
+                            "comentario":  "Si quieres conocer el verdadero espÃ­ritu de ValparaÃ­so, este es el lugar. Las guitarras sonando en vivo te erizan la piel.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  4,
+                                            "nombre":  "Ignacio Valenzuela"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  13,
+        "nombre_local":  "Bar Proa ValparaÃ­so",
+        "direccion":  "Cochrane 451, Plaza Sotomayor, ValparaÃ­so",
+        "sector":  "Plaza Sotomayor",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VALP-013",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  130,
+        "aforo_disponible":  25,
+        "precio_entrada":  4000,
+        "rating":  4.6,
+        "reviews_count":  230,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.628,
+                                              -33.039
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  14,
+                            "calificacion":  4,
+                            "comentario":  "Muy buena terraza con vista al puerto y los barcos militares. La tabla proa viene bien servida.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  6,
+                                            "nombre":  "MatÃ­as Tapia"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  14,
+        "nombre_local":  "Pagano Club",
+        "direccion":  "Av. ErrÃ¡zuriz 1080, ValparaÃ­so",
+        "sector":  "Av. ErrÃ¡zuriz",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VALP-014",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  300,
+        "aforo_disponible":  48,
+        "precio_entrada":  8000,
+        "rating":  4.7,
+        "reviews_count":  360,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.621,
+                                              -33.0415
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  15,
+                            "calificacion":  5,
+                            "comentario":  "Fiesta insuperable, sonido envolvente y mucha producciÃ³n en el escenario. De los mejores clubes de Valpo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  1,
+                                            "nombre":  "Valentina Morales"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  15,
+        "nombre_local":  "Waddington Bar \u0026 Resto",
+        "direccion":  "Av. Gran BretaÃ±a 437, Playa Ancha, ValparaÃ­so",
+        "sector":  "Playa Ancha HistÃ³rico",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VALP-015",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  140,
+        "aforo_disponible":  26,
+        "precio_entrada":  4500,
+        "rating":  4.7,
+        "reviews_count":  240,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6395,
+                                              -33.0315
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  16,
+                            "calificacion":  5,
+                            "comentario":  "Barrio universitario de Playa Ancha en su gloria. Acogedor y con excelente mÃºsica en vinilo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  6,
+                                            "nombre":  "MatÃ­as Tapia"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  16,
+        "nombre_local":  "Bar Flamingo",
+        "direccion":  "Urriola 560, Cerro Alegre, ValparaÃ­so",
+        "sector":  "Cerro Alegre / Urriola",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-016",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  85,
+        "aforo_disponible":  16,
+        "precio_entrada":  3500,
+        "rating":  4.5,
+        "reviews_count":  190,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6268,
+                                              -33.0428
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  11,
+                     "nombre":  "Host Cerros Alegre \u0026 ConcepciÃ³n",
+                     "email":  "administracion@cerroalegre.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  17,
+                            "calificacion":  5,
+                            "comentario":  "El sonido de los vinilos y el gin tonic de lavanda hacen de este lugar una joya escondida.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  5,
+                                            "nombre":  "SofÃ­a HenrÃ­quez"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  17,
+        "nombre_local":  "House Rock Bar",
+        "direccion":  "Cumming 98, Subida Ecuador, ValparaÃ­so",
+        "sector":  "Subida Ecuador",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VALP-017",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  150,
+        "aforo_disponible":  32,
+        "precio_entrada":  5000,
+        "rating":  4.6,
+        "reviews_count":  280,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6268,
+                                              -33.0442
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  18,
+                            "calificacion":  4,
+                            "comentario":  "Guitarras distorsionadas, buena onda y tributos excelentes a Iron Maiden y Led Zeppelin.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  4,
+                                            "nombre":  "Ignacio Valenzuela"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  18,
+        "nombre_local":  "Fauna Restaurant \u0026 Bar",
+        "direccion":  "Pasaje Dimalow 166, Cerro Alegre, ValparaÃ­so",
+        "sector":  "Cerro Alegre",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-018",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  170,
+        "aforo_disponible":  24,
+        "precio_entrada":  6000,
+        "rating":  4.8,
+        "reviews_count":  480,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6285,
+                                              -33.0415
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  11,
+                     "nombre":  "Host Cerros Alegre \u0026 ConcepciÃ³n",
+                     "email":  "administracion@cerroalegre.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  19,
+                            "calificacion":  5,
+                            "comentario":  "Una de las mejores vistas de todo Chile. Pisco sour y atardecer perfecto.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  1,
+                                            "nombre":  "Valentina Morales"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  19,
+        "nombre_local":  "TrolebÃºs Bar",
+        "direccion":  "Condell 1450, ValparaÃ­so",
+        "sector":  "Plaza Victoria / Condell",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VALP-019",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  95,
+        "aforo_disponible":  19,
+        "precio_entrada":  3000,
+        "rating":  4.4,
+        "reviews_count":  150,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6225,
+                                              -33.0465
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  20,
+                            "calificacion":  5,
+                            "comentario":  "Muy buena temÃ¡tica urbana y las IPAs de la Quinta RegiÃ³n rotan siempre frescas.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  8,
+                                            "nombre":  "Lucas SepÃºlveda"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  20,
+        "nombre_local":  "Restobar El Cielo",
+        "direccion":  "San Juan de Dios 555, Subida Ecuador, ValparaÃ­so",
+        "sector":  "San Juan de Dios / Subida Ecuador",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VALP-020",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  110,
+        "aforo_disponible":  21,
+        "precio_entrada":  4000,
+        "rating":  4.5,
+        "reviews_count":  170,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.628,
+                                              -33.046
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  21,
+                            "calificacion":  4,
+                            "comentario":  "El remate clÃ¡sico de la Subida Ecuador. Para ir a bailar con amigos sin complicaciones.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  6,
+                                            "nombre":  "MatÃ­as Tapia"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  21,
+        "nombre_local":  "Club SubterrÃ¡neo Valpo",
+        "direccion":  "Cochrane 560, ValparaÃ­so",
+        "sector":  "Barrio Puerto / Cochrane",
+        "ciudad":  "ValparaÃ­so",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VALP-021",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  240,
+        "aforo_disponible":  38,
+        "precio_entrada":  7000,
+        "rating":  4.6,
+        "reviews_count":  290,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.6295,
+                                              -33.0385
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  10,
+                     "nombre":  "Host ValparaÃ­so Puerto SpA",
+                     "email":  "contacto@valpopuerto.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  22,
+                            "calificacion":  5,
+                            "comentario":  "Sonido Funktion-One impresionante en los muros de piedra antiguos. La mejor fiesta techno porteÃ±a.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  2,
+                                            "nombre":  "Diego Silva"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  22,
+        "nombre_local":  "Club OVO (Enjoy ViÃ±a)",
+        "direccion":  "Av. San MartÃ­n 199, ViÃ±a del Mar",
+        "sector":  "Av. San MartÃ­n / Casino",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VINA-101",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  600,
+        "aforo_disponible":  75,
+        "precio_entrada":  18000,
+        "rating":  4.8,
+        "reviews_count":  560,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5582,
+                                              -33.0185
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  23,
+                            "calificacion":  5,
+                            "comentario":  "La discoteca mÃ¡s elegante de ViÃ±a. Los juegos de luces y el servicio VIP en las mesas son de estÃ¡ndar mundial.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  7,
+                                            "nombre":  "Francisca Contreras"
+                                        }
+                        },
+                        {
+                            "id_resena":  24,
+                            "calificacion":  5,
+                            "comentario":  "Muy prendida la noche, los DJs tocan una mezcla perfecta de reggaeton y electrÃ³nica.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  1,
+                                            "nombre":  "Valentina Morales"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  23,
+        "nombre_local":  "Journal Bar \u0026 Resto",
+        "direccion":  "3 Poniente 420, ViÃ±a del Mar",
+        "sector":  "3 Poniente / Casco GastronÃ³mico",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-102",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  180,
+        "aforo_disponible":  30,
+        "precio_entrada":  5000,
+        "rating":  4.6,
+        "reviews_count":  320,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.554,
+                                              -33.0192
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  25,
+                            "calificacion":  5,
+                            "comentario":  "Un infaltable de los viernes en Poniente. Las tablas para picar son generosas y la mÃºsica es buenÃ­sima.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  3,
+                                            "nombre":  "Camila Rojas"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  24,
+        "nombre_local":  "Stylo Sunset \u0026 Lounge",
+        "direccion":  "Av. San MartÃ­n 650, ViÃ±a del Mar",
+        "sector":  "Av. San MartÃ­n / Playa Acapulco",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-103",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  200,
+        "aforo_disponible":  34,
+        "precio_entrada":  6000,
+        "rating":  4.7,
+        "reviews_count":  340,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.556,
+                                              -33.016
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  26,
+                            "calificacion":  5,
+                            "comentario":  "Excelente ambientaciÃ³n y vista al mar. Los tragos de autor estÃ¡n perfectamente equilibrados.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  5,
+                                            "nombre":  "SofÃ­a HenrÃ­quez"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  25,
+        "nombre_local":  "Living Club ReÃ±aca",
+        "direccion":  "Av. BorgoÃ±o 14500, Sector 5, ReÃ±aca",
+        "sector":  "ReÃ±aca / Sector 5 Costanera",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VINA-104",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  450,
+        "aforo_disponible":  62,
+        "precio_entrada":  12000,
+        "rating":  4.8,
+        "reviews_count":  490,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.545,
+                                              -32.9715
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  13,
+                     "nombre":  "Host ReÃ±aca Beach Clubs",
+                     "email":  "contacto@renacabeach.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  27,
+                            "calificacion":  5,
+                            "comentario":  "Â¡ReÃ±aca con el mar al lado es insuperable! Reservar por la app nos ahorrÃ³ la tremenda fila de entrada.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  7,
+                                            "nombre":  "Francisca Contreras"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  26,
+        "nombre_local":  "La Tertulia CervecerÃ­a",
+        "direccion":  "1 Poniente 340, ViÃ±a del Mar",
+        "sector":  "1 Poniente",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-105",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  130,
+        "aforo_disponible":  22,
+        "precio_entrada":  4500,
+        "rating":  4.7,
+        "reviews_count":  270,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5552,
+                                              -33.0205
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  28,
+                            "calificacion":  5,
+                            "comentario":  "La mejor pizarra de IPAs y Stouts en ViÃ±a Centro. Para los amantes de la buena cerveza este es el templo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  8,
+                                            "nombre":  "Lucas SepÃºlveda"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  27,
+        "nombre_local":  "Bar Hollywood",
+        "direccion":  "Av. San MartÃ­n 480, ViÃ±a del Mar",
+        "sector":  "Av. San MartÃ­n",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VINA-106",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  280,
+        "aforo_disponible":  45,
+        "precio_entrada":  8000,
+        "rating":  4.5,
+        "reviews_count":  380,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5568,
+                                              -33.0172
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  29,
+                            "calificacion":  4,
+                            "comentario":  "Muy prendido para ir en grupo de amigas. Ponen puros clÃ¡sicos bailables que todos se saben.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  3,
+                                            "nombre":  "Camila Rojas"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  28,
+        "nombre_local":  "Del Barrio Pub",
+        "direccion":  "3 Poniente 510, ViÃ±a del Mar",
+        "sector":  "3 Poniente",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-107",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  160,
+        "aforo_disponible":  28,
+        "precio_entrada":  5000,
+        "rating":  4.6,
+        "reviews_count":  290,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5535,
+                                              -33.0185
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  30,
+                            "calificacion":  5,
+                            "comentario":  "Buena mÃºsica chilena y argentina, excelente ambiente de barrio para juntarse a conversar y tomar algo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  4,
+                                            "nombre":  "Ignacio Valenzuela"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  29,
+        "nombre_local":  "Club de la Cerveza ViÃ±a",
+        "direccion":  "4 Norte 142, ViÃ±a del Mar",
+        "sector":  "4 Norte",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-108",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  150,
+        "aforo_disponible":  26,
+        "precio_entrada":  5000,
+        "rating":  4.7,
+        "reviews_count":  310,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.552,
+                                              -33.015
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  31,
+                            "calificacion":  5,
+                            "comentario":  "Variedad insÃ³lita de estilos cerveceros. El patio interior es sÃºper cÃ³modo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  8,
+                                            "nombre":  "Lucas SepÃºlveda"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  30,
+        "nombre_local":  "Sunset Lounge ReÃ±aca",
+        "direccion":  "Av. BorgoÃ±o 15200, ReÃ±aca",
+        "sector":  "ReÃ±aca / Costanera",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VINA-109",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  220,
+        "aforo_disponible":  35,
+        "precio_entrada":  7000,
+        "rating":  4.8,
+        "reviews_count":  410,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5435,
+                                              -32.973
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  13,
+                     "nombre":  "Host ReÃ±aca Beach Clubs",
+                     "email":  "contacto@renacabeach.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  32,
+                            "calificacion":  5,
+                            "comentario":  "El pisco sour con ajÃ­ verde macerado y las machas a la parmesana son un imperdible.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  1,
+                                            "nombre":  "Valentina Morales"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  31,
+        "nombre_local":  "Murano ViÃ±a Club",
+        "direccion":  "Av. San MartÃ­n 520, ViÃ±a del Mar",
+        "sector":  "Av. San MartÃ­n",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VINA-110",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  320,
+        "aforo_disponible":  50,
+        "precio_entrada":  9000,
+        "rating":  4.6,
+        "reviews_count":  350,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5565,
+                                              -33.0168
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  33,
+                            "calificacion":  4,
+                            "comentario":  "Buena onda, schops a excelente temperatura y promos universitarias convenientes.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  2,
+                                            "nombre":  "Diego Silva"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  32,
+        "nombre_local":  "Deck 00 ReÃ±aca",
+        "direccion":  "Av. BorgoÃ±o 14800, ReÃ±aca",
+        "sector":  "ReÃ±aca / Borde Costero",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VINA-111",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  400,
+        "aforo_disponible":  58,
+        "precio_entrada":  12000,
+        "rating":  4.8,
+        "reviews_count":  480,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5442,
+                                              -32.9722
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  13,
+                     "nombre":  "Host ReÃ±aca Beach Clubs",
+                     "email":  "contacto@renacabeach.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  34,
+                            "calificacion":  5,
+                            "comentario":  "La mejor Guinness de barril de la Quinta RegiÃ³n. Excelente ambiente de pub europeo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  4,
+                                            "nombre":  "Ignacio Valenzuela"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  33,
+        "nombre_local":  "Gatsby Resto Bar",
+        "direccion":  "Av. San MartÃ­n 250, ViÃ±a del Mar",
+        "sector":  "Plaza MÃ©xico / San MartÃ­n",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VINA-112",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  140,
+        "aforo_disponible":  24,
+        "precio_entrada":  6000,
+        "rating":  4.5,
+        "reviews_count":  230,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5575,
+                                              -33.018
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  35,
+                            "calificacion":  5,
+                            "comentario":  "Ver ponerse el sol con el mar rompiendo en las rocas y un cÃ³ctel de autor es impagable.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  5,
+                                            "nombre":  "SofÃ­a HenrÃ­quez"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  34,
+        "nombre_local":  "Bar Callejero ViÃ±a",
+        "direccion":  "2 Poniente 380, ViÃ±a del Mar",
+        "sector":  "2 Poniente",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VINA-113",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  110,
+        "aforo_disponible":  18,
+        "precio_entrada":  4500,
+        "rating":  4.6,
+        "reviews_count":  210,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5548,
+                                              -33.0198
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  36,
+                            "calificacion":  5,
+                            "comentario":  "El rooftop mÃ¡s ondero de 8 Norte. MÃºsica electrÃ³nica suave y carta de tragos exquisita.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  3,
+                                            "nombre":  "Camila Rojas"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  35,
+        "nombre_local":  "Bar El Patio 4 Norte",
+        "direccion":  "4 Norte 230, ViÃ±a del Mar",
+        "sector":  "4 Norte",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-114",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  120,
+        "aforo_disponible":  20,
+        "precio_entrada":  4000,
+        "rating":  4.5,
+        "reviews_count":  190,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5512,
+                                              -33.0145
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  37,
+                            "calificacion":  5,
+                            "comentario":  "Pista llena de energÃ­a toda la noche. El sistema de sonido suena fuertÃ­simo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  7,
+                                            "nombre":  "Francisca Contreras"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  36,
+        "nombre_local":  "La Cava del Pisco ViÃ±a",
+        "direccion":  "5 Norte 180, ViÃ±a del Mar",
+        "sector":  "5 Norte",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VINA-115",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  105,
+        "aforo_disponible":  17,
+        "precio_entrada":  5000,
+        "rating":  4.7,
+        "reviews_count":  250,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5505,
+                                              -33.0135
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  38,
+                            "calificacion":  5,
+                            "comentario":  "Bailar con los pies prÃ¡cticamente en la playa no tiene precio. Sets impecables.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  2,
+                                            "nombre":  "Diego Silva"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  37,
+        "nombre_local":  "Pub DublÃ­n ViÃ±a",
+        "direccion":  "8 Norte 550, ViÃ±a del Mar",
+        "sector":  "8 Norte / PoblaciÃ³n Vergara",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-116",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  170,
+        "aforo_disponible":  29,
+        "precio_entrada":  5000,
+        "rating":  4.6,
+        "reviews_count":  280,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.548,
+                                              -33.011
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  39,
+                            "calificacion":  4,
+                            "comentario":  "Buen ambiente para cantar rock con los amigos y pasar un rato entretenido.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  4,
+                                            "nombre":  "Ignacio Valenzuela"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  38,
+        "nombre_local":  "Restobar Antojos",
+        "direccion":  "Quillota 420, ViÃ±a del Mar",
+        "sector":  "Quillota / Sector Oriente",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "bar",
+        "patente_municipal":  "PAT-VINA-117",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  95,
+        "aforo_disponible":  15,
+        "precio_entrada":  3500,
+        "rating":  4.4,
+        "reviews_count":  160,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.542,
+                                              -33.024
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  40,
+                            "calificacion":  5,
+                            "comentario":  "El gin tonic con romero quemado y pomelo rosado es una maravilla. Carta gastronÃ³mica de lujo.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  5,
+                                            "nombre":  "SofÃ­a HenrÃ­quez"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  39,
+        "nombre_local":  "Bora Bora ReÃ±aca",
+        "direccion":  "Av. BorgoÃ±o 14100, Sector 4, ReÃ±aca",
+        "sector":  "ReÃ±aca / Sector 4",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-118",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  260,
+        "aforo_disponible":  42,
+        "precio_entrada":  8000,
+        "rating":  4.7,
+        "reviews_count":  390,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.546,
+                                              -32.9728
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  13,
+                     "nombre":  "Host ReÃ±aca Beach Clubs",
+                     "email":  "contacto@renacabeach.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  41,
+                            "calificacion":  5,
+                            "comentario":  "Un agrado de lugar para escapar del centro de ViÃ±a. Estacionamiento fÃ¡cil y cervezas artesanales premium.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  8,
+                                            "nombre":  "Lucas SepÃºlveda"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  40,
+        "nombre_local":  "ViÃ±a Rock Bar",
+        "direccion":  "1 Norte 1250, ViÃ±a del Mar",
+        "sector":  "1 Norte / Sporting",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-119",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  150,
+        "aforo_disponible":  25,
+        "precio_entrada":  5000,
+        "rating":  4.6,
+        "reviews_count":  240,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5385,
+                                              -33.028
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  42,
+                            "calificacion":  5,
+                            "comentario":  "Ambiente sofisticado como pocos en la regiÃ³n. El cÃ³ctel ahumado con madera de roble es impresionante.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  1,
+                                            "nombre":  "Valentina Morales"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  41,
+        "nombre_local":  "Club Soho ViÃ±a",
+        "direccion":  "Av. San MartÃ­n 410, ViÃ±a del Mar",
+        "sector":  "Av. San MartÃ­n / 4 Norte",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "club",
+        "patente_municipal":  "PAT-VINA-120",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  360,
+        "aforo_disponible":  52,
+        "precio_entrada":  10000,
+        "rating":  4.7,
+        "reviews_count":  430,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.557,
+                                              -33.0175
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  43,
+                            "calificacion":  5,
+                            "comentario":  "Tremenda fiesta al aire libre y la brisa del mar te mantiene prendido toda la noche.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  2,
+                                            "nombre":  "Diego Silva"
+                                        }
+                        }
+                    ]
+    },
+    {
+        "id_recinto":  42,
+        "nombre_local":  "CervecerÃ­a Kunstmann ViÃ±a",
+        "direccion":  "7 Norte 440, ViÃ±a del Mar",
+        "sector":  "7 Norte / Libertad",
+        "ciudad":  "ViÃ±a del Mar",
+        "tipo":  "pub",
+        "patente_municipal":  "PAT-VINA-121",
+        "estado_validacion":  "APROBADO",
+        "aforo_total":  210,
+        "aforo_disponible":  33,
+        "precio_entrada":  6000,
+        "rating":  4.8,
+        "reviews_count":  510,
+        "ubicacion":  {
+                          "type":  "Point",
+                          "coordinates":  [
+                                              -71.5495,
+                                              -33.0125
+                                          ]
+                      },
+        "host":  {
+                     "id_usuario":  12,
+                     "nombre":  "Host ViÃ±a Poniente \u0026 Casino",
+                     "email":  "contacto@vinaponiente.cl"
+                 },
+        "resenas":  [
+                        {
+                            "id_resena":  44,
+                            "calificacion":  5,
+                            "comentario":  "El mejor carrete universitario de los jueves y viernes en ViÃ±a. Buenas barras y mucha onda.",
+                            "fecha":  "2026-10-07T12:00:00.000Z",
+                            "usuario":  {
+                                            "id_usuario":  6,
+                                            "nombre":  "MatÃ­as Tapia"
+                                        }
+                        }
+                    ]
+    }
 ]
