@@ -35,6 +35,26 @@ export default function App() {
         setPostgisVersion(health.postgis_version);
       })
       .catch(() => setBackendStatus("offline"));
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("no-geo") === "1" || params.has("venue") || params.has("reserve") || params.has("drawer")) {
+      setIsGeoModalOpen(false);
+      setUserCoordinates({ latitude: -33.044, longitude: -71.624, label: "Valparaíso" });
+    }
+    if (params.has("venue")) {
+      const v = venues[0];
+      setSelectedVenue(v);
+      setSelectedEvent(events.find((e) => e.venueId === v.id));
+    }
+    if (params.has("reserve")) {
+      const v = venues[0];
+      setSelectedVenue(v);
+      setSelectedEvent(events.find((e) => e.venueId === v.id));
+      setScreen("reservation");
+    }
+    if (params.get("drawer") === "client") {
+      setIsClientDrawerOpen(true);
+    }
   }, []);
 
   // Geolocation automatic prompt state on initial entry
@@ -199,6 +219,7 @@ export default function App() {
       </div>
 
       {/* Floating Demo Control Bar (for Academic Live Presentation) */}
+      {!window.location.search.includes("clean") && (
       <div
         className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 p-1.5 rounded-full bg-black/80 backdrop-blur-lg border border-purple-500/40 shadow-2xl"
         style={{ maxWidth: "calc(100vw - 24px)" }}
@@ -254,6 +275,7 @@ export default function App() {
           <span className="hidden sm:inline">GPS</span>
         </button>
       </div>
+      )}
 
       {/* Automatic Geolocation Permission Modal */}
       <GeolocationModal

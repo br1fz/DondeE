@@ -439,7 +439,7 @@ export default function ReservationScreen({
                   Código Transbank: <span className="text-emerald-300 font-bold">{authCode}</span>
                 </p>
                 <p className="font-mono text-xs text-white/50 mt-0.5">
-                  Monto Cobrado: ${(total / 1000).toFixed(0)}.000 CLP
+                  Monto Cobrado: ${Math.round(total).toLocaleString("es-CL")} CLP
                 </p>
               </div>
 
@@ -503,17 +503,17 @@ export default function ReservationScreen({
                 <div className="space-y-1 pt-1 font-mono text-[11px]">
                   <div className="flex justify-between text-white/50">
                     <span>{qty}× Entradas Generales</span>
-                    <span>${((unitPrice * qty) / 1000).toFixed(0)}.000 CLP</span>
+                    <span>${Math.round(unitPrice * qty).toLocaleString("es-CL")} CLP</span>
                   </div>
                   <div className="flex justify-between text-white/50">
                     <span>Cargo por Servicio {provider.name} (5%)</span>
-                    <span>${(service / 1000).toFixed(1)}.000 CLP</span>
+                    <span>${Math.round(service).toLocaleString("es-CL")} CLP</span>
                   </div>
                   <div className="h-px bg-white/10 my-1.5" />
                   <div className="flex justify-between items-center text-sm">
                     <span className="font-display font-bold text-white">Total a Cobrar</span>
                     <span className="font-display font-extrabold text-emerald-400 text-base">
-                      ${(total / 1000).toFixed(0)}.000 CLP
+                      ${Math.round(total).toLocaleString("es-CL")} CLP
                     </span>
                   </div>
                 </div>
@@ -609,7 +609,7 @@ export default function ReservationScreen({
                       color: "#000",
                     }}
                   >
-                    <span>🔒 Pagar ${(total / 1000).toFixed(0)}.000 CLP en {provider.name}</span>
+                    <span>🔒 Pagar ${Math.round(total).toLocaleString("es-CL")} CLP en {provider.name}</span>
                   </button>
 
                   <div className="flex items-center justify-center gap-2 font-mono text-[9px] text-white/40 text-center">
@@ -766,7 +766,7 @@ export default function ReservationScreen({
                     ["Boletería", provider.name],
                     ["Token Webpay", generatedTicket.transactionToken || "TBK-OK"],
                     ["Entradas", `${qty}× general`],
-                    ["Total Pagado", `$${(total / 1000).toFixed(0)}.000 CLP`],
+                    ["Total Pagado", `$${Math.round(total).toLocaleString("es-CL")} CLP`],
                   ].map(([k, val], i) => (
                     <div key={i} className="flex justify-between text-[10px] font-mono">
                       <span className="text-white/35">{k}:</span>
@@ -790,7 +790,7 @@ export default function ReservationScreen({
                   style={{ boxShadow: "0 0 6px rgba(34,197,94,0.9)" }}
                 />
                 <span className="font-mono text-[9px] text-green-400 font-semibold uppercase tracking-wider">
-                  Válido · PostgreSQL Transaction OK
+                  Válido · Transacción Aprobada
                 </span>
               </div>
               <span className="font-mono text-[9px] text-white/40">Guardado en Billetera</span>
@@ -965,7 +965,7 @@ export default function ReservationScreen({
                     }}
                   />
                   <span className="font-mono text-[9px] uppercase tracking-widest text-white/55">
-                    Aforo en Tiempo Real (PostgreSQL)
+                    Aforo en Tiempo Real
                   </span>
                 </div>
                 <span
@@ -1067,17 +1067,17 @@ export default function ReservationScreen({
             >
               <div className="flex justify-between items-center font-mono text-[10px]">
                 <span className="text-white/45">{qty}× general</span>
-                <span className="text-white/70">${((unitPrice * qty) / 1000).toFixed(0)}.000</span>
+                <span className="text-white/70">${Math.round(unitPrice * qty).toLocaleString("es-CL")}</span>
               </div>
               <div className="flex justify-between items-center font-mono text-[10px]">
                 <span className="text-white/45">Cargo de servicio {provider.name} (5%)</span>
-                <span className="text-white/70">${(service / 1000).toFixed(1)}.000</span>
+                <span className="text-white/70">${Math.round(service).toLocaleString("es-CL")}</span>
               </div>
               <div className="h-px bg-white/10 my-0.5" />
               <div className="flex justify-between items-center">
                 <span className="font-display text-xs font-bold text-white">Total a Pagar</span>
                 <span className="font-display text-base font-extrabold text-purple-300">
-                  ${(total / 1000).toFixed(0)}.000 CLP
+                  ${Math.round(total).toLocaleString("es-CL")} CLP
                 </span>
               </div>
             </div>

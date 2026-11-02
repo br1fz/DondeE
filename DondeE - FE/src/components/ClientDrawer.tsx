@@ -209,7 +209,7 @@ export default function ClientDrawer({
         {/* Footer info */}
         <div className="p-3 bg-black/40 border-t border-white/5 text-center">
           <span className="font-mono text-[9px] text-white/30">
-            DondeE DB v1.0 · Usuarios y Clientes sincronizados con PostgreSQL
+            DondeE · Plataforma Oficial de Eventos y Entradas
           </span>
         </div>
       </div>

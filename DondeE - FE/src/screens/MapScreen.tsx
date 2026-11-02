@@ -115,7 +115,7 @@ export default function MapScreen({
   const [showRadiusSelector, setShowRadiusSelector] = useState(false);
   const [chip, setChip] = useState("Todos");
   const [searchQuery, setSearchQuery] = useState("");
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(() => new URLSearchParams(window.location.search).has("expanded"));
   const [bottomTab, setBottomTab] = useState<"detail" | "events" | "reviews">("detail");
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [currentZoom, setCurrentZoom] = useState(14);
@@ -1130,7 +1130,7 @@ export default function MapScreen({
                         <span className="font-display text-base font-bold text-emerald-400">
                           {selectedSearchedEvent.precio_entrada === 0
                             ? "Gratis"
-                            : `$${(selectedSearchedEvent.precio_entrada / 1000).toFixed(0)}.000`}
+                            : `$${Math.round(selectedSearchedEvent.precio_entrada).toLocaleString("es-CL")}`}
                         </span>
                       </div>
 
@@ -1248,7 +1248,7 @@ export default function MapScreen({
 
                             <div className="text-right flex-shrink-0 flex flex-col items-end gap-1">
                               <span className="font-display font-bold text-xs text-purple-300">
-                                {evt.price === 0 ? "Gratis" : `$${(evt.price / 1000).toFixed(0)}.000`}
+                                {evt.price === 0 ? "Gratis" : `$${Math.round(evt.price).toLocaleString("es-CL")}`}
                               </span>
                               <button
                                 onClick={() => {
@@ -1314,7 +1314,7 @@ export default function MapScreen({
                                   <span className="font-display font-bold text-sm text-purple-300">
                                     {dbEvt.precio_entrada === 0
                                       ? "Gratis"
-                                      : `$${(dbEvt.precio_entrada / 1000).toFixed(0)}.000`}
+                                      : `$${Math.round(dbEvt.precio_entrada).toLocaleString("es-CL")}`}
                                   </span>
                                 </div>
                               </div>
@@ -1531,7 +1531,7 @@ export default function MapScreen({
 
                         <div className="text-right flex-shrink-0">
                           <span className="font-display font-bold text-sm text-emerald-400">
-                            {evt.price === 0 ? "Gratis" : `$${(evt.price / 1000).toFixed(0)}.000`}
+                            {evt.price === 0 ? "Gratis" : `$${Math.round(evt.price).toLocaleString("es-CL")}`}
                           </span>
                           <p className="font-mono text-[8px] text-emerald-400 font-semibold">
                             {evt.availableCapacity} cupos
@@ -1638,7 +1638,7 @@ export default function MapScreen({
                               className="font-display text-sm font-bold"
                               style={{ color: active.price === 0 ? "#4ade80" : "#e9d5ff" }}
                             >
-                              {active.price === 0 ? "Gratis" : `$${(active.price / 1000).toFixed(0)}.000`}
+                              {active.price === 0 ? "Gratis" : `$${Math.round(active.price).toLocaleString("es-CL")}`}
                             </span>
                           </div>
                         </div>
@@ -1778,7 +1778,7 @@ export default function MapScreen({
                                   className="font-display font-bold text-sm"
                                   style={{ color: evt.price === 0 ? "#4ade80" : "#d8b4fe" }}
                                 >
-                                  {evt.price === 0 ? "Gratis" : `$${(evt.price / 1000).toFixed(0)}.000`}
+                                  {evt.price === 0 ? "Gratis" : `$${Math.round(evt.price).toLocaleString("es-CL")}`}
                                 </span>
                                 <p className="font-mono text-[8px] text-emerald-400 font-semibold">
                                   {evt.availableCapacity} cupos

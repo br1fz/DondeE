@@ -1,0 +1,963 @@
+\documentclass[12pt,a4paper,titlepage]{article} 
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!80!black,
+    citecolor=blue!80!black,
+    urlcolor=blue!80!black,
+    pdftitle={Proyecto DondeE - Informe Tecnico NoSQL},
+    pdfauthor={Grupo 2}
+}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.96,0.96,0.96}
+
+\lstset{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1
+}
+
+\title{
+    \textbf{Proyecto: DondeE} \\
+    \vspace{0.3cm}
+    \large Plataforma Geo-Social de Vida Nocturna y Cartelera en Tiempo Real \\
+    \vspace{0.5cm}
+    \large ICI 324 - Bases de Datos y Programación Web \\
+    \large Grupo 2 — Informe Técnico de Implementación NoSQL (Entrega 2)
+}
+\author{Martín Araya Riquelme \and Jorge Bahamondes Amador \and Bruno Díaz Fernández}
+\date{Noviembre 2026}
+
+\begin{document}
+
+\maketitle
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introducción}
+
+\subsection{Descripción del problema a abordar}
+La difusión de eventos y la promoción de la oferta turística y de esparcimiento nocturno se encuentra actualmente polarizada. Las grandes productoras y cadenas de entretenimiento acaparan la visibilidad en medios digitales y redes sociales tradicionales gracias a sus elevados presupuestos publicitarios. Esto deja a los locales nocturnos de menor y mediano tamaño (pubs, bares y discotecas independientes) sin un canal de difusión ágil, geolocalizado y eficiente para dar a conocer sus actividades en tiempo real a clientes potenciales que se encuentran en su cercanía geográfica.
+
+Por otro lado, la proliferación de eventos informales y no regulados genera problemas de seguridad para los asistentes e incide en la falta de fiscalización. Para mitigar estos riesgos y asegurar la viabilidad legal y social de la plataforma, el sistema se enfoca exclusivamente en dinamizar y visibilizar la economía nocturna formal y regulada.
+
+\subsection{Afectados y Beneficiarios}
+\begin{itemize}
+    \item \textbf{Locales comerciales nocturnos (Host Comercial):} Bares, pubs y discotecas formales que requieren validar legalmente sus permisos municipales y de patente de alcoholes. Se benefician al disponer de un canal directo para captar público espontáneo cercano a su ubicación, reduciendo significativamente los costos de publicidad masiva tradicional.
+    \item \textbf{Usuarios Asistentes (Clientes):} Personas que buscan opciones de recreación seguras, verificadas y consolidadas en tiempo real. Se benefician al poder tomar decisiones informadas a través de un mapa interactivo con filtros geoespaciales basados en su posición GPS actual, garantizando que los locales sugeridos cumplan con la normativa legal vigente.
+    \item \textbf{Administradores de la plataforma:} Entidades encargadas del control de calidad, moderación y validación de la documentación legal (patentes y licencias) de los locales registrados, asegurando un ecosistema confiable y seguro para la comunidad.
+\end{itemize}
+
+\subsection{Objetivo de Negocio y Propuesta de Solución}
+El objetivo de negocio es potenciar la economía nocturna formal mediante una plataforma web integral que optimice el descubrimiento de oferta recreativa local en tiempo real y rentabilice la conversión de asistentes mediante la gestión segura de reservas y aforos.
+
+Para dar respuesta a esta necesidad, la propuesta de solución consiste en una plataforma web \textit{full-stack} respaldada por un motor de base de datos NoSQL orientado a documentos (\textbf{MongoDB Atlas Cluster}) con indexación espacial nativa mediante GeoJSON y algoritmos esféricos (\texttt{2dsphere}). La aplicación combina el descubrimiento geoespacial interactivo en tiempo real con la gestión transaccional de reservas y accesos. 
+
+A diferencia de las plataformas de redes sociales genéricas, donde la información de eventos suele ser estática y depende de algoritmos de alcance pagado, esta solución utiliza la ubicación espacial precisa del usuario para presentar oferta disponible en un radio geográfico inmediato. Asimismo, el diseño de la plataforma impone como requisito técnico obligatorio que todo usuario organizador autentique y asocie un recinto autorizado con su documentación municipal al día antes de publicar cualquier evento, garantizando así la seguridad del usuario y la legitimidad de la oferta publicitaria.
+
+\subsection{Tecnologías del Sistema}
+
+La arquitectura tecnológica del proyecto DondeE se diseñó bajo un esquema de separación de responsabilidades en tres capas, articulando componentes modernos para soportar concurrencia, consultas espaciales de baja latencia y tipado estricto:
+
+\begin{itemize}
+    \item \textbf{Motor de Base de Datos Principal: MongoDB Atlas (NoSQL)} \\
+    Constituye el motor de persistencia operativo de la plataforma en la Entrega 2. Se seleccionó una base de datos documental en la nube (MongoDB Atlas Cluster) debido a que su modelo basado en documentos BSON permite almacenar entidades complejas y enriquecidas (como un local junto con sus coordenadas GeoJSON y su histórico de reseñas embebidas) en una sola estructura. Esto optimiza dramáticamente el patrón de lectura predominante en DondeE: la exploración de locales en el mapa y la consulta inmediata de fichas informativas sin sobrecosto de operaciones \texttt{\$lookup}. Asimismo, proporciona indexación geoespacial nativa de alto rendimiento (\texttt{2dsphere}) para calcular distancias esféricas sobre el elipsoide WGS84 con operadores como \texttt{\$near} y \texttt{\$geoWithin}.
+    
+    \item \textbf{Motor Relacional de Origen: PostgreSQL con PostGIS (Contexto Etapa 1)} \\
+    Durante la Etapa 1 del proyecto se empleó PostgreSQL 16 con la extensión espacial PostGIS 3.4 para estructurar el modelo relacional inicial en 3FN y validar las restricciones de integridad referencial ACID (\texttt{FOREIGN KEY}, \texttt{CHECK}) y operadores geométricos espaciales (\texttt{ST\_DWithin}, \texttt{ST\_MakePoint}, índice \texttt{GiST}). Este esquema relacional sirvió como base matemática y lógica para el posterior traspaso y transformación ETL hacia el modelo documental NoSQL de la Entrega 2.
+
+    \item \textbf{Entorno de Ejecución y Lenguaje Backend: Node.js con TypeScript} \\
+    El servidor backend se implementa sobre Node.js aprovechando su arquitectura asíncrona no bloqueante basada en eventos (\textit{Event Loop}), ideal para manejar cientos de conexiones concurrentes de usuarios consultando el mapa o reservando entradas. Se utiliza TypeScript para garantizar tipado estático riguroso en tiempo de desarrollo y compilación, modelando interfaces de datos estrictas para las colecciones NoSQL, los contratos de la API REST y los pipelines de agregación.
+
+    \item \textbf{Framework Web Backend: Express.js} \\
+    Express orquesta la API RESTful de la plataforma. Se utiliza para definir las rutas públicas y administrativas (\texttt{/api/venues}, \texttt{/api/events}, \texttt{/api/reservations}, etc.), estructurar middlewares de seguridad (CORS, saneamiento de entradas JSON), gestionar códigos de estado HTTP estandarizados y conectar la capa de controladores con el controlador de base de datos de MongoDB Atlas mediante el driver oficial de Node.js (\texttt{mongodb v7.7.0}).
+
+    \item \textbf{Frontend Web: React 19, TypeScript, Vite y Tailwind CSS} \\
+    La interfaz de usuario es una aplicación de página única (\textit{Single Page Application} - SPA) de alto rendimiento. Utiliza Leaflet como biblioteca de mapas interactivos, permitiendo a los clientes visualizar marcadores en tiempo real, filtrar por proximidad geográfica y gestionar el flujo de reserva con diseño responsivo móvil y de escritorio.
+\end{itemize}
+
+\newpage
+\section{Requerimientos Propuestos}
+
+\subsection{Clases de Usuarios del Sistema}
+\begin{enumerate}
+    \item \textbf{Usuario Asistente (Cliente):} Persona consumidora final que utiliza la plataforma para explorar el mapa interactivo, buscar eventos formales cercanos mediante su ubicación GPS, revisar la información y comentarios del recinto, y adquirir o reservar accesos en tiempo real.
+    \item \textbf{Host Comercial (Organizador):} Creador de eventos correspondiente a dueños de locales nocturnos (pubs, bares, discotecas) o productoras autorizadas. Poseen privilegios para registrar la información de sus recintos comerciales, subir su documentación legal (patentes y licencias) y crear o modificar eventos dentro de su aforo máximo permitido.
+    \item \textbf{Administrador:} Encargado de la fiscalización y moderación global de la plataforma. Su función principal es validar la documentación legal (patentes y licencias) de los recintos comerciales en estado pendiente antes de otorgarles permisos de publicación, asegurando la legitimidad del ecosistema.
+\end{enumerate}
+
+\subsection{Requerimientos Funcionales}
+\begin{itemize}
+    \item \textbf{RF01 - Gestión de Identidad y Roles:} El sistema debe permitir a los usuarios registrarse, iniciar sesión y autenticarse según su rol asignado (\textit{Usuario Asistente}, \textit{Host Comercial} o \textit{Administrador}).
+    \item \textbf{RF02 - Publicación de Eventos Formales:} El sistema debe permitir a un Host Comercial verificado crear y publicar un evento asociado a un recinto autorizado, definiendo nombre, fecha/hora, precio de entrada, categoría musical, aforo total y ubicación geográfica.
+    \item \textbf{RF03 - Filtrado Geoespacial de Eventos (Alineado con CU01):} El sistema debe proveer un mapa interactivo donde el usuario asistente consulte eventos y recintos aplicando de forma obligatoria \textbf{2 filtros mandatorios}:
+    \begin{enumerate}
+        \item Ubicación geográfica del usuario (coordenadas GPS o selección manual).
+        \item Radio de búsqueda de cobertura en kilómetros (1 km a 10 km).
+    \end{enumerate}
+    Adicionalmente, el usuario podrá refinar los resultados mediante \textbf{4 filtros opcionales}:
+    \begin{enumerate}
+        \item Categoría del local o tipo de recinto (Bar, Pub, Discoteca, Club).
+        \item Rango de precios de entrada (gratuita, hasta \$10.000, más de \$10.000).
+        \item Fecha programada del evento (hoy, fin de semana, fecha específica).
+        \item Calificación mínima del recinto (1 a 5 estrellas).
+    \end{enumerate}
+    \item \textbf{RF04 - Transacción de Reserva y Control de Aforo:} El sistema debe permitir a un usuario asistente autenticado reservar o comprar entradas emitiendo un ticket digital, descontando de manera atómica el aforo disponible del evento y evitando la sobreventa.
+    \item \textbf{RF05 - Gestión de Reseñas y Valoraciones:} El sistema debe permitir a los usuarios calificar y publicar opiniones sobre un recinto, actualizando automáticamente el promedio de calificación y el contador de reseñas visibles para la comunidad.
+    \item \textbf{RF06 - Gestión de Recintos Comerciales (Host Comercial):} El sistema debe permitir a un usuario con rol Host Comercial registrar nuevos recintos ingresando nombre comercial, dirección física, coordenadas geográficas, capacidad máxima y el número de patente municipal, quedando el local en estado inicial \texttt{'PENDIENTE'}.
+    \item \textbf{RF07 - Validación y Fiscalización de Patentes (Administrador):} El sistema debe ofrecer al Administrador un panel de control con la lista de recintos pendientes para auditar la validez legal de su patente comercial, permitiéndole cambiar su estado a \texttt{'APROBADO'} o \texttt{'RECHAZADO'} con retroalimentación formal al propietario.
+\end{itemize}
+
+\subsection{Requerimientos No Funcionales}
+\begin{itemize}
+    \item \textbf{RNF01 - Rendimiento Geoespacial NoSQL:} Las búsquedas geoespaciales sobre colecciones de recintos deben resolverse en menos de 500 ms utilizando índices esféricos \texttt{2dsphere} en MongoDB Atlas.
+    \item \textbf{RNF02 - Seguridad y Control de Acceso (RBAC):} El sistema debe almacenar contraseñas encriptadas mediante algoritmos de hashing seguros (bcrypt con factor de costo 10) y restringir el acceso a endpoints mediante roles verificados en el backend.
+    \item \textbf{RNF03 - Integridad Transaccional y Atomicidad:} Las reservas y el decremento del aforo deben ejecutarse como operaciones atómicas (operador \texttt{\$inc} con precondición de disponibilidad o transacciones de réplica set en MongoDB) para evitar sobreventa (\textit{overbooking}).
+    \item \textbf{RNF04 - Usabilidad y Diseño Responsivo:} La interfaz debe seguir un diseño adaptativo \textit{Mobile-First} y de escritorio, cumpliendo pautas de accesibilidad WCAG AA con contraste adecuado y tiempos de carga interactivos menores a 2 segundos en redes móviles.
+\end{itemize}
+
+\subsection{Descripción de Casos de Uso de Alto Nivel}
+\begin{itemize}
+    \item \textbf{CU01 - Consulta de Eventos y Locales Cercanos (Consulta):} El usuario asistente abre el mapa interactivo. El sistema le exige ingresar los \textbf{2 filtros obligatorios} (Ubicación GPS y Radio de búsqueda). Opcionalmente puede activar los \textbf{4 filtros opcionales} (Categoría del local, Rango de precios, Fecha del evento y Calificación mínima). El sistema despliega marcadores interactivos. Al seleccionar un local, se despliega la tarjeta con su dirección, eventos disponibles y reseñas con su calificación promedio.
+    \item \textbf{CU02 - Reserva de Entradas y Descuento de Aforo (Transaccional):} El usuario asistente selecciona un evento con entradas disponibles e indica la cantidad deseada (máximo 5). El servidor valida que el aforo restante sea suficiente, descuenta el cupo atómicamente y genera el documento de reserva con su identificador único y comprobante digital.
+    \item \textbf{CU03 - Mantenedor de Perfil Comercial y Cartelera (Host CRUD):} El Host Comercial ingresa a su panel de gestión para crear recintos (ingresando datos y patente), monitorear el estado de aprobación de sus locales, dar de alta nuevos eventos y consultar el aforo ocupado en tiempo real.
+    \item \textbf{CU04 - Mantenedor de Cuenta y Reseñas (Cliente CRUD):} El usuario asistente actualiza sus datos de perfil, consulta su historial de tickets y gestiona las reseñas emitidas sobre recintos nocturnos.
+    \item \textbf{CU05 - Fiscalización y Validación de Patentes (Admin Moderación):} El Administrador accede a su panel de control, filtra recintos en estado \texttt{'PENDIENTE'}, verifica el número de patente municipal y emite la resolución administrativa (\texttt{'APROBADO'} o \texttt{'RECHAZADO'}).
+\end{itemize}
+
+\subsection{Diagramas de Casos de Uso y Secuencia}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{diagramaCU.png}
+    \caption{Diagrama de Casos de Uso General - Proyecto DondeE}
+    \label{fig:diagramaCU}
+\end{figure}
+
+\noindent \textbf{Justificación de Relaciones entre Casos de Uso:}
+\begin{itemize}
+    \item \textbf{Inclusión (\textit{<<include>>}):} El \textbf{CU02 (Reserva de Entradas)} incluye obligatoriamente la \textit{Verificación y Descuento Atómico de Aforo}, ya que no es posible emitir una confirmación sin validar cupos disponibles a nivel de base de datos.
+    \item \textbf{Extensión (\textit{<<extend>>}):} El \textbf{CU01 (Consulta de Eventos)} es extendido de forma opcional por la \textit{Visualización de Reseñas}, permitiendo al usuario explorar recintos en el mapa sin estar obligado a cargar el detalle completo de comentarios.
+    \item \textbf{Precondición de Dominio:} La ejecución de la publicación de eventos por parte del Host Comercial exige como precondición obligatoria que el recinto haya sido auditado y aprobado previamente por el Administrador mediante el \textbf{CU05}.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{diagramaSEC.png}
+    \caption{Diagrama de Secuencia Propuesto - Flujo Transaccional de Reserva}
+    \label{fig:diagramaSEC}
+\end{figure}
+
+\subsection{Cambios Respecto de la Propuesta Inicial}
+
+En concordancia con el avance y los aprendizajes técnicos obtenidos entre la propuesta preliminar y la Entrega 2, se formalizaron los siguientes cambios estructurales:
+
+\begin{enumerate}
+    \item \textbf{Transición del Motor a MongoDB NoSQL (Entrega 2):} \\
+    La propuesta original planteaba un backend centrado en PostgreSQL tradicional. En esta entrega, la persistencia operativa se migró a MongoDB Atlas Cluster. La justificación técnica radica en que el 85\% de la carga operativa de DondeE son lecturas geoespaciales concurrentes en el mapa. Agrupar la información del local, su ubicación GeoJSON y sus reseñas en un modelo documental redujo la latencia y eliminó los bloqueos de lectura propios de los esquemas relacionales tradicionales.
+    
+    \item \textbf{Incorporación Formal de la Gestión de Recintos y Fiscalización de Patentes (RF06 y RF07):} \\
+    En la concepción inicial los recintos se asumían precargados. Se amplió el modelo para permitir que los dueños de locales (Hosts) registren sus propios recintos con su documentación municipal, y que el Administrador disponga de un módulo de auditoría de patentes antes de habilitar publicaciones, blindando legalmente la plataforma contra eventos clandestinos.
+
+    \item \textbf{Alineación Estricta de Filtros de Búsqueda:} \\
+    Se unificaron los criterios entre el requerimiento RF03 y el caso de uso CU01, formalizando con exactitud los 2 filtros mandatorios (GPS y radio de búsqueda) y los 4 filtros opcionales (categoría, precio, fecha y calificación).
+
+    \item \textbf{Optimización del Control de Aforo con Descuento Atómico Directo:} \\
+    Inicialmente se propuso recalcular la disponibilidad contando todas las reservas históricas. Para evitar consultas costosas sobre tablas en crecimiento, se incorporó el atributo persistente \texttt{aforo\_disponible} tanto en SQL como en el documento BSON de \texttt{eventos}, descontándolo mediante operaciones atómicas en cada reserva.
+\end{enumerate}
+
+\newpage
+\section{Modelo de Datos}
+
+\subsection{Modelo Entidad-Relación Conceptual (MER)}
+El Modelo Entidad-Relación conceptual (Figura~\ref{fig:modelo_er}) define la estructura de negocio fundamental de DondeE, abstrayendo las entidades, sus atributos característicos, sus claves y las cardinalidades con participación mínima y máxima.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{modelo_er.png}
+    \caption{Modelo Entidad-Relación Conceptual}
+    \label{fig:modelo_er}
+\end{figure}
+
+\subsubsection{Descripción de Entidades, Atributos y Claves}
+\begin{itemize}
+    \item \textbf{USUARIO:} Modela a las personas que interactúan con el sistema.
+    \begin{itemize}
+        \item \underline{\texttt{id\_usuario}} (Clave Primaria, identificador numérico único).
+        \item \texttt{nombre} (Nombre completo del usuario o razón social del host).
+        \item \texttt{email} (Clave Alterna / Única, dirección de correo electrónico).
+        \item \texttt{password\_hash} (Cadena encriptada de la contraseña con bcrypt).
+        \item \texttt{rol} (Dominio restringido: \texttt{'CLIENTE'}, \texttt{'HOST'}, \texttt{'ADMIN'}).
+        \item \texttt{fecha\_registro} (Fecha y hora de creación de la cuenta).
+    \end{itemize}
+
+    \item \textbf{RECINTO:} Modela los locales comerciales nocturnos formales.
+    \begin{itemize}
+        \item \underline{\texttt{id\_recinto}} (Clave Primaria única).
+        \item \texttt{nombre\_local} (Nombre de fantasía o razón comercial).
+        \item \texttt{direccion} (Dirección física oficial).
+        \item \texttt{ubicacion} (Coordenadas geográficas espaciales en WGS84).
+        \item \texttt{patente\_municipal} (Identificador o código de autorización legal).
+        \item \texttt{estado\_validacion} (Dominio: \texttt{'PENDIENTE'}, \texttt{'APROBADO'}, \texttt{'RECHAZADO'}).
+        \item \textit{\texttt{id\_host}} (Clave Foránea conceptual referenciando a \texttt{USUARIO}).
+    \end{itemize}
+
+    \item \textbf{EVENTO:} Representa las actividades y fiestas programadas en un recinto.
+    \begin{itemize}
+        \item \underline{\texttt{id\_evento}} (Clave Primaria única).
+        \item \texttt{titulo} (Nombre comercial del evento).
+        \item \texttt{descripcion} (Detalle temático de la velada).
+        \item \texttt{fecha\_hora} (Instante cronológico de realización).
+        \item \texttt{precio\_entrada} (Monto monetario de admisión general).
+        \item \texttt{categoria\_musical} (Estilo o género de música predominante).
+        \item \texttt{aforo\_total} (Capacidad autorizada de asistentes).
+        \item \texttt{aforo\_disponible} (Cupos remanentes disponibles para compra).
+        \item \textit{\texttt{id\_recinto}} (Clave Foránea conceptual referenciando a \texttt{RECINTO}).
+    \end{itemize}
+
+    \item \textbf{RESERVA:} Registra las transacciones comerciales de adquisición de tickets.
+    \begin{itemize}
+        \item \underline{\texttt{id\_reserva}} (Clave Primaria única).
+        \item \texttt{fecha\_reserva} (Instante de la transacción).
+        \item \texttt{estado\_pago} (Dominio: \texttt{'PENDIENTE'}, \texttt{'PAGADO'}, \texttt{'CANCELADO'}).
+        \item \texttt{cantidad\_entradas} (Número de boletos adquiridos, entre 1 y 5).
+        \item \texttt{total\_pagado} (Monto total cancelado por la transacción).
+        \item \textit{\texttt{id\_usuario}} (Clave Foránea conceptual referenciando a \texttt{USUARIO}).
+        \item \textit{\texttt{id\_evento}} (Clave Foránea conceptual referenciando a \texttt{EVENTO}).
+    \end{itemize}
+
+    \item \textbf{RESEÑA:} Opinión social y evaluación numérica emitida sobre un local.
+    \begin{itemize}
+        \item \underline{\texttt{id\_resena}} (Clave Primaria única).
+        \item \texttt{calificacion} (Valor entero de 1 a 5 estrellas).
+        \item \texttt{comentario} (Texto evaluativo de la experiencia).
+        \item \texttt{fecha\_publicacion} (Momento de emisión del comentario).
+        \item \textit{\texttt{id\_usuario}} (Clave Foránea conceptual referenciando a \texttt{USUARIO}).
+        \item \textit{\texttt{id\_recinto}} (Clave Foránea conceptual referenciando a \texttt{RECINTO}).
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Participación Mínima, Máxima y Cardinalidades}
+Para garantizar la solidez formal del modelo, se explicitan a continuación las participaciones mínimas y máximas de cada relación del dominio:
+
+\begin{itemize}
+    \item \textbf{Relación Administra (USUARIO Host $\longleftrightarrow$ RECINTO):}
+    \begin{itemize}
+        \item $\text{USUARIO} \to (0, N)$: Un usuario con rol Host Comercial puede no tener recintos registrados al crear su cuenta ($min=0$), o bien administrar múltiples locales comerciales ($max=N$). Los clientes y administradores participan con $(0, 0)$ en esta relación.
+        \item $\text{RECINTO} \to (1, 1)$: Todo recinto nocturno debe pertenecer obligatoriamente a un único Host comercial responsable ($min=1, max=1$). No existen recintos huérfanos.
+        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Recinto y parcial por el lado de Usuario.
+    \end{itemize}
+
+    \item \textbf{Relación Alberga (RECINTO $\longleftrightarrow$ EVENTO):}
+    \begin{itemize}
+        \item $\text{RECINTO} \to (0, N)$: Un local comercial aprobado puede no tener eventos programados en un momento determinado ($min=0$), o publicar una cartelera activa con múltiples eventos semanales ($max=N$).
+        \item $\text{EVENTO} \to (1, 1)$: Cada evento se realiza obligatoriamente en las instalaciones físicas de un único recinto habilitado ($min=1, max=1$).
+        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Evento.
+    \end{itemize}
+
+    \item \textbf{Relación Genera (EVENTO $\longleftrightarrow$ RESERVA):}
+    \begin{itemize}
+        \item $\text{EVENTO} \to (0, N)$: Un evento recién publicado no cuenta con reservas iniciales ($min=0$), pero a medida que se comercializa puede acumular muchas reservas de asistentes ($max=N$).
+        \item $\text{RESERVA} \to (1, 1)$: Una reserva comercial corresponde de forma indefectible a un único evento específico ($min=1, max=1$).
+        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reserva.
+    \end{itemize}
+
+    \item \textbf{Relación Realiza (USUARIO Cliente $\longleftrightarrow$ RESERVA):}
+    \begin{itemize}
+        \item $\text{USUARIO} \to (0, N)$: Un cliente registrado puede explorar la plataforma sin haber comprado aún ninguna entrada ($min=0$), o realizar múltiples reservas a lo largo del tiempo ($max=N$).
+        \item $\text{RESERVA} \to (1, 1)$: Toda transacción de reserva queda vinculada estrictamente al usuario asistente que efectuó el pago ($min=1, max=1$).
+        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reserva.
+    \end{itemize}
+
+    \item \textbf{Relación Recibe (RECINTO $\longleftrightarrow$ RESEÑA):}
+    \begin{itemize}
+        \item $\text{RECINTO} \to (0, N)$: Un recinto nuevo puede no contar con evaluaciones al inaugurarse ($min=0$), y acumular cientos de opiniones de asistentes con el tiempo ($max=N$).
+        \item $\text{RESEÑA} \to (1, 1)$: Cada reseña se dirige de manera unívoca a un recinto evaluado ($min=1, max=1$).
+        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reseña.
+    \end{itemize}
+
+    \item \textbf{Relación Escribe (USUARIO Cliente $\longleftrightarrow$ RESEÑA):}
+    \begin{itemize}
+        \item $\text{USUARIO} \to (0, N)$: Un usuario asistente puede no haber publicado reseñas ($min=0$) o redactar comentarios tras asistir a diferentes eventos ($max=N$).
+        \item $\text{RESEÑA} \to (1, 1)$: Toda reseña cuenta con un autor identificado y no anónimo en el sistema ($min=1, max=1$).
+        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reseña.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Modelo Documental NoSQL en MongoDB Atlas}
+
+A diferencia de un traspaso mecánico y ciego de tablas relacionales a colecciones idénticas (lo cual representaría un anti-patrón de diseño en bases de datos NoSQL), el modelo documental de DondeE fue diseñado a partir de los \textbf{patrones de acceso principales (\textit{Application Access Patterns})} de la plataforma web.
+
+El sistema organiza los datos en **4 colecciones principales** en MongoDB Atlas:
+\begin{enumerate}
+    \item \texttt{recintos}: Almacena los locales comerciales validados, sus coordenadas espaciales GeoJSON y contiene el array embebido de reseñas sociales (\texttt{resenas[]}) junto con los agregados de calificación calculados.
+    \item \texttt{eventos}: Contiene la cartelera de eventos activos con su horario, precio, aforo y una referencia extendida con snapshot inmutable del recinto.
+    \item \texttt{usuarios}: Centraliza las cuentas de clientes, hosts comerciales y administradores con credenciales seguras.
+    \item \texttt{reservas}: Registra las compras y comprobantes de tickets emitidos, con snapshot histórico inmutable de la compra.
+\end{enumerate}
+
+\subsection{Matriz de Decisiones de Modelado: Relación por Relación}
+
+La Tabla~\ref{tab:decisiones-nosql} presenta la justificación técnica exhaustiva para cada una de las relaciones del modelo conceptual, evaluando por qué se determinó embeber o referenciar a partir de las consultas más frecuentes, la volumetría de crecimiento y los costos de almacenamiento.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|p{2.6cm}|p{3.2cm}|X|}
+\caption{Matriz de decisiones de modelado documental relación por relación.} \label{tab:decisiones-nosql} \\
+\hline
+\textbf{Relación Conceptual} & \textbf{Estrategia NoSQL} & \textbf{Justificación según Consultas, Crecimiento y Costos} \\
+\hline
+\endfirsthead
+
+\multicolumn{3}{c}{{\bfseries Continuación de la Tabla \ref{tab:decisiones-nosql} -- Matriz de decisiones NoSQL}} \\
+\hline
+\textbf{Relación Conceptual} & \textbf{Estrategia NoSQL} & \textbf{Justificación según Consultas, Crecimiento y Costos} \\
+\hline
+\endhead
+
+\hline
+\multicolumn{3}{r}{\footnotesize\textit{Continúa en la siguiente página...}} \\
+\endfoot
+
+\hline
+\endlastfoot
+
+\textbf{Usuario (Host) $\longleftrightarrow$ Recinto} \newline ($1:N$) & Referencia con Snapshot Acotado (\texttt{host.nombre}) en \texttt{recintos}. & \textbf{Referenciar:} Un host administra pocos recintos, pero incrustar recintos dentro de la colección \texttt{usuarios} impediría indexar eficientemente las coordenadas espaciales con \texttt{2dsphere} a nivel de raíz. La consulta principal del mapa requiere buscar locales por cercanía, no por dueño. El snapshot de \texttt{host.nombre} permite mostrar la productora sin requerir un \texttt{\$lookup}. \\
+\hline
+\textbf{Recinto $\longleftrightarrow$ Evento} \newline ($1:N$) & Colección separada \texttt{eventos} con snapshot del recinto (\texttt{recinto.ubicacion}). & \textbf{Referenciar:} La cartelera de eventos crece indefinidamente a lo largo de los meses. Embeber eventos dentro de \texttt{recintos} provocaría que el documento exceda el límite físico de 16MB de BSON y dificultaría la paginación y búsqueda independiente por fecha, categoría y precio. El snapshot de nombre y coordenadas en el evento permite renderizar eventos en el mapa en una sola consulta. \\
+\hline
+\textbf{Recinto $\longleftrightarrow$ Reseña} \newline ($1:N$) & \textbf{Embebido estratégico} como array \texttt{resenas[]} dentro de \texttt{recintos}. & \textbf{Embeber (Decisión Entrega 2):} La consulta más crítica de la aplicación al abrir la ficha de un local es ver simultáneamente sus datos generales y sus opiniones. Embeber las reseñas elimina la necesidad de un costoso \texttt{\$lookup} en cada visita. Las reseñas por recinto son acotadas (~500 máx.), manteniéndose muy por debajo del límite de 16MB. Las lecturas son instantáneas y la inserción de una nueva opinión actualiza el rating promedio y el array en una sola operación atómica con \texttt{\$push} e \texttt{\$inc}. \\
+\hline
+\textbf{Usuario $\longleftrightarrow$ Reseña} \newline ($1:N$) & Snapshot de autor (\texttt{usuario.nombre}) dentro del subdocumento de reseña. & \textbf{Desnormalización controlada:} Se duplica únicamente el nombre visible del autor. Esto evita hacer un \texttt{\$lookup} a la colección \texttt{usuarios} cada vez que se visualiza una reseña en el mapa, protegiendo además los datos privados (email, password hash). \\
+\hline
+\textbf{Usuario $\longleftrightarrow$ Reserva} \newline ($1:N$) & Colección separada \texttt{reservas} con \texttt{id\_usuario}. & \textbf{Referenciar:} Un cliente asiduo puede generar cientos de compras de entradas en su ciclo de vida. Mantenerlas separadas permite paginar el historial de compras del usuario y consultar transacciones con fines contables sin inflar el perfil del usuario. \\
+\hline
+\textbf{Evento $\longleftrightarrow$ Reserva} \newline ($1:N$) & Colección separada \texttt{reservas} con snapshot de compra. & \textbf{Referenciar:} Un evento masivo con 500 asistentes generaría un array desmedido si se embebiera en el evento. La reserva mantiene un snapshot inmutable (\texttt{titulo\_evento}, \texttt{precio\_unitario}, \texttt{nombre\_local}) para preservar la validez del comprobante aunque el evento futuro sea editado o cancelado. \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Análisis de Cambios Hipotéticos en los Patrones de Uso}
+Para asegurar que la arquitectura soporte la evolución futura del negocio, se evaluaron los siguientes escenarios hipotéticos de variación de carga:
+
+\begin{enumerate}
+    \item \textbf{Escenario A: La consulta predominante pasa a ser ``Mostrar solo las últimas 3 reseñas en la tarjeta previa'':} \\
+    Bajo el modelo documental actual con reseñas embebidas, este cambio es nativo y óptimo. Se ejecuta mediante una proyección con el operador \texttt{\$slice}:
+    \begin{lstlisting}[language=json]
+db.recintos.findOne(
+  { id_recinto: 1 },
+  { projection: { nombre_local: 1, rating: 1, resenas: { $slice: -3 } } }
+);
+    \end{lstlisting}
+    Esto devuelve las 3 reseñas más recientes de forma inmediata sin recorrer colecciones secundarias ni procesar arrays completos en memoria.
+    
+    \item \textbf{Escenario B: El negocio evoluciona hacia festivales masivos itinerantes organizados por productoras (sin local fijo):} \\
+    En este caso, la dependencia de un recinto permanente disminuiría. El modelo se adaptaría desvinculando la obligatoriedad de \texttt{id\_recinto} en \texttt{eventos} y enriqueciendo el subdocumento \texttt{ubicacion} del evento con coordenadas temporales dinámicas y un aforo flotante, demostrando la flexibilidad polimórfica de MongoDB frente a la rigidez de las claves foráneas relacionales.
+
+    \item \textbf{Escenario C: Lanzamiento de una Red Social Nocturna con Feed Global de Reseñas en Vivo:} \\
+    Si la plataforma implementara un feed global donde todos los usuarios vean reseñas en tiempo real de toda la región (independiente del local), consultar múltiples documentos embebidos requeriría una etapa \texttt{\$unwind}. Si este patrón superara el 50\% del tráfico, la arquitectura respaldaría la creación de una vista materializada indexada o una colección sincronizada secundaria exclusiva para el feed global, conservando el array embebido en \texttt{recintos} para el mapa.
+\end{enumerate}
+
+\subsection{Consultas y Endpoints Resueltos por Cada Colección}
+
+La Tabla~\ref{tab:consultas-coleccion} formaliza qué consulta principal y qué endpoints de la API REST pública y administrativa son atendidos por cada una de las colecciones documentales:
+
+\begin{table}[H]
+\centering
+\caption{Endpoints y consultas resueltas por colección NoSQL.}
+\label{tab:consultas-coleccion}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|p{2.3cm}|p{4.2cm}|X|}
+\hline
+\textbf{Colección} & \textbf{Endpoints Resueltos} & \textbf{Consulta Principal y Operación de Negocio} \\
+\hline
+\texttt{recintos} & \texttt{GET /api/venues} \newline \texttt{GET /api/venues/near} \newline \texttt{GET /api/venues/top-rated} \newline \texttt{POST /api/reviews} & Búsqueda geoespacial por radio de proximidad (\texttt{\$near}), ranking de popularidad según promedio de calificación y adición atómica de reseñas con recálculo de puntuación. \\
+\hline
+\texttt{eventos} & \texttt{GET /api/events} \newline \texttt{GET /api/search} \newline \texttt{GET /api/events/almost-sold-out} & Exploración de cartelera filtrada por fecha y género musical, búsqueda multi-entidad textual y alerta preventiva de eventos con aforo crítico ($\le 20\%$). \\
+\hline
+\texttt{usuarios} & \texttt{GET /api/users} \newline \texttt{POST /api/auth/login} \newline \texttt{GET /api/users/inactive} & Autenticación segura de credenciales, control de roles (RBAC) y detección analítica de cuentas registradas sin reservas efectivas. \\
+\hline
+\texttt{reservas} & \texttt{POST /api/reservations} \newline \texttt{GET /api/reservations/my} \newline \texttt{GET /api/analytics/venues-summary} & Emisión transaccional de tickets con descuento atómico de aforo, consulta de billetera digital y agregaciones de ingresos recaudados. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Ejemplos de Documentos JSON / BSON Realistas}
+
+A continuación se presentan ejemplos representativos extraídos directamente del dataset oficial de Valparaíso y Viña del Mar generado para el proyecto, utilizando formato Extended JSON v2:
+
+\subsubsection{Colección \texttt{recintos} (con Reseñas Embebidas)}
+\begin{lstlisting}[language=json]
+{
+  "_id": { "$oid": "67069b12a01b4c0001000001" },
+  "id_recinto": { "$numberLong": "1" },
+  "nombre_local": "Club El Huevo",
+  "direccion": "Blanco 1386, Valparaiso",
+  "patente_municipal": "PAT-VALP-001",
+  "estado_validacion": "APROBADO",
+  "ubicacion": {
+    "type": "Point",
+    "coordinates": [-71.6245, -33.0425]
+  },
+  "host": {
+    "id_usuario": { "$numberLong": "9" },
+    "nombre": "Host Valparaiso Puerto SpA"
+  },
+  "rating": 4.8,
+  "reviews_count": 420,
+  "resenas": [
+    {
+      "id_resena": { "$numberLong": "1" },
+      "calificacion": 5,
+      "comentario": "Los 3 pisos de El Huevo nunca defraudan. El sotano de techno es insuperable en la Quinta Region.",
+      "fecha": { "$date": "2026-10-18T03:30:00.000Z" },
+      "usuario": {
+        "id_usuario": { "$numberLong": "2" },
+        "nombre": "Diego Silva"
+      }
+    },
+    {
+      "id_resena": { "$numberLong": "2" },
+      "calificacion": 5,
+      "comentario": "Excelente control de aforo en la entrada, la aplicacion funciono perfecto con el QR.",
+      "fecha": { "$date": "2026-10-19T04:15:00.000Z" },
+      "usuario": {
+        "id_usuario": { "$numberLong": "1" },
+        "nombre": "Valentina Morales"
+      }
+    }
+  ]
+}
+\end{lstlisting}
+
+\subsubsection{Colección \texttt{eventos}}
+\begin{lstlisting}[language=json]
+{
+  "_id": { "$oid": "67069b12a01b4c0002000001" },
+  "id_evento": { "$numberLong": "1" },
+  "titulo": "Noche Estelar en Club El Huevo",
+  "descripcion": "Evento principal de fin de semana con produccion especial de Club El Huevo en sus tres ambientes.",
+  "fecha_hora": { "$date": "2026-11-14T01:30:00.000Z" },
+  "precio_entrada": { "$numberDecimal": "8000.00" },
+  "categoria_musical": "Hits & Bailable",
+  "aforo_total": 250,
+  "aforo_disponible": 35,
+  "id_recinto": { "$numberLong": "1" },
+  "recinto": {
+    "nombre_local": "Club El Huevo",
+    "direccion": "Blanco 1386, Valparaiso",
+    "ubicacion": {
+      "type": "Point",
+      "coordinates": [-71.6245, -33.0425]
+    }
+  }
+}
+\end{lstlisting}
+
+\subsubsection{Colección \texttt{usuarios}}
+\begin{lstlisting}[language=json]
+{
+  "_id": { "$oid": "67069b12a01b4c0003000001" },
+  "id_usuario": { "$numberLong": "1" },
+  "nombre": "Valentina Morales",
+  "email": "valen.morales@gmail.com",
+  "password_hash": "$2b$10$wK8rPuXqJ8i1wYZLmN6xEOY9XqLpNm1kZ8V7mJ4sW2kQpX9yR3bLa",
+  "rol": "CLIENTE",
+  "fecha_registro": { "$date": "2026-09-20T17:30:00.000Z" }
+}
+\end{lstlisting}
+\textit{Nota de seguridad: El atributo \texttt{password\_hash} representa un hash bcrypt real generado con 10 rondas de salt. La API REST excluye explícitamente este atributo en todas las respuestas públicas mediante proyecciones \texttt{\{ password\_hash: 0 \}}.}
+
+\subsubsection{Colección \texttt{reservas}}
+\begin{lstlisting}[language=json]
+{
+  "_id": { "$oid": "67069b12a01b4c0004000001" },
+  "id_reserva": { "$numberLong": "1" },
+  "fecha_reserva": { "$date": "2026-10-19T22:55:48.616Z" },
+  "estado_pago": "PAGADO",
+  "cantidad_entradas": 2,
+  "total_pagado": { "$numberDecimal": "16000.00" },
+  "id_usuario": { "$numberLong": "1" },
+  "id_evento": { "$numberLong": "1" },
+  "compra_snapshot": {
+    "titulo_evento": "Noche Estelar en Club El Huevo",
+    "fecha_hora_evento": { "$date": "2026-11-14T01:30:00.000Z" },
+    "nombre_local": "Club El Huevo",
+    "direccion": "Blanco 1386, Valparaiso",
+    "precio_unitario_pagado": { "$numberDecimal": "8000.00" }
+  }
+}
+\end{lstlisting}
+
+\subsection{Conversión de Tipos y Justificación de Fechas y Zonas Horarias}
+
+La transición de los tipos de datos relacionales SQL a la especificación BSON se fundamenta en las siguientes decisiones técnicas:
+
+\begin{itemize}
+    \item \textbf{Identificadores Numéricos de 64 bits:} \texttt{BIGSERIAL} y \texttt{BIGINT} se representan mediante BSON \texttt{Long} (\texttt{id\_*}). Esto evita el truncamiento que provocaría el tipo entero estándar de 32 bits de JavaScript y conserva la compatibilidad con los contratos previos de la API REST.
+    \item \textbf{Montos Monetarios Exactos:} \texttt{NUMERIC(10,2)} se convierte exclusivamente a \texttt{Decimal128} (\texttt{"\$numberDecimal"}). Se prohíbe el uso de punto flotante binario (\texttt{Double}) para precios y cobros, previniendo errores de redondeo financiero en transacciones de entradas.
+    \item \textbf{Coordenadas GeoJSON:} Las geometrías se transforman al estándar RFC 7946 GeoJSON \texttt{Point}, exigiendo rigurosamente el orden de coordenadas \texttt{[longitud, latitud]} en el elipsoide WGS84 (SRID 4326).
+    \item \textbf{Justificación de Fechas y Zonas Horarias:} \\
+    En el modelo SQL original, los atributos de fecha se definían como \texttt{TIMESTAMP WITHOUT TIME ZONE}, asumiendo implícitamente la hora local de Chile continental (\texttt{America/Santiago}). Sin embargo, la especificación oficial de MongoDB establece que los tipos BSON \texttt{Date} se almacenan obligatoria e internamente en formato UTC (milisegundos desde el Epoch de Unix). \\
+    Para evitar el problema crítico de desfase horario (donde un evento programado para las 22:30 horas locales aparezca a las 18:30 o al día siguiente según la época del año debido a las transiciones entre UTC-3 y UTC-4 del horario de verano/invierno en Chile), el proceso ETL aplica una normalización controlada:
+    \begin{enumerate}
+        \item Se interpreta la fecha y hora de origen fijando la zona horaria oficial del evento (\texttt{America/Santiago}).
+        \item Se calcula la conversión cronológica exacta a UTC y se almacena en el atributo nativo BSON \texttt{Date} (\texttt{fecha\_hora}).
+        \item Durante la serialización hacia el cliente frontend, el backend entrega la fecha en formato ISO 8601 UTC estandarizado, permitiendo que el navegador del usuario asistente renderice la hora en su zona local de forma transparente y sin ambigüedades.
+    \end{enumerate}
+\end{itemize}
+
+\subsection{Índices y Validación de Esquemas NoSQL}
+
+Para garantizar tiempos de respuesta inferiores a 500 ms y asegurar la calidad de los datos sin depender de claves foráneas relacionales, se configuraron los siguientes índices y validadores en MongoDB Atlas:
+
+\begin{lstlisting}[language=json]
+// 1. Indice Geoespacial Esferico (Obligatorio para $near)
+db.recintos.createIndex({ ubicacion: "2dsphere" });
+db.eventos.createIndex({ "recinto.ubicacion": "2dsphere" });
+
+// 2. Indices Unicos de Integridad
+db.usuarios.createIndex({ email: 1 }, { unique: true });
+db.recintos.createIndex({ id_recinto: 1 }, { unique: true });
+db.eventos.createIndex({ id_evento: 1 }, { unique: true });
+db.reservas.createIndex({ id_reserva: 1 }, { unique: true });
+
+// 3. Indices Compuestos de Rendimiento para Cartelera y Reservas
+db.eventos.createIndex({ fecha_hora: 1, categoria_musical: 1, precio_entrada: 1 });
+db.reservas.createIndex({ id_usuario: 1, fecha_reserva: -1 });
+
+// 4. Indice de Busqueda Textual en Espanol
+db.recintos.createIndex(
+  { nombre_local: "text", direccion: "text" },
+  { default_language: "spanish", name: "recintos_texto" }
+);
+\end{lstlisting}
+
+\newpage
+\section{Consultas NoSQL (MQL) y Aggregation Pipelines}
+
+A continuación se presenta el catálogo oficial de las 10 consultas de la rúbrica implementadas en el backend de DondeE, traducidas al lenguaje de consultas de MongoDB (\textit{MongoDB Query Language} - MQL) y al framework de agregación (\textit{Aggregation Pipelines}):
+
+\subsection{Consulta 1: Selección Básica con Filtro Múltiple}
+\textbf{Descripción de Negocio:} Filtra la cartelera de eventos cuyo precio de admisión supere los \$10.000 CLP y que mantengan cupos de aforo disponibles mayores a cero. \\
+\textbf{Endpoint:} Resuelto en el motor de eventos de \texttt{GET /api/events}.
+
+\begin{lstlisting}[language=json]
+db.eventos.find(
+  {
+    precio_entrada: { $gt: 10000 },
+    aforo_disponible: { $gt: 0 }
+  },
+  {
+    _id: 0,
+    titulo: 1,
+    fecha_hora: 1,
+    precio_entrada: 1,
+    aforo_disponible: 1
+  }
+);
+\end{lstlisting}
+
+\subsection{Consulta 2: Filtrado por Estado de Aprobación y Proyección}
+\textbf{Descripción de Negocio:} Lista los recintos comerciales formalmente fiscalizados y cuyo estado de validación sea \texttt{'APROBADO'}. \\
+\textbf{Endpoint:} Operación base en \texttt{GET /api/venues}.
+
+\begin{lstlisting}[language=json]
+db.recintos.find(
+  { estado_validacion: "APROBADO" },
+  {
+    _id: 0,
+    id_recinto: 1,
+    nombre_local: 1,
+    direccion: 1,
+    rating: 1
+  }
+);
+\end{lstlisting}
+
+\subsection{Consulta 3: Relación Multi-Colección con \$lookup (Reservas Pagadas)}
+\textbf{Descripción de Negocio:} Genera el reporte de entradas vendidas, combinando las reservas en estado \texttt{'PAGADO'} con los datos del usuario comprador y el título del evento.
+
+\begin{lstlisting}[language=json]
+db.reservas.aggregate([
+  { $match: { estado_pago: "PAGADO" } },
+  {
+    $lookup: {
+      from: "usuarios",
+      localField: "id_usuario",
+      foreignField: "id_usuario",
+      as: "usuario"
+    }
+  },
+  { $unwind: "$usuario" },
+  {
+    $project: {
+      _id: 0,
+      id_reserva: 1,
+      nombre_usuario: "$usuario.nombre",
+      titulo_evento: "$compra_snapshot.titulo_evento",
+      cantidad_entradas: 1,
+      total_pagado: 1
+    }
+  }
+]);
+\end{lstlisting}
+
+\subsection{Consulta 4: Agrupación y Métricas de Capacidad (\$group)}
+\textbf{Descripción de Negocio:} Genera un resumen por recinto comercial calculando el total de eventos albergados, la capacidad de aforo total sumada y el precio promedio de sus entradas. \\
+\textbf{Endpoint:} Implementado en \texttt{GET /api/analytics/venues-summary}.
+
+\begin{lstlisting}[language=json]
+db.eventos.aggregate([
+  {
+    $group: {
+      _id: "$id_recinto",
+      nombre_local: { $first: "$recinto.nombre_local" },
+      total_eventos: { $sum: 1 },
+      capacidad_total_eventos: { $sum: "$aforo_total" },
+      precio_promedio: { $avg: "$precio_entrada" }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      id_recinto: "$_id",
+      nombre_local: 1,
+      total_eventos: 1,
+      capacidad_total_eventos: 1,
+      precio_promedio: { $round: ["$precio_promedio", 2] }
+    }
+  },
+  { $sort: { total_eventos: -1 } }
+]);
+\end{lstlisting}
+
+\subsection{Consulta 5: Ranking de Locales Mejor Evaluados sobre Reseñas Embebidas}
+\textbf{Descripción de Negocio:} Calcula en tiempo real el ranking de los 5 locales con mayor calificación promedio, operando directamente sobre el array embebido \texttt{resenas[]} mediante el operador \texttt{\$avg}. \\
+\textbf{Endpoint:} Implementado en \texttt{GET /api/venues/top-rated}.
+
+\begin{lstlisting}[language=json]
+db.recintos.aggregate([
+  { $match: { "resenas.0": { $exists: true } } },
+  {
+    $project: {
+      _id: 0,
+      id_recinto: 1,
+      nombre_local: 1,
+      cantidad_resenas: { $size: "$resenas" },
+      promedio_real: { $round: [{ $avg: "$resenas.calificacion" }, 1] }
+    }
+  },
+  { $sort: { promedio_real: -1, cantidad_resenas: -1 } },
+  { $limit: 5 }
+]);
+\end{lstlisting}
+
+\subsection{Consulta 6: Búsqueda Geoespacial con Índice Esférico (\$near)}
+\textbf{Descripción de Negocio:} Localiza los recintos comerciales en un radio caminable de 1.500 metros (1,5 km) desde las coordenadas del usuario en Valparaíso (\texttt{[-71.6240, -33.0440]}), utilizando el índice \texttt{2dsphere}. \\
+\textbf{Endpoint:} Implementado en \texttt{GET /api/venues/near}.
+
+\begin{lstlisting}[language=json]
+db.recintos.find(
+  {
+    ubicacion: {
+      $near: {
+        $geometry: {
+          type: "Point",
+          coordinates: [-71.6240, -33.0440]
+        },
+        $maxDistance: 1500
+      }
+    }
+  },
+  {
+    _id: 0,
+    id_recinto: 1,
+    nombre_local: 1,
+    direccion: 1,
+    ubicacion: 1,
+    rating: 1
+  }
+);
+\end{lstlisting}
+
+\subsection{Consulta 7: Intersección Analítica de Clientes Activos}
+\textbf{Descripción de Negocio:} Identifica a los clientes más comprometidos con la plataforma: aquellos que han comprado entradas (\texttt{estado\_pago: 'PAGADO'}) y que además han emitido al menos una reseña en un recinto.
+
+\begin{lstlisting}[language=json]
+db.usuarios.aggregate([
+  {
+    $lookup: {
+      from: "reservas",
+      let: { uid: "$id_usuario" },
+      pipeline: [
+        { $match: { $expr: { $and: [
+          { $eq: ["$id_usuario", "$$uid"] },
+          { $eq: ["$estado_pago", "PAGADO"] }
+        ] } } }
+      ],
+      as: "reservas_pagadas"
+    }
+  },
+  {
+    $lookup: {
+      from: "recintos",
+      let: { uid: "$id_usuario" },
+      pipeline: [
+        { $match: { $expr: { $in: ["$$uid", "$resenas.usuario.id_usuario"] } } }
+      ],
+      as: "recintos_comentados"
+    }
+  },
+  {
+    $match: {
+      "reservas_pagadas.0": { $exists: true },
+      "recintos_comentados.0": { $exists: true }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      id_usuario: 1,
+      nombre: 1,
+      email: 1
+    }
+  }
+]);
+\end{lstlisting}
+
+\subsection{Consulta 8: Operación Matemática en Predicado (\$expr y Alerta FOMO)}
+\textbf{Descripción de Negocio:} Detecta eventos en estado crítico de aforo, donde el cupo remanente disponible es menor o igual al 20\% de la capacidad total del local, calculando dinámicamente la división mediante \texttt{\$divide}. \\
+\textbf{Endpoint:} Implementado en \texttt{GET /api/events/almost-sold-out}.
+
+\begin{lstlisting}[language=json]
+db.eventos.aggregate([
+  {
+    $match: {
+      aforo_disponible: { $gt: 0 },
+      $expr: {
+        $lte: [
+          { $divide: ["$aforo_disponible", "$aforo_total"] },
+          0.20
+        ]
+      }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      id_evento: 1,
+      titulo: 1,
+      nombre_local: "$recinto.nombre_local",
+      aforo_disponible: 1,
+      aforo_total: 1,
+      porcentaje_disponible: {
+        $round: [
+          { $multiply: [{ $divide: ["$aforo_disponible", "$aforo_total"] }, 100] },
+          1
+        ]
+      }
+    }
+  },
+  { $sort: { porcentaje_disponible: 1 } }
+]);
+\end{lstlisting}
+
+\subsection{Consulta 9: Filtro Temporal Dinámico de Próximos Eventos}
+\textbf{Descripción de Negocio:} Filtra la cartelera activa del sistema seleccionando solo aquellos eventos cuya fecha programada sea mayor o igual al instante actual del sistema, omitiendo actividades concluidas.
+
+\begin{lstlisting}[language=json]
+db.eventos.find(
+  {
+    fecha_hora: { $gte: new Date() }
+  },
+  {
+    _id: 0,
+    titulo: 1,
+    fecha_hora: 1,
+    precio_entrada: 1,
+    "recinto.nombre_local": 1
+  }
+).sort({ fecha_hora: 1 });
+\end{lstlisting}
+
+\subsection{Consulta 10: Detección de Usuarios Inactivos (\$lookup con Arreglo Vacío)}
+\textbf{Descripción de Negocio:} Lista a los usuarios registrados en la plataforma que nunca han concretado una reserva exitosa (\texttt{estado\_pago: 'PAGADO'}), equivalente a la operación relacional de diferencia de conjuntos (\texttt{EXCEPT}). \\
+\textbf{Endpoint:} Implementado en \texttt{GET /api/users/inactive}.
+
+\begin{lstlisting}[language=json]
+db.usuarios.aggregate([
+  {
+    $lookup: {
+      from: "reservas",
+      let: { uid: "$id_usuario" },
+      pipeline: [
+        { $match: { $expr: { $and: [
+          { $eq: ["$id_usuario", "$$uid"] },
+          { $eq: ["$estado_pago", "PAGADO"] }
+        ] } } }
+      ],
+      as: "compras"
+    }
+  },
+  { $match: { compras: { $size: 0 } } },
+  {
+    $project: {
+      _id: 0,
+      id_usuario: 1,
+      nombre: 1,
+      email: 1,
+      fecha_registro: 1
+    }
+  }
+]);
+\end{lstlisting}
+
+\newpage
+\appendix
+\section{Guía de Usabilidad, Navegación y Mockups}
+
+\subsection{Propósito y Alcance}
+Esta guía establece los estándares de experiencia de usuario (UX) e interfaz visual (UI) para la plataforma DondeE. El diseño adopta una arquitectura centrada en el usuario (\textit{User-Centered Design}) orientada a resolver la exploración y reserva de panoramas nocturnos de forma inmediata, accesible y confiable.
+
+\subsection{Principios de Diseño Visual y Accesibilidad (WCAG AA)}
+En atención a las observaciones de corrección, la interfaz corrigió los siguientes criterios visuales:
+\begin{itemize}
+    \item \textbf{Legibilidad y Tipografía:} Se utiliza una jerarquía tipográfica sans-serif clara (Inter y Outfit) con un tamaño base de 16px en cuerpo de texto. Se eliminaron bloques monoespaciados densos o excesivamente pequeños en la navegación principal.
+    \item \textbf{Contraste Cromático Estricto:} Se garantiza una relación de contraste superior a $4.5:1$ en todos los elementos textuales (cumplimiento WCAG Nivel AA). Se erradicó el uso de gris oscuro sobre fondo negro o elementos morados sobre fondos del mismo tono, sustituyéndolos por blanco nieve (\texttt{\#FFFFFF}) y gris claro (\texttt{\#E2E8F0}) sobre fondo pizarra oscuro (\texttt{\#0F172A}).
+    \item \textbf{Formatos de Moneda Reales:} Todos los precios se expresan en pesos chilenos formateados correctamente con separador de miles y sin decimales rotos (ej. \textbf{\$8.000 CLP}, \textbf{\$12.000 CLP}), evitando valores anómalos como ``\$0.000''.
+    \item \textbf{Ocultamiento de Etiquetas Técnicas en UI:} Se suprimieron todas las referencias internas dirigidas a desarrolladores (tales como ``AFORO POSTGRESQL'' o códigos de requerimientos como ``UCE01''). El usuario final visualiza información comprensible como ``35 entradas disponibles'' o ``Explorar en el mapa''.
+\end{itemize}
+
+\subsection{Flujos por Rol de Usuario}
+\begin{enumerate}
+    \item \textbf{Flujo del Usuario Asistente (Cliente):}
+    \begin{enumerate}
+        \item \textit{Descubrimiento:} Abre el mapa, detecta automáticamente su GPS o ingresa una comuna/sector (Valparaíso o Viña del Mar).
+        \item \textit{Filtro:} Ajusta el radio de distancia (ej. 3 km) y opcionalmente selecciona categoría musical o precio.
+        \item \textit{Comparación:} Selecciona un pin en el mapa para ver la tarjeta del recinto, las opiniones de la comunidad y la cartelera.
+        \item \textit{Reserva:} Elige el evento, indica la cantidad de entradas y confirma la operación.
+        \item \textit{Billetera Digital:} Accede a su ticket digital con código QR para ingreso expedito en portería.
+    \end{enumerate}
+    
+    \item \textbf{Flujo del Host Comercial (Dueño de Local):}
+    \begin{enumerate}
+        \item \textit{Autenticación y Registro:} Inicia sesión con credenciales de host.
+        \item \textit{Panel de Recintos:} Visualiza sus locales registrados y el estado de habilitación (\texttt{'PENDIENTE'} o \texttt{'APROBADO'}).
+        \item \textit{Alta de Eventos:} Para recintos aprobados, publica eventos definiendo aforo, precios y horario.
+        \item \textit{Monitoreo:} Consulta el porcentaje de aforo ocupado y las reseñas recibidas.
+    \end{enumerate}
+
+    \item \textbf{Flujo del Administrador (Fiscalización):}
+    \begin{enumerate}
+        \item \textit{Bandeja de Moderación:} Accede a la lista de recintos con solicitud de ingreso.
+        \item \textit{Auditoría Legal:} Revisa la patente municipal informada, la dirección y la razón comercial.
+        \item \textit{Resolución:} Presiona ``Aprobar Recinto'' para habilitar al host en la cartelera pública o ``Rechazar'' con motivo justificado.
+    \end{enumerate}
+\end{enumerate}
+
+\subsection{Estados de Retroalimentación y Mensajes del Sistema}
+Para asegurar que el usuario siempre comprenda la situación del sistema, la interfaz implementa cuatro componentes de retroalimentación visual:
+
+\begin{itemize}
+    \item \textbf{Estado 1 - Sin Resultados en la Zona:} \\
+    \textit{Mensaje en pantalla:} ``No encontramos eventos o locales en este radio. Prueba ampliando la distancia en el selector de kilómetros o ajusta los filtros de categoría musical.'' \\
+    \textit{Acción sugerida:} Botón directo ``Ampliar radio a 5 km''.
+
+    \item \textbf{Estado 2 - Ubicación GPS no Disponible:} \\
+    \textit{Mensaje en pantalla:} ``No pudimos obtener tu ubicación actual. Puedes ingresar una zona manualmente para explorar la cartelera.'' \\
+    \textit{Acción sugerida:} Selector rápido con accesos directos a ``Subida Ecuador'', ``Avenida Brasil'', ``Reñaca'' o ``Plaza Aníbal Pinto''.
+
+    \item \textbf{Estado 3 - Evento Agotado (Aforo Cero):} \\
+    \textit{Mensaje en pantalla:} ``¡Entradas agotadas! El aforo máximo autorizado para este evento fue completado en su totalidad.'' \\
+    \textit{Acción sugerida:} El botón de reserva se deshabilita visualmente y se sugiere ver otros eventos del mismo recinto.
+
+    \item \textbf{Estado 4 - Error de Red o Conexión:} \\
+    \textit{Mensaje en pantalla:} ``No fue posible conectar con el servidor de DondeE. Revisa tu conexión a internet.'' \\
+    \textit{Acción sugerida:} Botón de acción ``Reintentar conexión''.
+\end{itemize}
+
+\subsection{Mockups y Vistas del Sistema}
+
+A continuación se presentan las pantallas principales que componen el diseño de interfaz de DondeE:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth, height=0.55\textheight, keepaspectratio]{HOME-MAPA.png}
+    \caption{Pantalla Móvil: Exploración Geoespacial y Mapa Interactivo (Cliente).}
+    \label{fig:mockup-home}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth, height=0.55\textheight, keepaspectratio]{RESERVA.png}
+    \caption{Pantalla Móvil: Modal de Reserva y Selección de Entradas.}
+    \label{fig:mockup-reserva}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth, height=0.5\textheight, keepaspectratio]{ENTRADAS.png}
+    \caption{Pantalla: Billetera Digital y Ticket Electrónico con Validación QR.}
+    \label{fig:mockup-billetera}
+\end{figure}
+
+\subsubsection{Vistas Complementarias: Roles Administrativos y Escritorio}
+
+\begin{itemize}
+    \item \textbf{Mockup - Pantalla de Inicio de Sesión y Selección de Rol (Login):} \\
+    Presenta una tarjeta centrada y limpia sobre fondo pizarra oscuro. Contiene los campos de Correo Electrónico y Contraseña con validación en vivo, un selector de acceso rápido según rol (\textit{Asistente}, \textit{Host Comercial}, \textit{Administrador}) y botón destacado ``Ingresar a DondeE''. Incluye recuperación de contraseña y enlace de registro para nuevos asistentes.
+
+    \item \textbf{Mockup - Panel de Gestión del Host Comercial (Dashboard Host):} \\
+    Diseñado para pantalla de escritorio y tablet. Dispone de una barra lateral de navegación con las opciones: ``Mis Recintos'', ``Publicar Evento'', ``Métricas de Aforo'' y ``Reseñas''. La vista principal muestra tarjetas de los locales registrados con un indicador visual del estado de patente (\texttt{APROBADO} en verde esmeralda o \texttt{PENDIENTE DE REVISIÓN} en ámbar). Al costado se despliega la tabla de eventos activos con barras de progreso de aforo en tiempo real (ej. ``140/250 cupos vendidos - 56\% ocupado'').
+
+    \item \textbf{Mockup - Panel de Fiscalización del Administrador (Dashboard Admin):} \\
+    Interfaz de moderación con vista en formato de tabla de control. Lista cronológicamente las solicitudes de recintos comerciales pendientes de aprobación. Cada fila exhibe: Nombre del Local, Comuna (Valparaíso/Viña del Mar), RUT/Razón Social del Host, Código de Patente Municipal adjunto y dos botones de acción inmediata: ``Validar y Aprobar'' (verde) y ``Rechazar con Observación'' (rojo).
+
+    \item \textbf{Mockup - Vista Responsiva de Escritorio para Exploración (Desktop Map):} \\
+    En pantallas anchas ($>1024$px), el layout se divide en dos columnas simultáneas y sincronizadas: una columna lateral izquierda de ancho fijo (420px) con el buscador, los filtros desplegados y la lista de resultados paginados con sus tarjetas de precio y calificación; y una columna principal derecha que ocupa el resto de la pantalla con el mapa interactivo de pantalla completa. De este modo, el usuario navega y compara locales sin perder el contexto visual del mapa.
+\end{itemize}
+
+\end{document}
