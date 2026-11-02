@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "dondee-be": {
+      "root": "DondeE - BE",
+      "framework": "express"
+    },
+    "dondee-fe": {
+      "root": "DondeE - FE",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "dondee-be"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "dondee-fe"
+      }
+    }
+  ]
+}
+

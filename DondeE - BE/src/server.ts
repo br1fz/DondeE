@@ -193,3 +193,6 @@ app.use((error: Error, _request: Request, response: Response, _next: NextFunctio
 app.listen(port, () => {
   console.log(`DondeE API NoSQL escuchando en http://localhost:${port}`);
 });
+
+
+export default app;
