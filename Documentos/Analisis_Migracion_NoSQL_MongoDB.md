@@ -236,25 +236,113 @@ Contendrá las transacciones de compra de tickets con snapshot histórico.
 
 ---
 
-### 4.5. Colección: `resenas`
-Se migra aquí cada fila de `resena`; no se almacena una lista completa dentro del recinto.
+### 4.5. Colección: `resenas` — **Eliminada como colección independiente (Embebida en `recintos`)**
+
+> **Decisión arquitectural (Entrega 2):** La colección `resenas` **ya no existe como entidad independiente** en MongoDB. Las reseñas se **embeben como subdocumentos** dentro del array `recintos.resenas[]` siguiendo el patrón de modelo documental de MongoDB. Esto elimina la necesidad de `$lookup` para mostrar reseñas en la ficha del recinto y simplifica la lectura (patrón de acceso principal: "ver recinto + sus reseñas").
+
+#### 4.5.1 Estructura Embebida en `recintos.resenas[]`
+Cada documento de la colección `recintos` ahora incluye un array `resenas` con subdocumentos:
 
 ```json
 {
-  "_id": { "$oid": "67069b12a01b4c0005000001" },
-  "id_resena": { "$numberLong": "1" },
-  "id_recinto": { "$numberLong": "1" },
-  "id_usuario": { "$numberLong": "2" },
-  "calificacion": 5,
-  "comentario": "Los 3 ambientes de El Huevo estuvieron increíbles. La pista subterránea de techno estuvo a otro nivel.",
-  "fecha_publicacion": { "$date": "2026-10-17T00:00:00.000Z" },
-  "zona_horaria_origen": "America/Santiago",
-  "autor_snapshot": {
-    "nombre": "Diego Silva"
-  }
+  "_id": { "$oid": "67069b120000000200000001" },
+  "id_recinto": 1,
+  "nombre_local": "Club El Huevo",
+  ...
+  "rating": 4.8,
+  "reviews_count": 420,
+  "resenas": [
+    {
+      "id_resena": 1,
+      "calificacion": 5,
+      "comentario": "Los 3 pisos de El Huevo nunca defraudan. El sótano de techno subterráneo es insuperable en la Quinta Región.",
+      "fecha": "2026-10-07T12:00:00.000Z",
+      "usuario": {
+        "id_usuario": 2,
+        "nombre": "Diego Silva"
+      }
+    },
+    {
+      "id_resena": 2,
+      "calificacion": 5,
+      "comentario": "Excelente control de aforo en la entrada, la aplicación funcionó perfecto con el QR.",
+      "fecha": "2026-10-07T12:00:00.000Z",
+      "usuario": {
+        "id_usuario": 1,
+        "nombre": "Valentina Morales"
+      }
+    }
+  ]
 }
 ```
-`autor_snapshot.nombre` es una copia de presentación de `usuario.nombre`; `id_usuario` sigue siendo la referencia fuente. No se copia email. Esta colección permite ordenar y paginar las reseñas de un recinto sin cargar el historial completo.
+
+#### 4.5.2 Justificación del Cambio (Embeber vs. Colección Separada)
+| Criterio | Colección Independiente (Diseño Inicial) | **Embebida en `recintos` (Diseño Final)** |
+| :--- | :--- | :--- |
+| **Patrón de lectura principal** | Requiere `$lookup` en cada ficha de recinto | **Lectura única**: recinto + reseñas en 1 query |
+| **Crecimiento del array** | Ilimitado en colección separada | Acotado: máx. ~500 reseñas/recinto (tamaño doc < 16MB) |
+| **Paginación de reseñas** | Nativa en colección separada | `$slice` en proyección: `{ resenas: { $slice: [skip, limit] } }` |
+| **Escritura atómica (resena + rating)** | Transacción multi-documento (resenas + recintos) | **Operación atómica única** con `$push` + `$inc` en `recintos` |
+| **Índices** | `id_recinto + fecha_publicacion` | No requiere índice separado (array interno) |
+| **Consulta "últimas 3 reseñas"** | `find({id_recinto}).sort({fecha:-1}).limit(3)` | `$project: { resenas: { $slice: -3 } }` |
+| **Anonimización / RGPD** | `updateOne` en colección `resenas` | `$set` con filtro posicional `$` en array `resenas` |
+
+#### 4.5.3 Operaciones CRUD sobre Reseñas Embebidas
+```javascript
+// CREATE: Agregar reseña + actualizar rating_promedio y reviews_count (atómico)
+db.recintos.updateOne(
+  { id_recinto: 1 },
+  {
+    $push: {
+      resenas: {
+        $each: [{ id_resena: 421, calificacion: 5, comentario: "...", fecha: new Date(), usuario: { id_usuario: 2, nombre: "Diego Silva" } }],
+        $position: 0  // Insertar al inicio (más recientes primero)
+      }
+    },
+    $inc: { reviews_count: 1 },
+    // rating_promedio se recalcula en aplicación o via pipeline $setWindowFields en agregación
+  }
+);
+
+// READ: Últimas 5 reseñas para ficha (proyección con $slice)
+db.recintos.findOne(
+  { id_recinto: 1 },
+  { projection: { resenas: { $slice: 5 }, nombre_local: 1, rating: 1, reviews_count: 1 } }
+);
+
+// READ: Paginación de reseñas (skip=10, limit=10)
+db.recintos.findOne(
+  { id_recinto: 1 },
+  { projection: { resenas: { $slice: [10, 10] } } }
+);
+
+// UPDATE: Usuario edita su propia reseña (filtro posicional $)
+db.recintos.updateOne(
+  { id_recinto: 1, "resenas.id_resena": 421, "resenas.usuario.id_usuario": 2 },
+  { $set: { "resenas.$.calificacion": 4, "resenas.$.comentario": "Nuevo texto", "resenas.$.fecha": new Date() } }
+);
+
+// DELETE: Usuario elimina su reseña + decrementa contador
+db.recintos.updateOne(
+  { id_recinto: 1, "resenas.id_resena": 421, "resenas.usuario.id_usuario": 2 },
+  { $pull: { resenas: { id_resena: 421 } }, $inc: { reviews_count: -1 } }
+);
+```
+
+#### 4.5.4 Datasets JSON Generados
+- **Archivo origen:** `Documentos/datasets_json/resenas.json` (42 reseñas de muestra, usado solo para poblar el array embebido inicial).
+- **Archivo destino MongoDB:** `DondeE - BD/nosql/recintos.json` — **Único archivo de recintos**; cada documento ya incluye su array `resenas[]` poblado.
+- **No existe** `DondeE - BD/nosql/resenas.json` ni `DondeE - BD/datasets_json/resenas.json` como colección separada en el seed final.
+
+#### 4.5.5 Impacto en Endpoints API
+| Endpoint | Antes (Colección Separada) | Ahora (Embebido) |
+| :--- | :--- | :--- |
+| `GET /api/venues` | `find()` + `$lookup` a `resenas` | `find()` directo (resenas incluidas) |
+| `GET /api/reviews?venueId=X` | `db.resenas.find({id_recinto:X})` | `db.recintos.findOne({id_recinto:X}, {projection:{resenas:1}})` |
+| `POST /api/reviews` | `insertOne` en `resenas` + `updateOne` en `recintos` (transacción) | **`updateOne` atómico** en `recintos` con `$push` + `$inc` |
+| `GET /api/analytics/top-rated` | Agregación sobre `resenas` + `$lookup` a `recintos` | Agregación sobre `recintos` con `$project: { promedio_real: { $avg: "$resenas.calificacion" } }` |
+
+> **Nota:** El pipeline de `GET /api/venues/top-rated` (sección 4.11 de la Documentación API) ya refleja este diseño embebido usando `$avg: "$resenas.calificacion"` directamente sobre la colección `recintos`.
 
 ### Consulta principal resuelta por colección
 
@@ -264,7 +352,7 @@ Se migra aquí cada fila de `resena`; no se almacena una lista completa dentro d
 | `eventos` | Buscar cartelera por fecha, categoría, precio y cupos; entregar también el snapshot del recinto para ubicar el evento. |
 | `usuarios` | Autenticar por email y consultar perfil por `id_usuario`; nunca devolver el hash en respuestas públicas. |
 | `reservas` | Consultar historial paginado por usuario y evento, conservar estado y montos pagados. |
-| `resenas` | Listar reseñas paginadas de un recinto, ordenadas por fecha, o filtrar por autor. |
+| `recintos` | Listar reseñas paginadas (embebidas en `resenas[]`), ordenadas por fecha, o filtrar por autor. Se accede vía `resenas` embebido, no como colección separada. |
 
 ---
 
@@ -275,19 +363,19 @@ Para poblar MongoDB Atlas sin perder datos ni consistencia, se propone un **Pipe
 ```mermaid
 flowchart LR
     A["PostgreSQL DDL + Mocks<br/>(DondeE - BD/database/)"] --> B["Script de Transformación ETL<br/>(Node.js / TypeScript)"]
-    B --> C["Extended JSON v2<br/>(cinco colecciones)"]
+    B --> C["Extended JSON v2<br/>(cuatro colecciones principales)"]
     C --> D["MongoDB Atlas Cluster<br/>(dondee_db)"]
 ```
 
 ### Reglas y controles del ETL
-1. **Inventario antes de migrar:** extraer las cinco tablas completas y sus columnas desde `database/init.sql`; no inferir que una colección está completa a partir de un ejemplo. Preservar cada PK como `id_*` y cada FK como referencia numérica.
+1. **Inventario antes de migrar:** extraer las cuatro tablas principales completas y sus columnas desde `database/init.sql`; no inferir que una colección está completa a partir de un ejemplo. Preservar cada PK como `id_*` y cada FK como referencia numérica.
 2. **Conversión espacial:** convertir `ST_X(ubicacion_geom)` a longitud y `ST_Y(ubicacion_geom)` a latitud, en ese orden, dentro de GeoJSON `Point`. Validar que el punto sea válido y tenga SRID 4326; no depender solamente de rangos aproximados.
 3. **Conversión temporal:** el SQL define `TIMESTAMP` sin zona. Confirmar la zona de sesión PostgreSQL; interpretar las fechas locales del mock con `America/Santiago` cuando corresponda, convertir a UTC BSON `Date` y conservar la convención de zona en el proceso. Las fechas por defecto (`CURRENT_TIMESTAMP`) se extraen de la fila real y no se inventan en el ETL.
 4. **Montos y restricciones:** convertir `NUMERIC(10,2)` a `Decimal128`; verificar `precio_entrada >= 0`, `total_pagado >= 0`, `cantidad_entradas` entre 1 y 5, calificación entre 1 y 5 y `0 <= aforo_disponible <= aforo_total`.
-5. **Agregados:** calcular `rating_promedio` y `resenas_count` desde la colección fuente `resenas`; incluir recintos sin reseñas con promedio/count definidos según una política explícita (por ejemplo, `null` y `0`). En escrituras nuevas, mantener ambos campos y la reseña en la misma transacción; ofrecer un proceso de reconciliación que los recalcule.
+5. **Agregados:** calcular `rating_promedio` y `resenas_count` desde la colección fuente `recintos` (con reseñas embebidas). Para recintos sin reseñas, se usan `null` y `0` según la política explícita. En escrituras nuevas, mantener ambos campos y la reseña en la misma transacción; ofrecer un proceso de reconciliación que los recalcule.
 6. **Campos derivados:** `ciudad`, `sector`, `tipo` y los metadatos visuales no presentes en el DDL se obtienen de una fuente de aplicación documentada o se omiten. Registrar su procedencia y regla de transformación; no completarlos con datos supuestos.
-7. **Conteos e integridad referencial:** comprobar que cada tabla destino tenga el mismo conteo que la extracción (el mock inicial espera 12 usuarios, 42 recintos, 126 eventos, 4 reservas y 5 reseñas si se ejecuta una sola vez sobre una BD vacía). Validar que cada `id_host`, `id_recinto`, `id_usuario` e `id_evento` referenciado exista.
-8. **Carga repetible:** usar claves únicas y `bulkWrite` con `upsert` según PK de origen para que repetir una carga no duplique datos; cargar primero usuarios y recintos, después eventos, reservas y reseñas. Conservar reporte de filas rechazadas y causa, sin guardar contraseñas ni URI en logs.
+7. **Conteos e integridad referencial:** comprobar que cada tabla destino tenga el mismo conteo que la extracción (el mock inicial espera 12 usuarios, 42 recintos, 126 eventos, 4 reservas). Validar que cada `id_host`, `id_recinto`, `id_usuario` e `id_evento` referenciado exista.
+8. **Carga repetible:** usar claves únicas y `bulkWrite` con `upsert` según PK de origen para que repetir una carga no duplique datos; cargar primero usuarios y recintos, después eventos, reservas. Conservar reporte de filas rechazadas y causa, sin guardar contraseñas ni URI en logs.
 
 > Los conteos anteriores describen el script de datos de demostración `07_mock_valparaiso_vina.sql`, no límites del sistema. Si ese SQL se ejecuta varias veces, sus `ON CONFLICT DO NOTHING` y las claves generadas afectan los resultados; el ETL debe contar lo efectivamente extraído.
 
@@ -328,7 +416,6 @@ db.usuarios.createIndex({ email: 1 }, { unique: true });
 db.recintos.createIndex({ id_recinto: 1 }, { unique: true });
 db.eventos.createIndex({ id_evento: 1 }, { unique: true });
 db.reservas.createIndex({ id_reserva: 1 }, { unique: true });
-db.resenas.createIndex({ id_resena: 1 }, { unique: true });
 
 // Búsqueda textual; cada colección admite un índice de texto compuesto.
 db.recintos.createIndex(
@@ -345,8 +432,6 @@ db.eventos.createIndex({ fecha_hora: 1, categoria_musical: 1, precio_entrada: 1 
 db.eventos.createIndex({ id_recinto: 1, fecha_hora: 1 });
 db.reservas.createIndex({ id_usuario: 1, fecha_reserva: -1 });
 db.reservas.createIndex({ id_evento: 1, estado_pago: 1 });
-db.resenas.createIndex({ id_recinto: 1, fecha_publicacion: -1 });
-db.resenas.createIndex({ id_usuario: 1, fecha_publicacion: -1 });
 ```
 El índice único por `email` requiere normalizar el email (por ejemplo, `trim` y minúsculas) antes de insertar. El índice de texto no sustituye el filtro geoespacial ni garantiza equivalencia exacta con el buscador actual; la API debe definir qué campos busca y manejar consultas sin resultados.
 
@@ -627,7 +712,7 @@ flowchart TD
    * Modificar `getHealth()` para reportar el estado de la conexión a MongoDB Atlas y las versiones de motor y colecciones.
    * Conservar los contratos REST solo después de adaptar y probar cada respuesta frente a los tipos que consume el frontend. Si MongoDB no está disponible, informar el error mediante el estado de salud y un error HTTP; no confirmar escrituras en un motor en memoria que pueda divergir silenciosamente.
 3. **Persistencia Transaccional:**
-   * `POST /api/reviews`: validar usuario y recinto, insertar en `resenas` y actualizar `rating_promedio`/`resenas_count` en la misma transacción.
+   * `POST /api/reviews`: validar usuario y recinto; agregar reseña embebida al array `recintos.resenas[]` con `$push`, y actualizar `rating_promedio` y `reviews_count` mediante operadores atomicos en un solo documento.
    * `POST /api/reservations`: validar usuario/evento y disponibilidad, descontar cupos con una condición atómica, insertar la reserva con sus snapshots y confirmar todo en una transacción. El driver requiere un replica set para las transacciones multi-documento; Atlas lo proporciona, pero la configuración local también debe contemplarlo.
    * En todos los endpoints, proyectar solo campos permitidos y nunca devolver `password_hash`.
 
@@ -638,7 +723,7 @@ flowchart TD
 ## 9. Hoja de Ruta de Ejecución Recomendada
 
 ```
-[Fase 1] Generación y revisión de Extended JSON v2 (recintos, eventos, usuarios, reservas y resenas).
+[Fase 1] Generación y revisión de Extended JSON v2 (recintos, eventos, usuarios, reservas — las reseñas van embebidas en recintos).
    |
    v
 [Fase 2] Creación del script de Seed / Carga automática en MongoDB Atlas con configuración de índices.

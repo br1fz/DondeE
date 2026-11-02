@@ -649,25 +649,158 @@ Content-Type: application/json
 
 ## 5. Autenticacion y Autorizacion
 
-### 5.1 Jerarquia de Roles
-La plataforma DondeE define tres niveles de acceso segun el modelo de Control de Acceso Basado en Roles (RBAC):
+### 5.1 Jerarquia de Roles (RBAC)
+La plataforma DondeE implementa un modelo de **Control de Acceso Basado en Roles (RBAC)** con tres niveles jerarquicos bien definidos. Cada rol determina el conjunto de endpoints accesibles, las operaciones permitidas sobre recursos y la visibilidad de datos sensibles.
 
-1. **`ADMIN` (Administrador de Plataforma):**
-   - Acceso total a metricas de sistema, colecciones y modificacion de estados de validacion de locales (`APROBADO`, `PENDIENTE`, `RECHAZADO`).
-2. **`ORGANIZADOR` / `HOST`:**
-   - Propietarios y productores autorizados para crear eventos asociados a sus locales y verificar listas de reservas emitidas.
-3. **`CLIENTE` (Consumidor Final):**
-   - Perfil con autorizacion para emitir resennas, consultar cartelera y ejecutar reservas de cupos.
+| Rol | Codigo Interno | Descripcion | Endpoints Principales Permitidos |
+| :--- | :--- | :--- | :--- |
+| **Administrador de Plataforma** | `ADMIN` | Superusuario con acceso total al sistema: metricas, gestion de colecciones, moderacion de contenido, validacion de locales. | `GET /api/health`, `GET /api/nosql/collections`, `GET /api/analytics/*`, `GET /api/users`, `POST /api/users` (crear hosts), `PATCH /api/venues/:id/validation` |
+| **Organizador / Host Comercial** | `ORGANIZADOR` / `HOST` | Propietario o productor autorizado de uno o mas recintos. Gestiona sus eventos, ve reservas de sus locales y responde resennas. | `GET /api/venues` (solo sus recintos), `POST /api/events`, `PATCH /api/events/:id`, `GET /api/reservations?venueId=X`, `GET /api/reviews?venueId=X`, `POST /api/reviews` (responder) |
+| **Cliente / Usuario Final** | `CLIENTE` | Consumidor de la plataforma. Explora, reserva, califica y gestiona su perfil y entradas. | `GET /api/search`, `GET /api/venues`, `GET /api/venues/near`, `GET /api/events`, `POST /api/reservations`, `POST /api/reviews`, `GET /api/users/me`, `GET /api/users/me/tickets` |
+
+> **Nota de implementacion:** El campo `rol` en la coleccion `usuarios` almacena uno de estos tres valores. El middleware de autorizacion (`authMiddleware.ts`) valida el rol contenido en el token JWT contra una matriz de permisos por endpoint antes de delegar al controlador.
 
 ### 5.2 Mecanismo de Autenticacion
-- **Formato de Contrasennas:** Las contrasennas de usuarios nunca se almacenan en texto plano; son procesadas con el algoritmo de derivacion criptografica **bcrypt** utilizando un factor de costo de 12 rondas de salting (`$2b$12$...`).
-- **Encabezado de Autorizacion:** En entornos productivos, los endpoints restringidos reciben un token JWT (JSON Web Token) mediante la cabecera estandar:
-  ```http
-  Authorization: Bearer <token_jwt>
+
+#### 5.2.1 Registro y Hash de Contrasennas
+- **Algoritmo:** **bcrypt** con factor de costo **12 rondas** (`$2b$12$...`), resistente a ataques de fuerza bruta y diccionario.
+- **Flujo de registro (`POST /api/auth/register`):**
+  1. Validacion de email unico (indice `unique: true` en `usuarios.email`).
+  2. Hash de la contrasena: `await bcrypt.hash(password, 12)`.
+  3. Insercion del documento con `password_hash` y `rol: "CLIENTE"` por defecto.
+- **Nunca** se almacena, loguea ni transmite la contrasena en texto plano.
+
+#### 5.2.2 Inicio de Sesion y Emision de JWT
+- **Endpoint:** `POST /api/auth/login`
+- **Credenciales:** `email` + `password` (JSON body).
+- **Validacion:** `await bcrypt.compare(password, user.password_hash)`.
+- **Token JWT emitido (RS256 / HS256):**
+  ```json
+  {
+    "sub": "1",                    // id_usuario (subject)
+    "email": "valen.morales@gmail.com",
+    "rol": "CLIENTE",              // ADMIN | ORGANIZADOR | CLIENTE
+    "venueIds": [1, 5, 12],        // Solo para HOST: recintos que administra
+    "iat": 1728500000,
+    "exp": 1728586400              // 24 horas de validez (configurable via JWT_TTL)
+  }
   ```
-- **Proyeccion Segura:** En todas las consultas a la coleccion de usuarios, el driver excluye explicitamente el campo confidencial mediante `{ projection: { password_hash: 0 } }`.
+- **Firma:** Clave secreta `JWT_SECRET` (min. 32 caracteres, solo en `.env`, nunca en repo).
+- **Refresh Token:** Opcional, almacenado en coleccion `refresh_tokens` con TTL de 7 dias y rotacion por uso.
+
+#### 5.2.3 Encabezado de Autorizacion (Bearer Token)
+Todos los endpoints protegidos exigen la cabecera estandar RFC 6750:
+```http
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+El middleware `authMiddleware.ts`:
+1. Extrae el token del header `Authorization`.
+2. Verifica firma y expiracion con `jsonwebtoken.verify()`.
+3. Adjunta `req.user = { id_usuario, email, rol, venueIds }` al objeto request.
+4. Si invalido/expirado → `401 Unauthorized` `{ "error": "Token invalido o expirado", "codigo": "ERR_AUTH_TOKEN_INVALID" }`.
+
+#### 5.2.4 Middleware de Autorizacion por Rol (`requireRole`)
+```typescript
+// Uso en definicion de rutas (server.ts)
+router.post('/api/events', requireRole(['ORGANIZADOR', 'ADMIN']), createEvent);
+router.post('/api/reservations', requireRole(['CLIENTE', 'ADMIN']), createReservation);
+router.patch('/api/venues/:id/validation', requireRole(['ADMIN']), updateValidation);
+```
+- **ADMIN** tiene acceso implícito a todo (bypass de checks especificos).
+- **HOST** solo puede modificar sus propios recintos (`req.user.venueIds.includes(venueId)`).
+- **CLIENTE** solo accede a sus propios recursos (`req.user.id_usuario === resource.userId`).
+
+#### 5.2.5 Proyeccion Segura (Data Minimization)
+En **todas** las consultas a `usuarios`, el driver aplica proyeccion estricta:
+```typescript
+const projection = { password_hash: 0, refresh_tokens: 0, __v: 0 };
+const user = await db.collection('usuarios').findOne({ email }, { projection });
+```
+- Endpoint publico `GET /api/users` **nunca** expone hashes ni tokens.
+- Endpoint privado `GET /api/users/me` devuelve solo el perfil del solicitante autenticado.
+
+#### 5.2.6 Proteccion de Endpoints Sensibles
+| Endpoint | Rol Requerido | Validacion Adicional |
+| :--- | :--- | :--- |
+| `POST /api/events` | `ORGANIZADOR`, `ADMIN` | `venueId` debe estar en `req.user.venueIds` |
+| `PATCH /api/events/:id` | `ORGANIZADOR`, `ADMIN` | Propietario del evento o ADMIN |
+| `POST /api/reservations` | `CLIENTE`, `ADMIN` | `aforo_disponible >= quantity` (atomico) |
+| `POST /api/reviews` | `CLIENTE`, `ADMIN` | Una resena por usuario por recinto (indice unico compuesto) |
+| `GET /api/analytics/*` | `ADMIN` | Solo metricas agregadas, sin PII |
+| `GET /api/nosql/collections` | `ADMIN` | Diagnostico interno |
+
+#### 5.2.7 Códigos de Error Relacionados con Auth
+| HTTP | Codigo | Causa |
+| :--- | :--- | :--- |
+| `401` | `ERR_AUTH_MISSING` | Header `Authorization` ausente |
+| `401` | `ERR_AUTH_TOKEN_INVALID` | Firma invalida, token expirado, malformado |
+| `403` | `ERR_AUTH_FORBIDDEN` | Rol insuficiente para el endpoint |
+| `403` | `ERR_AUTH_VENUE_MISMATCH` | HOST intenta operar recinto ajeno |
+| `409` | `ERR_AUTH_EMAIL_EXISTS` | Registro con email duplicado |
+| `400` | `ERR_AUTH_CREDENTIALS` | Email/password incorrectos en login |
+
+### 5.3 Flujo Completo de Autenticacion (Secuencia)
+
+```mermaid
+sequenceDiagram
+    participant Client as Frontend (React)
+    participant API as Express API
+    participant DB as MongoDB Atlas
+    
+    Client->>API: POST /api/auth/login {email, password}
+    API->>DB: findOne({ email }, { projection: { password_hash: 1, rol: 1, ... } })
+    DB-->>API: User document (con password_hash)
+    API->>API: bcrypt.compare(password, hash)
+    alt Credenciales validas
+        API->>API: jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' })
+        API-->>Client: 200 OK { token, user: { id, nombre, email, rol } }
+    else Credenciales invalidas
+        API-->>Client: 401 ERR_AUTH_CREDENTIALS
+    end
+    
+    Client->>API: GET /api/events Authorization: Bearer <token>
+    API->>API: jwt.verify(token, JWT_SECRET)
+    alt Token valido
+        API->>API: req.user = decoded payload
+        API->>DB: find({}) [eventos]
+        DB-->>API: Eventos
+        API-->>Client: 200 OK [eventos]
+    else Token invalido/expirado
+        API-->>Client: 401 ERR_AUTH_TOKEN_INVALID
+    end
+```
+
+### 5.4 Configuracion de Variables de Entorno (`.env`)
+```env
+# Servidor
+PORT=3001
+NODE_ENV=production
+
+# MongoDB Atlas
+MONGODB_URI=mongodb+srv://<user>:<pass>@cluster.mongodb.net/dondee_db?retryWrites=true&w=majority
+MONGODB_DBNAME=dondee_db
+
+# JWT
+JWT_SECRET=clave_secreta_min_32_caracteres_aleatorios
+JWT_TTL=24h                    # Access token TTL
+JWT_REFRESH_TTL=7d             # Refresh token TTL
+JWT_ISSUER=dondee-api
+JWT_AUDIENCE=dondee-frontend
+
+# Bcrypt
+BCRYPT_ROUNDS=12
+
+# Rate Limiting
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX_READ=120
+RATE_LIMIT_MAX_WRITE=15
+```
+
+> **Seguridad:** El archivo `.env` esta en `.gitignore`. Solo se comparte `.env.example` con placeholders. En produccion, usar gestor de secretos (AWS Secrets Manager, Azure Key Vault, Doppler, etc.).
 
 ---
+
+## 6. Manejo y Formato de Errores
 
 ## 6. Manejo y Formato de Errores
 
