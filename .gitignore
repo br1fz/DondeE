@@ -24,3 +24,7 @@ Thumbs.db
 
 # TypeScript cache
 *.tsbuildinfo
+
+# Office and rubric files
+*.xlsx
+

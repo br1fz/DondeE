@@ -206,133 +206,20 @@ En concordancia con el avance y los aprendizajes técnicos obtenidos entre la pr
 \end{enumerate}
 
 \newpage
-\section{Modelo de Datos}
+\section{Modelo de Datos NoSQL y Migración desde el Esquema Relacional}
 
-\subsection{Modelo Entidad-Relación Conceptual (MER)}
-El Modelo Entidad-Relación conceptual (Figura~\ref{fig:modelo_er}) define la estructura de negocio fundamental de DondeE, abstrayendo las entidades, sus atributos característicos, sus claves y las cardinalidades con participación mínima y máxima.
+\subsection{Estrategia de Migración y Modelo Documental en MongoDB Atlas}
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.75\textwidth]{modelo_er.png}
-    \caption{Modelo Entidad-Relación Conceptual}
-    \label{fig:modelo_er}
-\end{figure}
+En atención a los requerimientos de la Entrega 2, el sistema migró completamente su persistencia desde el esquema relacional hacia un modelo documental NoSQL implementado sobre \textbf{MongoDB Atlas} (Cluster 7.0+). 
 
-\subsubsection{Descripción de Entidades, Atributos y Claves}
-\begin{itemize}
-    \item \textbf{USUARIO:} Modela a las personas que interactúan con el sistema.
-    \begin{itemize}
-        \item \underline{\texttt{id\_usuario}} (Clave Primaria, identificador numérico único).
-        \item \texttt{nombre} (Nombre completo del usuario o razón social del host).
-        \item \texttt{email} (Clave Alterna / Única, dirección de correo electrónico).
-        \item \texttt{password\_hash} (Cadena encriptada de la contraseña con bcrypt).
-        \item \texttt{rol} (Dominio restringido: \texttt{'CLIENTE'}, \texttt{'HOST'}, \texttt{'ADMIN'}).
-        \item \texttt{fecha\_registro} (Fecha y hora de creación de la cuenta).
-    \end{itemize}
+A diferencia de un traspaso mecánico y directo de tablas relacionales a colecciones idénticas (lo cual representaría un anti-patrón de diseño en bases de datos orientadas a documentos), el modelo documental de DondeE fue diseñado a partir de los \textbf{patrones de acceso principales (\textit{Application Access Patterns})} de la aplicación web.
 
-    \item \textbf{RECINTO:} Modela los locales comerciales nocturnos formales.
-    \begin{itemize}
-        \item \underline{\texttt{id\_recinto}} (Clave Primaria única).
-        \item \texttt{nombre\_local} (Nombre de fantasía o razón comercial).
-        \item \texttt{direccion} (Dirección física oficial).
-        \item \texttt{ubicacion} (Coordenadas geográficas espaciales en WGS84).
-        \item \texttt{patente\_municipal} (Identificador o código de autorización legal).
-        \item \texttt{estado\_validacion} (Dominio: \texttt{'PENDIENTE'}, \texttt{'APROBADO'}, \texttt{'RECHAZADO'}).
-        \item \textit{\texttt{id\_host}} (Clave Foránea conceptual referenciando a \texttt{USUARIO}).
-    \end{itemize}
-
-    \item \textbf{EVENTO:} Representa las actividades y fiestas programadas en un recinto.
-    \begin{itemize}
-        \item \underline{\texttt{id\_evento}} (Clave Primaria única).
-        \item \texttt{titulo} (Nombre comercial del evento).
-        \item \texttt{descripcion} (Detalle temático de la velada).
-        \item \texttt{fecha\_hora} (Instante cronológico de realización).
-        \item \texttt{precio\_entrada} (Monto monetario de admisión general).
-        \item \texttt{categoria\_musical} (Estilo o género de música predominante).
-        \item \texttt{aforo\_total} (Capacidad autorizada de asistentes).
-        \item \texttt{aforo\_disponible} (Cupos remanentes disponibles para compra).
-        \item \textit{\texttt{id\_recinto}} (Clave Foránea conceptual referenciando a \texttt{RECINTO}).
-    \end{itemize}
-
-    \item \textbf{RESERVA:} Registra las transacciones comerciales de adquisición de tickets.
-    \begin{itemize}
-        \item \underline{\texttt{id\_reserva}} (Clave Primaria única).
-        \item \texttt{fecha\_reserva} (Instante de la transacción).
-        \item \texttt{estado\_pago} (Dominio: \texttt{'PENDIENTE'}, \texttt{'PAGADO'}, \texttt{'CANCELADO'}).
-        \item \texttt{cantidad\_entradas} (Número de boletos adquiridos, entre 1 y 5).
-        \item \texttt{total\_pagado} (Monto total cancelado por la transacción).
-        \item \textit{\texttt{id\_usuario}} (Clave Foránea conceptual referenciando a \texttt{USUARIO}).
-        \item \textit{\texttt{id\_evento}} (Clave Foránea conceptual referenciando a \texttt{EVENTO}).
-    \end{itemize}
-
-    \item \textbf{RESEÑA:} Opinión social y evaluación numérica emitida sobre un local.
-    \begin{itemize}
-        \item \underline{\texttt{id\_resena}} (Clave Primaria única).
-        \item \texttt{calificacion} (Valor entero de 1 a 5 estrellas).
-        \item \texttt{comentario} (Texto evaluativo de la experiencia).
-        \item \texttt{fecha\_publicacion} (Momento de emisión del comentario).
-        \item \textit{\texttt{id\_usuario}} (Clave Foránea conceptual referenciando a \texttt{USUARIO}).
-        \item \textit{\texttt{id\_recinto}} (Clave Foránea conceptual referenciando a \texttt{RECINTO}).
-    \end{itemize}
-\end{itemize}
-
-\subsubsection{Participación Mínima, Máxima y Cardinalidades}
-Para garantizar la solidez formal del modelo, se explicitan a continuación las participaciones mínimas y máximas de cada relación del dominio:
-
-\begin{itemize}
-    \item \textbf{Relación Administra (USUARIO Host $\longleftrightarrow$ RECINTO):}
-    \begin{itemize}
-        \item $\text{USUARIO} \to (0, N)$: Un usuario con rol Host Comercial puede no tener recintos registrados al crear su cuenta ($min=0$), o bien administrar múltiples locales comerciales ($max=N$). Los clientes y administradores participan con $(0, 0)$ en esta relación.
-        \item $\text{RECINTO} \to (1, 1)$: Todo recinto nocturno debe pertenecer obligatoriamente a un único Host comercial responsable ($min=1, max=1$). No existen recintos huérfanos.
-        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Recinto y parcial por el lado de Usuario.
-    \end{itemize}
-
-    \item \textbf{Relación Alberga (RECINTO $\longleftrightarrow$ EVENTO):}
-    \begin{itemize}
-        \item $\text{RECINTO} \to (0, N)$: Un local comercial aprobado puede no tener eventos programados en un momento determinado ($min=0$), o publicar una cartelera activa con múltiples eventos semanales ($max=N$).
-        \item $\text{EVENTO} \to (1, 1)$: Cada evento se realiza obligatoriamente en las instalaciones físicas de un único recinto habilitado ($min=1, max=1$).
-        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Evento.
-    \end{itemize}
-
-    \item \textbf{Relación Genera (EVENTO $\longleftrightarrow$ RESERVA):}
-    \begin{itemize}
-        \item $\text{EVENTO} \to (0, N)$: Un evento recién publicado no cuenta con reservas iniciales ($min=0$), pero a medida que se comercializa puede acumular muchas reservas de asistentes ($max=N$).
-        \item $\text{RESERVA} \to (1, 1)$: Una reserva comercial corresponde de forma indefectible a un único evento específico ($min=1, max=1$).
-        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reserva.
-    \end{itemize}
-
-    \item \textbf{Relación Realiza (USUARIO Cliente $\longleftrightarrow$ RESERVA):}
-    \begin{itemize}
-        \item $\text{USUARIO} \to (0, N)$: Un cliente registrado puede explorar la plataforma sin haber comprado aún ninguna entrada ($min=0$), o realizar múltiples reservas a lo largo del tiempo ($max=N$).
-        \item $\text{RESERVA} \to (1, 1)$: Toda transacción de reserva queda vinculada estrictamente al usuario asistente que efectuó el pago ($min=1, max=1$).
-        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reserva.
-    \end{itemize}
-
-    \item \textbf{Relación Recibe (RECINTO $\longleftrightarrow$ RESEÑA):}
-    \begin{itemize}
-        \item $\text{RECINTO} \to (0, N)$: Un recinto nuevo puede no contar con evaluaciones al inaugurarse ($min=0$), y acumular cientos de opiniones de asistentes con el tiempo ($max=N$).
-        \item $\text{RESEÑA} \to (1, 1)$: Cada reseña se dirige de manera unívoca a un recinto evaluado ($min=1, max=1$).
-        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reseña.
-    \end{itemize}
-
-    \item \textbf{Relación Escribe (USUARIO Cliente $\longleftrightarrow$ RESEÑA):}
-    \begin{itemize}
-        \item $\text{USUARIO} \to (0, N)$: Un usuario asistente puede no haber publicado reseñas ($min=0$) o redactar comentarios tras asistir a diferentes eventos ($max=N$).
-        \item $\text{RESEÑA} \to (1, 1)$: Toda reseña cuenta con un autor identificado y no anónimo en el sistema ($min=1, max=1$).
-        \item \textit{Cardinalidad resultante:} $1:N$ con participación total por el lado de Reseña.
-    \end{itemize}
-\end{itemize}
-
-\subsection{Modelo Documental NoSQL en MongoDB Atlas}
-
-A diferencia de un traspaso mecánico y ciego de tablas relacionales a colecciones idénticas (lo cual representaría un anti-patrón de diseño en bases de datos NoSQL), el modelo documental de DondeE fue diseñado a partir de los \textbf{patrones de acceso principales (\textit{Application Access Patterns})} de la plataforma web.
-
-El sistema organiza los datos en **4 colecciones principales** en MongoDB Atlas:
+El sistema consolida la información en \textbf{4 colecciones principales} en MongoDB Atlas:
 \begin{enumerate}
-    \item \texttt{recintos}: Almacena los locales comerciales validados, sus coordenadas espaciales GeoJSON y contiene el array embebido de reseñas sociales (\texttt{resenas[]}) junto con los agregados de calificación calculados.
-    \item \texttt{eventos}: Contiene la cartelera de eventos activos con su horario, precio, aforo y una referencia extendida con snapshot inmutable del recinto.
-    \item \texttt{usuarios}: Centraliza las cuentas de clientes, hosts comerciales y administradores con credenciales seguras.
-    \item \texttt{reservas}: Registra las compras y comprobantes de tickets emitidos, con snapshot histórico inmutable de la compra.
+    \item \texttt{recintos}: Almacena los locales comerciales validados, sus coordenadas espaciales GeoJSON (\texttt{Point}) y contiene el arreglo embebido de reseñas sociales (\texttt{resenas[]}) junto con los agregados de calificación calculados, eliminando la necesidad de una tabla externa de reseñas.
+    \item \texttt{eventos}: Contiene la cartelera de eventos activos con su horario, precio, aforo remanente y una referencia extendida con snapshot inmutable del recinto albergador.
+    \item \texttt{usuarios}: Centraliza las cuentas de clientes, hosts comerciales y administradores con credenciales seguras (contraseñas protegidas con hash bcrypt).
+    \item \texttt{reservas}: Registra las transacciones comerciales y comprobantes de tickets emitidos, incorporando un snapshot histórico inmutable de los datos del evento al momento de la compra.
 \end{enumerate}
 
 \subsection{Matriz de Decisiones de Modelado: Relación por Relación}
@@ -575,14 +462,27 @@ db.recintos.createIndex(
 \end{lstlisting}
 
 \newpage
-\section{Consultas NoSQL (MQL) y Aggregation Pipelines}
+\section{Transformación de Consultas Relacionales (SQL) a NoSQL (MQL y Pipelines)}
 
-A continuación se presenta el catálogo oficial de las 10 consultas de la rúbrica implementadas en el backend de DondeE, traducidas al lenguaje de consultas de MongoDB (\textit{MongoDB Query Language} - MQL) y al framework de agregación (\textit{Aggregation Pipelines}):
+En concordancia con los requisitos de la Entrega 2, a continuación se detalla la transformación técnica y conceptual de las 10 consultas del modelo relacional original (PostgreSQL) hacia el paradigma documental de MongoDB mediante \textit{MongoDB Query Language} (MQL) y el framework de \textit{Aggregation Pipelines}. 
+
+Cada consulta incluye su formulación en SQL relacional (Entrega 1), la justificación de la transformación y la consulta NoSQL ejecutable integrada en el backend:
 
 \subsection{Consulta 1: Selección Básica con Filtro Múltiple}
 \textbf{Descripción de Negocio:} Filtra la cartelera de eventos cuyo precio de admisión supere los \$10.000 CLP y que mantengan cupos de aforo disponibles mayores a cero. \\
-\textbf{Endpoint:} Resuelto en el motor de eventos de \texttt{GET /api/events}.
+\textbf{Endpoint Asociado:} Resuelto en el motor de eventos de \texttt{GET /api/events}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT titulo, fecha_hora, precio_entrada, aforo_disponible
+FROM Evento
+WHERE precio_entrada > 10000 AND aforo_disponible > 0;
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} La cláusula relacional \texttt{WHERE} con múltiples predicados combinados por \texttt{AND} se traslada en MQL a la semántica implícita de coma dentro del objeto de filtro en \texttt{find()}. Se utilizan los operadores de comparación escalares \texttt{\$gt}. La lista de proyección del \texttt{SELECT} se implementa mediante el documento de proyección suprimiendo explícitamente el identificador nativo (\texttt{\_id: 0}).
+
+\noindent\textbf{Consulta NoSQL Ejecutable (MQL):}
 \begin{lstlisting}[language=json]
 db.eventos.find(
   {
@@ -600,9 +500,20 @@ db.eventos.find(
 \end{lstlisting}
 
 \subsection{Consulta 2: Filtrado por Estado de Aprobación y Proyección}
-\textbf{Descripción de Negocio:} Lista los recintos comerciales formalmente fiscalizados y cuyo estado de validación sea \texttt{'APROBADO'}. \\
-\textbf{Endpoint:} Operación base en \texttt{GET /api/venues}.
+\textbf{Descripción de Negocio:} Lista los recintos comerciales formalmente fiscalizados y cuyo estado de validación administrativa sea \texttt{'APROBADO'}. \\
+\textbf{Endpoint Asociado:} Operación base en \texttt{GET /api/venues}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT id_recinto, nombre_local, direccion, rating
+FROM Recinto
+WHERE estado_validacion = 'APROBADO';
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} El filtro por igualdad de cadena se mapea de forma directa a la clave documental \texttt{\{ estado\_validacion: "APROBADO" \}}. Dicho atributo cuenta con un índice B-Tree secundario en MongoDB, asegurando una búsqueda de costo $O(\log N)$ y evitando escaneos secuenciales sobre la colección de recintos.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (MQL):}
 \begin{lstlisting}[language=json]
 db.recintos.find(
   { estado_validacion: "APROBADO" },
@@ -616,9 +527,24 @@ db.recintos.find(
 );
 \end{lstlisting}
 
-\subsection{Consulta 3: Relación Multi-Colección con \$lookup (Reservas Pagadas)}
-\textbf{Descripción de Negocio:} Genera el reporte de entradas vendidas, combinando las reservas en estado \texttt{'PAGADO'} con los datos del usuario comprador y el título del evento.
+\subsection{Consulta 3: Relación Multi-Colección (Reservas Pagadas con Usuarios y Eventos)}
+\textbf{Descripción de Negocio:} Genera el reporte consolidado de entradas vendidas, combinando las reservas en estado \texttt{'PAGADO'} con los datos personales del usuario comprador y el título del evento. \\
+\textbf{Endpoint Asociado:} Implementado en la gestión transaccional de \texttt{GET /api/reservations}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT r.id_reserva, u.nombre AS nombre_usuario, e.titulo AS titulo_evento,
+       r.cantidad_entradas, r.total_pagado
+FROM Reserva r
+JOIN Usuario u ON r.id_usuario = u.id_usuario
+JOIN Evento e ON r.id_evento = e.id_evento
+WHERE r.estado_pago = 'PAGADO';
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} En el modelo relacional se requerían dos operaciones \texttt{JOIN} costosas. En MongoDB, gracias al patrón de desnormalización (\textit{snapshot embedding}), el título y precio histórico del evento ya se encuentran embebidos dentro de \texttt{compra\_snapshot}. Por ello, solo se requiere un único operador \texttt{\$lookup} hacia la colección \texttt{usuarios}, desestructurado con \texttt{\$unwind} para proyectar el resultado final de forma lineal y eficiente.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (Aggregation Pipeline):}
 \begin{lstlisting}[language=json]
 db.reservas.aggregate([
   { $match: { estado_pago: "PAGADO" } },
@@ -646,8 +572,24 @@ db.reservas.aggregate([
 
 \subsection{Consulta 4: Agrupación y Métricas de Capacidad (\$group)}
 \textbf{Descripción de Negocio:} Genera un resumen por recinto comercial calculando el total de eventos albergados, la capacidad de aforo total sumada y el precio promedio de sus entradas. \\
-\textbf{Endpoint:} Implementado en \texttt{GET /api/analytics/venues-summary}.
+\textbf{Endpoint Asociado:} Implementado en \texttt{GET /api/analytics/venues-summary}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT r.id_recinto, r.nombre_local,
+       COUNT(e.id_evento) AS total_eventos,
+       SUM(e.aforo_total) AS capacidad_total_eventos,
+       ROUND(AVG(e.precio_entrada), 2) AS precio_promedio
+FROM Recinto r
+JOIN Evento e ON r.id_recinto = e.id_recinto
+GROUP BY r.id_recinto, r.nombre_local
+ORDER BY total_eventos DESC;
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} La cláusula \texttt{GROUP BY} relacional y las funciones agregadas (\texttt{COUNT}, \texttt{SUM}, \texttt{AVG}) se trasladan a la etapa \texttt{\$group} del framework de agregación de MongoDB. Dado que la colección \texttt{eventos} contiene embebido el nombre del local (\texttt{recinto.nombre\_local}), se omite por completo el \texttt{JOIN} previo. Los acumuladores \texttt{\$sum} y \texttt{\$avg} calculan las métricas y la etapa \texttt{\$project} aplica el redondeo con \texttt{\$round}.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (Aggregation Pipeline):}
 \begin{lstlisting}[language=json]
 db.eventos.aggregate([
   {
@@ -674,9 +616,25 @@ db.eventos.aggregate([
 \end{lstlisting}
 
 \subsection{Consulta 5: Ranking de Locales Mejor Evaluados sobre Reseñas Embebidas}
-\textbf{Descripción de Negocio:} Calcula en tiempo real el ranking de los 5 locales con mayor calificación promedio, operando directamente sobre el array embebido \texttt{resenas[]} mediante el operador \texttt{\$avg}. \\
-\textbf{Endpoint:} Implementado en \texttt{GET /api/venues/top-rated}.
+\textbf{Descripción de Negocio:} Calcula en tiempo real el ranking de los 5 locales con mayor calificación promedio, operando directamente sobre el arreglo embebido \texttt{resenas[]} mediante el operador \texttt{\$avg}. \\
+\textbf{Endpoint Asociado:} Implementado en \texttt{GET /api/venues/top-rated}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT r.id_recinto, r.nombre_local,
+       COUNT(res.id_resena) AS cantidad_resenas,
+       ROUND(AVG(res.calificacion), 1) AS promedio_real
+FROM Recinto r
+JOIN Resena res ON r.id_recinto = res.id_recinto
+GROUP BY r.id_recinto, r.nombre_local
+ORDER BY promedio_real DESC, cantidad_resenas DESC
+LIMIT 5;
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} En lugar de ejecutar un costoso \texttt{JOIN} relacional y agrupar miles de filas de reseñas normalizadas, MongoDB calcula el ranking aprovechando que las reseñas residen como documentos embebidos en el campo \texttt{resenas[]} de cada recinto. Se filtran aquellos con reseñas existentes (\texttt{"resenas.0": \{ \$exists: true \}}), se obtiene el total mediante \texttt{\$size} y el promedio con \texttt{\$avg: "\$resenas.calificacion"} en una sola pasada.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (Aggregation Pipeline):}
 \begin{lstlisting}[language=json]
 db.recintos.aggregate([
   { $match: { "resenas.0": { $exists: true } } },
@@ -696,8 +654,23 @@ db.recintos.aggregate([
 
 \subsection{Consulta 6: Búsqueda Geoespacial con Índice Esférico (\$near)}
 \textbf{Descripción de Negocio:} Localiza los recintos comerciales en un radio caminable de 1.500 metros (1,5 km) desde las coordenadas del usuario en Valparaíso (\texttt{[-71.6240, -33.0440]}), utilizando el índice \texttt{2dsphere}. \\
-\textbf{Endpoint:} Implementado en \texttt{GET /api/venues/near}.
+\textbf{Endpoint Asociado:} Implementado en \texttt{GET /api/venues/near}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT id_recinto, nombre_local, direccion, rating
+FROM Recinto
+WHERE ST_DWithin(
+    ubicacion_geom,
+    ST_SetSRID(ST_MakePoint(-71.6240, -33.0440), 4326)::geography,
+    1500
+);
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} La función geoespacial de PostGIS \texttt{ST\_DWithin} sobre coordenadas geográficas se traslada al operador nativo \texttt{\$near} de MongoDB. El punto geográfico se define bajo la especificación estándar GeoJSON (\texttt{Point [longitud, latitud]}) y la distancia radial se restringe con \texttt{\$maxDistance: 1500} (en metros). El índice esférico \texttt{2dsphere} optimiza la búsqueda y retorna automáticamente los resultados ordenados de menor a mayor distancia euclidiana esférica.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (MQL):}
 \begin{lstlisting}[language=json]
 db.recintos.find(
   {
@@ -723,8 +696,21 @@ db.recintos.find(
 \end{lstlisting}
 
 \subsection{Consulta 7: Intersección Analítica de Clientes Activos}
-\textbf{Descripción de Negocio:} Identifica a los clientes más comprometidos con la plataforma: aquellos que han comprado entradas (\texttt{estado\_pago: 'PAGADO'}) y que además han emitido al menos una reseña en un recinto.
+\textbf{Descripción de Negocio:} Identifica a los clientes más comprometidos con la plataforma: aquellos que han comprado entradas (\texttt{estado\_pago: 'PAGADO'}) y que además han emitido al menos una reseña en un recinto. \\
+\textbf{Endpoint Asociado:} Implementado en \texttt{GET /api/users/active-reviewers}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT u.id_usuario, u.nombre, u.email
+FROM Usuario u
+WHERE u.id_usuario IN (SELECT id_usuario FROM Reserva WHERE estado_pago = 'PAGADO')
+  AND u.id_usuario IN (SELECT id_usuario FROM Resena);
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} En lugar de evaluar subconsultas relacionales correlacionadas con \texttt{IN} o realizar una intersección conjuntista (\texttt{INTERSECT}), MongoDB utiliza dos etapas consecutivas de \texttt{\$lookup} parametrizadas con variables locales (\texttt{let: \{ uid: "\$id\_usuario" \}}). La primera recupera compras pagadas y la segunda verifica si el identificador del usuario figura en el arreglo de reseñas de la colección \texttt{recintos}. Luego, \texttt{\$match} verifica que ambos arreglos contengan al menos un elemento.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (Aggregation Pipeline):}
 \begin{lstlisting}[language=json]
 db.usuarios.aggregate([
   {
@@ -769,8 +755,23 @@ db.usuarios.aggregate([
 
 \subsection{Consulta 8: Operación Matemática en Predicado (\$expr y Alerta FOMO)}
 \textbf{Descripción de Negocio:} Detecta eventos en estado crítico de aforo, donde el cupo remanente disponible es menor o igual al 20\% de la capacidad total del local, calculando dinámicamente la división mediante \texttt{\$divide}. \\
-\textbf{Endpoint:} Implementado en \texttt{GET /api/events/almost-sold-out}.
+\textbf{Endpoint Asociado:} Implementado en \texttt{GET /api/events/almost-sold-out}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT e.id_evento, e.titulo, r.nombre_local, e.aforo_disponible, e.aforo_total,
+       ROUND((e.aforo_disponible::numeric / e.aforo_total::numeric) * 100, 1) AS porcentaje_disponible
+FROM Evento e
+JOIN Recinto r ON e.id_recinto = r.id_recinto
+WHERE e.aforo_disponible > 0
+  AND (e.aforo_disponible::numeric / e.aforo_total::numeric) <= 0.20
+ORDER BY porcentaje_disponible ASC;
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} La comparación de dos columnas calculadas en el predicado \texttt{WHERE} de SQL se traslada a la etapa \texttt{\$match} empleando el operador expresivo \texttt{\$expr}. Esto permite ejecutar expresiones de cálculo de agregación (\texttt{\$divide: ["\$aforo\_disponible", "\$aforo\_total"]}) dentro del propio filtro de documentos. En \texttt{\$project} se calcula el porcentaje de cupos con \texttt{\$multiply} y \texttt{\$round}.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (Aggregation Pipeline):}
 \begin{lstlisting}[language=json]
 db.eventos.aggregate([
   {
@@ -805,8 +806,22 @@ db.eventos.aggregate([
 \end{lstlisting}
 
 \subsection{Consulta 9: Filtro Temporal Dinámico de Próximos Eventos}
-\textbf{Descripción de Negocio:} Filtra la cartelera activa del sistema seleccionando solo aquellos eventos cuya fecha programada sea mayor o igual al instante actual del sistema, omitiendo actividades concluidas.
+\textbf{Descripción de Negocio:} Filtra la cartelera activa del sistema seleccionando solo aquellos eventos cuya fecha programada sea mayor o igual al instante actual del sistema, omitiendo actividades concluidas. \\
+\textbf{Endpoint Asociado:} Implementado en el catálogo cronológico de \texttt{GET /api/events}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT e.titulo, e.fecha_hora, e.precio_entrada, r.nombre_local
+FROM Evento e
+JOIN Recinto r ON e.id_recinto = r.id_recinto
+WHERE e.fecha_hora >= NOW()
+ORDER BY e.fecha_hora ASC;
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} La función temporal \texttt{NOW()} de SQL se implementa instanciando un objeto nativo BSON \texttt{new Date()} evaluado con el operador \texttt{\$gte}. Aprovecha el índice ascendente \texttt{\{ fecha\_hora: 1 \}} para resolver de forma simultánea el filtrado temporal y el ordenamiento ascendente sin sobrecargar la memoria del motor.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (MQL):}
 \begin{lstlisting}[language=json]
 db.eventos.find(
   {
@@ -823,9 +838,23 @@ db.eventos.find(
 \end{lstlisting}
 
 \subsection{Consulta 10: Detección de Usuarios Inactivos (\$lookup con Arreglo Vacío)}
-\textbf{Descripción de Negocio:} Lista a los usuarios registrados en la plataforma que nunca han concretado una reserva exitosa (\texttt{estado\_pago: 'PAGADO'}), equivalente a la operación relacional de diferencia de conjuntos (\texttt{EXCEPT}). \\
-\textbf{Endpoint:} Implementado en \texttt{GET /api/users/inactive}.
+\textbf{Descripción de Negocio:} Lista a los usuarios registrados en la plataforma que nunca han concretado una reserva exitosa (\texttt{estado\_pago: 'PAGADO'}), equivalente a la operación relacional de diferencia de conjuntos (\texttt{EXCEPT} o \texttt{NOT EXISTS}). \\
+\textbf{Endpoint Asociado:} Implementado en \texttt{GET /api/users/inactive}.
 
+\vspace{0.2cm}
+\noindent\textbf{Consulta SQL Original (Entrega 1):}
+\begin{lstlisting}[language=sql]
+SELECT u.id_usuario, u.nombre, u.email, u.fecha_registro
+FROM Usuario u
+WHERE NOT EXISTS (
+    SELECT 1 FROM Reserva r
+    WHERE r.id_usuario = u.id_usuario AND r.estado_pago = 'PAGADO'
+);
+\end{lstlisting}
+
+\noindent\textbf{Justificación de Transformación NoSQL:} La cláusula \texttt{NOT EXISTS} o la diferencia relacional \texttt{EXCEPT} se resuelve en MongoDB vinculando mediante \texttt{\$lookup} la colección \texttt{usuarios} con las reservas pagadas. Aquellos usuarios que no tengan compras asociadas generarán un arreglo \texttt{compras} vacío. La etapa posterior \texttt{\{ \$match: \{ compras: \{ \$size: 0 \} \} \}} filtra exactamente a los usuarios sin reservas registradas.
+
+\noindent\textbf{Consulta NoSQL Ejecutable (Aggregation Pipeline):}
 \begin{lstlisting}[language=json]
 db.usuarios.aggregate([
   {
@@ -855,6 +884,236 @@ db.usuarios.aggregate([
 \end{lstlisting}
 
 \newpage
+\section{Documentación de la API REST}
+
+En esta sección se presenta la especificación técnica integral de la API REST de DondeE, cubriendo detalladamente los siete aspectos requeridos por la rúbrica de evaluación: Introducción, Endpoints, Autenticación y Autorización, Errores, Ejemplos, Límites y Cuotas, y Consideraciones de Seguridad.
+
+\subsection{1. Introducción y Arquitectura de la API}
+La API REST de \textbf{DondeE} es una interfaz de programación desacoplada orientada a recursos, diseñada para conectar de forma transparente la aplicación cliente (Frontend desarrollado en React 19 y Leaflet) con la capa de persistencia NoSQL alojada en \textbf{MongoDB Atlas} (Cluster versión 7.0+).
+
+\subsubsection{Propósito y Principios de Diseño}
+\begin{itemize}
+    \item \textbf{Arquitectura Stateless (Sin Estado):} Cada petición HTTP contiene de manera autocontenida toda la información requerida para su resolución en el servidor Express, prescindiendo de sesiones en memoria del servidor.
+    \item \textbf{Geolocalización NoSQL de Alta Eficiencia:} Expone puntos de acceso optimizados para ejecutar consultas espaciales basadas en GeoJSON (\texttt{Point [longitud, latitud]}) mediante índices \texttt{2dsphere}.
+    \item \textbf{Gestión Transaccional y Atómica de Aforo:} Coordina la reserva de entradas previniendo colisiones de sobreventa (\textit{overselling}) mediante escrituras condicionales y decrementos atómicos en MongoDB.
+    \item \textbf{Estrategia de Resiliencia Dual:} Si el cluster remoto MongoDB Atlas sufre latencias o problemas de conectividad perimetral, el backend activa de forma transparente su motor documental local alimentado por los datasets JSON canónicos en \texttt{DondeE - BD/nosql/}, asegurando disponibilidad ininterrumpida de servicio.
+\end{itemize}
+
+\subsection{2. Catálogo y Especificación de Endpoints}
+A continuación se detalla la matriz completa de los 14 endpoints disponibles en la API REST de DondeE, clasificados según su método HTTP, ruta relativa, nivel de acceso requerido y caso de uso asociado:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Método} & \textbf{Ruta del Endpoint} & \textbf{Acceso} & \textbf{Propósito / Caso de Uso} \\ \hline
+\texttt{GET} & \texttt{/api/health} & Público & Diagnóstico del backend, cluster MongoDB Atlas y métricas. \\ \hline
+\texttt{GET} & \texttt{/api/search} & Público & Búsqueda multi-entidad (sectores, eventos y recintos) con debouncing. \\ \hline
+\texttt{GET} & \texttt{/api/venues} & Público & Catálogo de recintos con subdocumentos y reseñas embebidas. \\ \hline
+\texttt{GET} & \texttt{/api/venues/near} & Público & Búsqueda geoespacial por radio en metros (\texttt{2dsphere}, \texttt{\$near}). \\ \hline
+\texttt{GET} & \texttt{/api/events} & Público & Cartelera activa de eventos con cupos y aforos actualizados. \\ \hline
+\texttt{GET} & \texttt{/api/users} & Autenticado & Directorio de usuarios registrados (proyección segura sin hash). \\ \hline
+\texttt{GET} & \texttt{/api/reviews} & Público & Reseñas sociales comunitarias globales o filtradas por local. \\ \hline
+\texttt{POST} & \texttt{/api/reviews} & \texttt{CLIENTE} & Registro de nueva reseña y calificación (1 a 5 estrellas). \\ \hline
+\texttt{POST} & \texttt{/api/reservations} & \texttt{CLIENTE} & Reserva transaccional con decremento atómico de cupos. \\ \hline
+\texttt{GET} & \texttt{/api/analytics/venues-summary} & \texttt{HOST/ADM} & Agregación NoSQL: eventos albergados, aforo y ticket promedio. \\ \hline
+\texttt{GET} & \texttt{/api/venues/top-rated} & Público & Agregación NoSQL: Top 5 locales con mayor rating promedio real. \\ \hline
+\texttt{GET} & \texttt{/api/events/almost-sold-out} & Público & Predicado expresivo: alerta de eventos con aforo $\le 20\%$. \\ \hline
+\texttt{GET} & \texttt{/api/users/inactive} & \texttt{ADMIN} & Pipeline NoSQL: usuarios registrados sin compras de entradas. \\ \hline
+\texttt{GET} & \texttt{/api/nosql/collections} & Público & Telemetría y conteo de documentos por colección NoSQL. \\ \hline
+\end{tabularx}
+\caption{Matriz oficial de endpoints REST del backend de DondeE.}
+\label{tab:endpoints-api}
+\end{table}
+
+\subsection{3. Autenticación y Autorización (JWT y RBAC)}
+La API implementa un modelo de seguridad basado en tokens de acceso firmados digitalmente mediante el estándar \textbf{JSON Web Tokens (JWT)}, complementado con un esquema de \textbf{Control de Acceso Basado en Roles (RBAC - Role-Based Access Control)}.
+
+\subsubsection{Mecanismo de Autenticación}
+\begin{enumerate}
+    \item El cliente envía sus credenciales al endpoint de login mediante \texttt{POST /api/auth/login}.
+    \item El servidor verifica la correspondencia de la contraseña utilizando la función criptográfica unidireccional \texttt{bcrypt.compare()} contra el hash seguro almacenado en la colección \texttt{usuarios}.
+    \item Si las credenciales son válidas, el backend emite un token JWT firmado con algoritmo \texttt{HMAC-SHA256} empleando la variable de entorno protegida \texttt{JWT\_SECRET}. El token posee un tiempo de expiración (\textit{TTL}) de 8 horas.
+    \item Para acceder a endpoints protegidos, el cliente debe adjuntar el token en la cabecera estándar de autorización HTTP:
+\begin{lstlisting}[language=bash]
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+\end{lstlisting}
+\end{enumerate}
+
+\subsubsection{Matriz de Roles (RBAC)}
+El sistema distingue tres perfiles jerárquicos:
+\begin{itemize}
+    \item \textbf{CLIENTE:} Usuario regular de la aplicación. Puede explorar recintos, emitir reseñas (\texttt{POST /api/reviews}) y comprar entradas con descuento de aforo (\texttt{POST /api/reservations}).
+    \item \textbf{HOST (Propietario):} Administrador de un recinto nocturno. Posee permisos para publicar y editar eventos, gestionar el aforo de su local y consultar analíticas de ventas y rendimiento (\texttt{GET /api/analytics/venues-summary}).
+    \item \textbf{ADMIN (Administrador de Plataforma):} Máxima jerarquía. Autorizado para fiscalizar y validar patentes municipales de recintos (\texttt{PATCH /api/venues/:id/validate}), auditar usuarios inactivos (\texttt{GET /api/users/inactive}) y monitorear la salud del cluster.
+\end{itemize}
+
+\subsection{4. Manejo y Formato de Errores HTTP}
+La API implementa un estándar unificado para el reporte de anomalías y validaciones fallidas. Todas las respuestas de error utilizan el tipo MIME \texttt{application/json} y presentan la siguiente estructura canónica:
+
+\begin{lstlisting}[language=json]
+{
+  "error": "Mensaje descriptivo en lenguaje natural",
+  "code": "CODIGO_ERROR_INTERNO",
+  "details": "Informacion contextual de la validacion o parametro",
+  "timestamp": "2026-11-03T12:00:00.000Z"
+}
+\end{lstlisting}
+
+\subsubsection{Códigos de Estado HTTP Utilizados}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Código HTTP} & \textbf{Estado} & \textbf{Escenario de Aplicación} \\ \hline
+\texttt{200 OK} & Éxito & Consulta o lectura procesada satisfactoriamente. \\ \hline
+\texttt{201 Created} & Creado & Recurso persistido exitosamente (reserva o reseña generada). \\ \hline
+\texttt{400 Bad Request} & Petición Inválida & Payload con formato JSON corrupto o parámetros faltantes. \\ \hline
+\texttt{401 Unauthorized} & No Autorizado & Ausencia de cabecera \texttt{Authorization} o token JWT inválido/expirado. \\ \hline
+\texttt{403 Forbidden} & Prohibido & Token válido pero el rol del usuario no tiene permisos suficientes. \\ \hline
+\texttt{404 Not Found} & No Encontrado & El identificador de recinto, evento o usuario no existe en la base de datos. \\ \hline
+\texttt{409 Conflict} & Conflicto & Violación de regla de negocio: aforo insuficiente para la cantidad solicitada. \\ \hline
+\texttt{429 Too Many Req.} & Cuota Excedida & El cliente superó el umbral permitido de peticiones por minuto. \\ \hline
+\texttt{500 Internal Error} & Error Servidor & Falla crítica inesperada capturada por el middleware de excepciones. \\ \hline
+\end{tabularx}
+\caption{Convención de códigos de estado HTTP implementados en el backend.}
+\label{tab:errores-http}
+\end{table}
+
+\subsection{5. Ejemplos de Peticiones y Respuestas}
+A continuación se presentan tres ejemplos reales de interacción con la API REST, ilustrando las peticiones HTTP y las respuestas JSON correspondientes:
+
+\subsubsection{Ejemplo 1: Búsqueda Geoespacial por Proximidad}
+\noindent\textbf{Petición:} Localiza recintos en un radio de 1.500 metros desde el Cerro Alegre en Valparaíso.
+\begin{lstlisting}[language=bash]
+GET /api/venues/near?lng=-71.6240&lat=-33.0440&dist=1500 HTTP/1.1
+Host: api.dondee.cl
+Accept: application/json
+\end{lstlisting}
+
+\noindent\textbf{Respuesta Exitosa (\texttt{200 OK}):}
+\begin{lstlisting}[language=json]
+{
+  "total": 2,
+  "data": [
+    {
+      "id_recinto": 1,
+      "nombre_local": "Club El Huevo",
+      "direccion": "Blanco 1386, Barrio Puerto",
+      "distancia_metros": 420.5,
+      "rating": 4.6,
+      "aforo_disponible": 450,
+      "ubicacion": {
+        "type": "Point",
+        "coordinates": [-71.6225, -33.0418]
+      }
+    },
+    {
+      "id_recinto": 2,
+      "nombre_local": "Cerveceria Altamira",
+      "direccion": "Av. Elias 126, Cerro Alegre",
+      "distancia_metros": 680.2,
+      "rating": 4.8,
+      "aforo_disponible": 60,
+      "ubicacion": {
+        "type": "Point",
+        "coordinates": [-71.6288, -33.0412]
+      }
+    }
+  ]
+}
+\end{lstlisting}
+
+\subsubsection{Ejemplo 2: Creación Transaccional de Reserva}
+\noindent\textbf{Petición:} El usuario compra 2 entradas para un evento nocturno.
+\begin{lstlisting}[language=bash]
+POST /api/reservations HTTP/1.1
+Host: api.dondee.cl
+Authorization: Bearer eyJhbGciOiJIUzI1Ni...
+Content-Type: application/json
+
+{
+  "id_usuario": 101,
+  "id_evento": 1,
+  "cantidad_entradas": 2
+}
+\end{lstlisting}
+
+\noindent\textbf{Respuesta Exitosa (\texttt{201 Created}):}
+\begin{lstlisting}[language=json]
+{
+  "ok": true,
+  "reserva": {
+    "id_reserva": 5012,
+    "codigo_qr": "QR-DONDEE-VALPO-5012-7890",
+    "id_usuario": 101,
+    "id_evento": 1,
+    "cantidad_entradas": 2,
+    "total_pagado": 16000,
+    "estado_pago": "PAGADO",
+    "compra_snapshot": {
+      "titulo_evento": "Noche Electronica Portena",
+      "precio_unitario": 8000,
+      "nombre_local": "Club El Huevo"
+    },
+    "fecha_reserva": "2026-11-03T23:15:00.000Z"
+  },
+  "aforo_remanente": 448
+}
+\end{lstlisting}
+
+\subsubsection{Ejemplo 3: Petición con Error por Conflicto de Aforo}
+\noindent\textbf{Petición:} Se intenta reservar una cantidad de entradas superior al aforo disponible.
+\begin{lstlisting}[language=bash]
+POST /api/reservations HTTP/1.1
+Host: api.dondee.cl
+Content-Type: application/json
+
+{
+  "id_usuario": 102,
+  "id_evento": 8,
+  "cantidad_entradas": 10
+}
+\end{lstlisting}
+
+\noindent\textbf{Respuesta con Error (\texttt{409 Conflict}):}
+\begin{lstlisting}[language=json]
+{
+  "error": "Cupos insuficientes para el evento seleccionado",
+  "code": "CAPACITY_EXCEEDED",
+  "details": "Se solicitaron 10 entradas pero el aforo disponible es de 3 cupos",
+  "timestamp": "2026-11-03T23:16:12.000Z"
+}
+\end{lstlisting}
+
+\subsection{6. Límites y Cuotas de Solicitud (Rate Limiting)}
+A fin de proteger la infraestructura contra ataques de denegación de servicio distribuido (\textit{DDoS}), abusos por \textit{scraping} automatizado y saturación de conexiones en el cluster de MongoDB Atlas, el backend aplica políticas de limitación de tasa (\textit{Rate Limiting}) gestionadas mediante middleware en Express:
+
+\begin{itemize}
+    \item \textbf{Endpoints de Lectura Pública (\texttt{GET}):} Cuota máxima de 120 peticiones por minuto por dirección IP de origen.
+    \item \textbf{Endpoints Transaccionales y de Escritura (\texttt{POST}):} Cuota restringida a 20 peticiones por minuto por usuario autenticado.
+    \item \textbf{Endpoint de Autenticación (\texttt{/api/auth/login}):} Límite estricto de 5 intentos fallidos cada 15 minutos para mitigar ataques de fuerza bruta.
+\end{itemize}
+
+Cuando un cliente supera el límite establecido, el servidor responde con código \texttt{429 Too Many Requests} e incorpora las cabeceras estándar de control:
+\begin{itemize}
+    \item \texttt{X-RateLimit-Limit}: Número máximo de peticiones autorizadas en la ventana temporal.
+    \item \texttt{X-RateLimit-Remaining}: Peticiones remanentes antes de activar el bloqueo temporal.
+    \item \texttt{X-RateLimit-Reset}: Tiempo en segundos UNIX epoch tras el cual la cuota se restablece.
+\end{itemize}
+
+\subsection{7. Consideraciones de Seguridad y Buenas Prácticas}
+La arquitectura de la API incorpora controles de seguridad alineados con las directrices de \textit{OWASP API Security Top 10}:
+
+\begin{itemize}
+    \item \textbf{Prevención de Inyecciones NoSQL:} A diferencia de SQL donde la concatenación de cadenas introduce riesgos de inyección, en MongoDB los vectores de ataque explotan objetos con operadores no saneados (ej: \texttt{\{"\$gt": ""\}}). Para neutralizar esta amenaza, todos los parámetros de entrada se someten a tipado estricto (\textit{type casting}) y saneamiento contra operadores con prefijo \texttt{\$} antes de interactuar con el motor de base de datos.
+    \item \textbf{Política de CORS (Cross-Origin Resource Sharing):} El servidor restringe el acceso de orígenes cruzados exclusivamente a los dominios del cliente web autorizados (\texttt{localhost:5173} para entornos de desarrollo y el dominio productivo en Vercel), bloqueando cabeceras y métodos no declarados.
+    \item \textbf{Cifrado en Tránsito y Reposo:} Las comunicaciones entre el cliente y el backend, así como entre el backend y el cluster MongoDB Atlas, se canalizan obligatoriamente mediante túneles seguros con protocolo \textbf{TLS 1.3}. Las credenciales de base de datos residen en variables de entorno cifradas fuera del control de versiones.
+    \item \textbf{Proyección de Seguridad:} Las consultas sobre la colección \texttt{usuarios} aplican siempre una máscara de proyección explícita (\texttt{\{ password\_hash: 0 \}}), impidiendo que los hashes criptográficos salgan jamás hacia el frontend.
+\end{itemize}
+
 \appendix
 \section{Guía de Usabilidad, Navegación y Mockups}
 
