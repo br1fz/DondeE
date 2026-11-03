@@ -38,7 +38,7 @@ const CITY_GPS: Record<City, { address: string; centerLat: number; centerLng: nu
   },
 };
 
-export type MapLayerType = "osm" | "satellite" | "dark";
+export type MapLayerType = "osm" | "satellite";
 
 const MAP_LAYERS: Record<
   MapLayerType,
@@ -53,7 +53,7 @@ const MAP_LAYERS: Record<
   }
 > = {
   osm: {
-    name: "Calles (OpenStreetMap)",
+    name: "Calles",
     icon: "🗺️",
     description: "Mapa oficial libre y visible: calles, plazas y borde costero",
     url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -61,21 +61,12 @@ const MAP_LAYERS: Record<
     attribution: "&copy; OpenStreetMap contributors",
   },
   satellite: {
-    name: "Satélite HD (Esri)",
+    name: "Satélite",
     icon: "🛰️",
     description: "Fotografía satelital real de alta resolución",
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     maxZoom: 19,
     attribution: "Tiles &copy; Esri &mdash; Source: Esri, USGS",
-  },
-  dark: {
-    name: "Modo Nocturno",
-    icon: "🌙",
-    description: "Estilo nocturno cyberpunk de alto contraste",
-    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    subdomains: "abcd",
-    maxZoom: 19,
-    attribution: "&copy; CartoDB",
   },
 };
 
@@ -91,7 +82,6 @@ interface Props {
   userCoordinates: UserCoordinates | null;
   onRequestGeoModal: () => void;
   onOpenClientDrawer: () => void;
-  onOpenDbModal: () => void;
   onAddReview: (venueId: string, review: Review) => void;
 }
 
@@ -107,7 +97,6 @@ export default function MapScreen({
   userCoordinates,
   onRequestGeoModal,
   onOpenClientDrawer,
-  onOpenDbModal,
   onAddReview,
 }: Props) {
   const [radius, setRadius] = useState(5);
@@ -118,7 +107,6 @@ export default function MapScreen({
   const [expanded, setExpanded] = useState(() => new URLSearchParams(window.location.search).has("expanded"));
   const [bottomTab, setBottomTab] = useState<"detail" | "events" | "reviews">("detail");
   const [showReviewModal, setShowReviewModal] = useState(false);
-  const [currentZoom, setCurrentZoom] = useState(14);
   const [activeLayer, setActiveLayer] = useState<MapLayerType>("osm");
   const [showLayerPicker, setShowLayerPicker] = useState(false);
 
@@ -399,10 +387,6 @@ export default function MapScreen({
     markersGroupRef.current = markersGroup;
     mapInstanceRef.current = map;
 
-    map.on("zoomend", () => {
-      setCurrentZoom(map.getZoom());
-    });
-
     map.on("click", () => {
       onVenueSelect(null);
     });
@@ -451,16 +435,16 @@ export default function MapScreen({
       const isActive = active?.id === v.id;
 
       const iconHtml = `
-        <div style="position: relative; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); cursor: pointer; user-select: none;">
+        <div style="position: relative; width: 36px; height: 43px; display: flex; justify-content: center; align-items: flex-end; cursor: pointer; user-select: none;">
           ${
             isActive
-              ? `<div style="margin-bottom: 4px; padding: 2px 8px; border-radius: 99px; font-size: 9px; font-family: monospace; font-weight: bold; white-space: nowrap; background: ${c.ring}35; border: 1px solid ${c.ring}90; color: ${c.dot}; backdrop-filter: blur(8px); box-shadow: 0 0 16px ${c.ring};">
+              ? `<div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 99px; font-size: 9px; font-family: monospace; font-weight: bold; white-space: nowrap; background: rgba(8,8,24,0.96); border: 1px solid ${c.ring}; color: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.8), 0 0 12px ${c.ring};">
                   ${v.name}
                  </div>`
               : ""
           }
-          <div style="filter: ${isActive ? `drop-shadow(0 0 14px ${c.ring}) drop-shadow(0 0 25px ${c.glow})` : `drop-shadow(0 0 5px ${c.glow})`}; transform: scale(${isActive ? "1.25" : "0.95"}); transition: transform 0.2s ease;">
-            <svg width="${isActive ? 32 : 24}" height="${isActive ? 40 : 30}" viewBox="0 0 36 44" fill="none">
+          <div style="filter: drop-shadow(0 3px 5px rgba(0,0,0,0.9)) ${isActive ? `drop-shadow(0 0 12px ${c.ring})` : `drop-shadow(0 0 7px ${c.glow})`}; transform: scale(${isActive ? "1.12" : "1"}); transition: transform 0.2s ease;">
+            <svg width="${isActive ? 35 : 30}" height="${isActive ? 42 : 36}" viewBox="0 0 36 44" fill="none">
               ${
                 isActive
                   ? `<circle cx="18" cy="18" r="18" fill="${c.ring}25">
@@ -470,19 +454,19 @@ export default function MapScreen({
                   : ""
               }
               <path d="M18 2C11.373 2 6 7.373 6 14C6 22 18 34 18 34C18 34 30 22 30 14C30 7.373 24.627 2 18 2Z"
-                    fill="${isActive ? `${c.ring}55` : `${c.ring}30`}"
-                    stroke="${c.ring}"
-                    stroke-width="${isActive ? "2.2" : "1.6"}" />
-              <circle cx="18" cy="14" r="${isActive ? 5 : 4}" fill="${c.dot}" />
+                    fill="${c.ring}"
+                    stroke="#ffffff"
+                    stroke-width="${isActive ? "3" : "2.6"}" />
+              <circle cx="18" cy="14" r="${isActive ? 5.5 : 5}" fill="#ffffff" stroke="${c.ring}" stroke-width="2" />
             </svg>
           </div>
           ${
             chip === "Eventos"
-              ? `<div style="position: absolute; top: -3px; right: -3px; width: 16px; height: 16px; border-radius: 99px; background: #9333ea; border: 1.5px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 9px; box-shadow: 0 0 10px #ec4899;">
+              ? `<div style="position: absolute; top: 1px; right: 0; width: 16px; height: 16px; border-radius: 99px; background: #9333ea; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.9), 0 0 10px #ec4899;">
                   🎉
                  </div>`
               : v.hot
-              ? `<div style="position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 99px; background: #f97316; border: 1px solid #07071a; display: flex; align-items: center; justify-content: center; font-size: 8px;">
+              ? `<div style="position: absolute; top: 1px; right: 0; width: 15px; height: 15px; border-radius: 99px; background: #f97316; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 7px; box-shadow: 0 2px 6px rgba(0,0,0,0.9);">
                   🔥
                  </div>`
               : ""
@@ -493,8 +477,8 @@ export default function MapScreen({
       const customIcon = L.divIcon({
         html: iconHtml,
         className: "custom-venue-pin",
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
+        iconSize: [36, 43],
+        iconAnchor: [18, 43],
       });
 
       const marker = L.marker([v.lat, v.lng], { icon: customIcon });
@@ -577,7 +561,7 @@ export default function MapScreen({
         <div className="relative">
           <button
             onClick={() => setShowLayerPicker(!showLayerPicker)}
-            title="Cambiar capa del mapa (Calles OpenStreetMap / Satélite HD / Modo Nocturno)"
+            title="Cambiar capa del mapa"
             className="w-8 h-8 rounded-xl bg-[#0d0d26]/90 backdrop-blur-md border border-emerald-500/50 text-emerald-300 hover:text-white hover:border-emerald-400 flex items-center justify-center text-xs font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
           >
             {MAP_LAYERS[activeLayer].icon}
@@ -586,7 +570,7 @@ export default function MapScreen({
           {showLayerPicker && (
             <div className="absolute right-full mr-2 top-0 p-2 rounded-2xl bg-[#09091e]/98 backdrop-blur-2xl border border-purple-500/40 shadow-2xl z-50 flex flex-col gap-1.5 min-w-[220px]">
               <div className="flex items-center justify-between text-[10px] font-mono pb-1 border-b border-white/10">
-                <span className="font-bold text-emerald-300">Capas de Mapa (Sin API Key)</span>
+                <span className="font-bold text-emerald-300">Capas de mapa</span>
                 <button
                   onClick={() => setShowLayerPicker(false)}
                   className="text-white/40 hover:text-white text-xs cursor-pointer"
@@ -595,7 +579,7 @@ export default function MapScreen({
                 </button>
               </div>
 
-              {(["osm", "satellite", "dark"] as MapLayerType[]).map((key) => {
+              {(["osm", "satellite"] as MapLayerType[]).map((key) => {
                 const l = MAP_LAYERS[key];
                 const isSelected = activeLayer === key;
                 return (
@@ -657,41 +641,6 @@ export default function MapScreen({
           −
         </button>
 
-        {/* Toggle Country/Global View */}
-        <button
-          onClick={() => {
-            const map = mapInstanceRef.current;
-            if (!map) return;
-            if (currentZoom <= 6) {
-              map.flyTo([-33.03, -71.58], 13, { duration: 1.2 });
-            } else {
-              map.flyTo([-33.5, -70.7], 5, { duration: 1.4 });
-            }
-          }}
-          title={currentZoom <= 6 ? "Acercar a V Región" : "Ver todo Chile y Región (Zoom Out País)"}
-          className="w-8 h-8 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-cyan-500/40 text-cyan-300 hover:text-white hover:border-cyan-400 flex items-center justify-center text-xs font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
-        >
-          {currentZoom <= 6 ? "📍" : "🇨🇱"}
-        </button>
-      </div>
-
-      {/* ── DYNAMIC SCALE INDICATOR BADGE (COMPACT & UNINTRUSIVE) ── */}
-      <div className="absolute top-36 left-3 z-20 pointer-events-none transition-all">
-        <div className="px-2.5 py-1 rounded-full bg-black/85 backdrop-blur-md border border-purple-500/40 text-[9px] font-mono text-purple-200 shadow-2xl flex items-center gap-1.5 whitespace-nowrap">
-          <span>
-            {currentZoom >= 16
-              ? "🔍 Calle"
-              : currentZoom >= 13
-              ? "🏙️ Ciudad"
-              : currentZoom >= 10
-              ? "🗺️ Región"
-              : currentZoom >= 6
-              ? "🇨🇱 País"
-              : "🌍 Global"}
-          </span>
-          <span className="w-1 h-1 rounded-full bg-purple-400" />
-          <span className="text-cyan-300 font-bold">Z-{currentZoom}</span>
-        </div>
       </div>
 
       {/* ── TOP FLOATING CONTROL BAR ── */}
@@ -732,15 +681,6 @@ export default function MapScreen({
               ✕
             </button>
           )}
-
-          {/* Technical PostGIS button */}
-          <button
-            onClick={onOpenDbModal}
-            title="Ver arquitectura PostGIS / Base de datos"
-            className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-purple-300 flex items-center justify-center text-xs transition-all cursor-pointer flex-shrink-0"
-          >
-            🗄️
-          </button>
 
           {/* User Profile Avatar Button */}
           <button
@@ -951,7 +891,7 @@ export default function MapScreen({
             {searchQuery.trim().length > 0 || activeSector !== null ? (
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[9px] text-purple-300 uppercase tracking-wider font-bold">
-                  ⚡ Base de Datos SQL & PostGIS
+                  ⚡ Resultados de búsqueda
                 </span>
                 {isSearchingDb && (
                   <span className="font-mono text-[8px] text-cyan-300 animate-pulse">

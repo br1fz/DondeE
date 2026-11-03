@@ -8,9 +8,7 @@ import { MOCK_CLIENTS } from "./data/mockClients";
 import MapScreen from "./screens/MapScreen";
 import ReservationScreen from "./screens/ReservationScreen";
 import ClientDrawer from "./components/ClientDrawer";
-import DatabaseInfoModal from "./components/DatabaseInfoModal";
 import GeolocationModal from "./components/GeolocationModal";
-import { getBackendHealth } from "./api";
 
 type Screen = "map" | "reservation";
 
@@ -24,18 +22,8 @@ export default function App() {
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<NightEvent | undefined>(undefined);
   const [isClientDrawerOpen, setIsClientDrawerOpen] = useState(false);
-  const [isDbModalOpen, setIsDbModalOpen] = useState(false);
-  const [backendStatus, setBackendStatus] = useState<"checking" | "connected" | "offline">("checking");
-  const [postgisVersion, setPostgisVersion] = useState<string>();
 
   useEffect(() => {
-    getBackendHealth()
-      .then((health) => {
-        setBackendStatus("connected");
-        setPostgisVersion(health.postgis_version);
-      })
-      .catch(() => setBackendStatus("offline"));
-
     const params = new URLSearchParams(window.location.search);
     if (params.get("no-geo") === "1" || params.has("venue") || params.has("reserve") || params.has("drawer")) {
       setIsGeoModalOpen(false);
@@ -200,7 +188,6 @@ export default function App() {
             userCoordinates={userCoordinates}
             onRequestGeoModal={() => setIsGeoModalOpen(true)}
             onOpenClientDrawer={() => setIsClientDrawerOpen(true)}
-            onOpenDbModal={() => setIsDbModalOpen(true)}
             onAddReview={handleAddReview}
           />
         ) : (
@@ -221,18 +208,18 @@ export default function App() {
       {/* Floating Demo Control Bar (for Academic Live Presentation) */}
       {!window.location.search.includes("clean") && (
       <div
-        className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 p-1.5 rounded-full bg-black/80 backdrop-blur-lg border border-purple-500/40 shadow-2xl"
+        className="fixed bottom-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-0.5 p-1 rounded-full bg-black/80 backdrop-blur-lg border border-purple-500/40 shadow-2xl"
         style={{ maxWidth: "calc(100vw - 24px)" }}
       >
         <button
           onClick={() => setScreen("map")}
-          className={`font-mono text-[10px] px-3 py-1.5 rounded-full transition-all cursor-pointer ${
+          className={`font-mono text-[9px] px-2 py-1 rounded-full transition-all cursor-pointer ${
             screen === "map"
               ? "bg-purple-600 text-white font-bold shadow-md shadow-purple-500/40"
               : "text-white/60 hover:text-white"
           }`}
         >
-          UCE01 · Mapa
+          Mapa
         </button>
 
         <button
@@ -240,20 +227,20 @@ export default function App() {
             if (!selectedVenue) setSelectedVenue(venues[0]);
             setScreen("reservation");
           }}
-          className={`font-mono text-[10px] px-3 py-1.5 rounded-full transition-all cursor-pointer ${
+          className={`font-mono text-[9px] px-2 py-1 rounded-full transition-all cursor-pointer ${
             screen === "reservation"
               ? "bg-pink-600 text-white font-bold shadow-md shadow-pink-500/40"
               : "text-white/60 hover:text-white"
           }`}
         >
-          UCE02 · Reserva
+          Reserva
         </button>
 
-        <div className="w-px h-4 bg-white/20" />
+        <div className="w-px h-3 bg-white/20" />
 
         <button
           onClick={toggleDeviceMode}
-          className="font-mono text-[10px] px-2.5 py-1.5 rounded-full text-cyan-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
+          className="font-mono text-[9px] px-1.5 py-1 rounded-full text-cyan-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
           title="Alternar entre vista Móvil (Mobile-first) y vista adaptativa de Escritorio"
         >
           <span>{deviceMode === "mobile" ? "📱 Móvil" : "💻 Desktop"}</span>
@@ -261,7 +248,7 @@ export default function App() {
 
         <button
           onClick={() => setIsClientDrawerOpen(true)}
-          className="font-mono text-[10px] px-2.5 py-1.5 rounded-full text-purple-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
+          className="font-mono text-[9px] px-1.5 py-1 rounded-full text-purple-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
         >
           <span>👤</span>
           <span className="hidden sm:inline">Clientes</span>
@@ -269,7 +256,7 @@ export default function App() {
 
         <button
           onClick={() => setIsGeoModalOpen(true)}
-          className="font-mono text-[10px] px-2.5 py-1.5 rounded-full text-emerald-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
+          className="font-mono text-[9px] px-1.5 py-1 rounded-full text-emerald-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
         >
           <span>🛰️</span>
           <span className="hidden sm:inline">GPS</span>
@@ -296,13 +283,6 @@ export default function App() {
         }}
       />
 
-      {/* Database Technical Information Modal */}
-      <DatabaseInfoModal
-        isOpen={isDbModalOpen}
-        onClose={() => setIsDbModalOpen(false)}
-        backendStatus={backendStatus}
-        postgisVersion={postgisVersion}
-      />
     </div>
   );
 }
