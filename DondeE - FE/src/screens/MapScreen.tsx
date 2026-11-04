@@ -5,6 +5,7 @@ import type { Venue, City, NightEvent, ClientProfile, Review } from "../types";
 import type { UserCoordinates } from "../utils/geo";
 import AddReviewModal from "../components/AddReviewModal";
 import {
+  searchLocalData,
   searchDatabase,
   type DbSearchResult,
   type DbSectorItem,
@@ -113,6 +114,7 @@ export default function MapScreen({
   // Database search states
   const [dbResults, setDbResults] = useState<DbSearchResult | null>(null);
   const [isSearchingDb, setIsSearchingDb] = useState(false);
+  const [isUsingLocalSearch, setIsUsingLocalSearch] = useState(false);
   const [searchFilterTab, setSearchFilterTab] = useState<"all" | "sectors" | "events" | "venues">("all");
   const [activeSector, setActiveSector] = useState<DbSectorItem | null>(null);
   const [selectedSearchedEvent, setSelectedSearchedEvent] = useState<DbEventItem | null>(null);
@@ -132,23 +134,27 @@ export default function MapScreen({
     if (!searchQuery.trim()) {
       setDbResults(null);
       setIsSearchingDb(false);
+      setIsUsingLocalSearch(false);
       return;
     }
 
     setIsSearchingDb(true);
+    setIsUsingLocalSearch(false);
     const timer = setTimeout(async () => {
       try {
         const results = await searchDatabase(searchQuery.trim());
         setDbResults(results);
       } catch (err) {
         console.error("Error al buscar en Base de Datos:", err);
+        setDbResults(searchLocalData(searchQuery, venues, events));
+        setIsUsingLocalSearch(true);
       } finally {
         setIsSearchingDb(false);
       }
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, venues, events]);
 
   // Sector highlight and smooth map flyTo
   useEffect(() => {
@@ -916,9 +922,18 @@ export default function MapScreen({
             </div>
           </div>
 
+          {isUsingLocalSearch && (
+          <div
+            role="status"
+            className="mx-3.5 mb-2 px-2.5 py-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 font-mono text-[9px] text-amber-200"
+          >
+            API no disponible; mostrando resultados locales.
+          </div>
+          )}
+
           {/* ═══════════════════════════════════════════════════════════════
-              MODE A: DATABASE SEARCH & LOCALITY RESULTS DEPLOYED IN SHEET
-             ═══════════════════════════════════════════════════════════════ */}
+            MODE A: DATABASE SEARCH & LOCALITY RESULTS DEPLOYED IN SHEET
+           ═══════════════════════════════════════════════════════════════ */}
           {searchQuery.trim().length > 0 || activeSector !== null ? (
             <div className="flex-1 flex flex-col overflow-hidden px-3.5">
               {/* Active Locality / Sector Banner */}
