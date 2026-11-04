@@ -190,9 +190,10 @@ app.use((error: Error, _request: Request, response: Response, _next: NextFunctio
   response.status(500).json({ error: "Error interno del servidor" });
 });
 
-app.listen(port, () => {
-  console.log(`DondeE API NoSQL escuchando en http://localhost:${port}`);
-});
-
-
 export default app;
+
+if (process.env.VERCEL !== "1") {
+  app.listen(port, () => {
+    console.log(`DondeE API NoSQL escuchando en http://localhost:${port}`);
+  });
+}
