@@ -1,0 +1,371 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+
+% Configuración de hipervínculos
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!75!black,
+    citecolor=blue!75!black,
+    urlcolor=blue!75!black,
+    pdftitle={Control 3 - Seleccion de un Servicio en la Nube - DondeE},
+    pdfauthor={Martin Araya, Jorge Bahamondes, Bruno Diaz}
+}
+
+% Configuración de encabezados y pies de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small ICI-324: Control 3 - Servicio en la Nube}
+\fancyhead[R]{\small Proyecto DondeE}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Configuración de listings para código TypeScript
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+
+\lstset{
+    backgroundcolor=\color{codebg},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    tabsize=2,
+    inputencoding=utf8
+}
+
+\begin{document}
+
+% ==================== PORTADA ====================
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    {\scshape\LARGE Universidad de Valparaíso \par}
+    \vspace{0.4cm}
+    {\scshape\Large Facultad de Ingeniería \par}
+    {\scshape\large Escuela de Ingeniería Civil Informática \par}
+    \vspace{1.5cm}
+    
+    {\Huge\bfseries Control 3: Selección de un Servicio en la Nube \par}
+    \vspace{0.5cm}
+    {\Large\bfseries Plataforma DondeE: Cartelera y Reservas de Vida Nocturna \par}
+    \vspace{0.3cm}
+    {\large Enfoque de Despliegue en el Gran Valparaíso (Valparaíso y Viña del Mar) \par}
+    
+    \vspace{1.8cm}
+    
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \textbf{Asignatura:} ICI-324 -- Bases de Datos y Programación Web \\
+        \textbf{Profesor:} Docente de Cátedra \\
+        \vspace{0.4cm}
+        \textbf{Integrantes (Grupo 2):} \\
+        Martín Araya Riquelme \\
+        Jorge Bahamondes Amador \\
+        Bruno Díaz Fernández \\
+        \vspace{0.6cm}
+        \textbf{Enlace Oficial al Repositorio del Proyecto:} \\
+        \url{https://github.com/br1fz/DondeE}
+    \end{minipage}
+    
+    \vfill
+    {\large Noviembre 2026 \par}
+\end{titlepage}
+
+\newpage
+
+% ==================== SECCIÓN 1 ====================
+\section{Arquitectura de Despliegue}
+
+El sistema \textbf{DondeE} adopta una arquitectura desacoplada orientada a servicios en la nube con capa de persistencia híbrida (políglota). A continuación se ilustra la distribución de cada componente y su interacción en el ecosistema de producción:
+
+\subsection{Diagrama de Despliegue Nativo}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.3cm and 1.5cm,
+    font=\sffamily\footnotesize,
+    box/.style={rectangle, draw=black!70, rounded corners=3pt, thick, align=center, fill=white, inner sep=6pt, text width=3.8cm, drop shadow},
+    cloudbox/.style={rectangle, draw=orange!80!black, rounded corners=4pt, line width=1pt, align=center, fill=orange!5, inner sep=7pt, text width=4.2cm},
+    group/.style={rectangle, draw=black!40, dashed, rounded corners=5pt, inner sep=10pt, fill=black!2},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick, draw=blue!70!black}
+]
+
+    % Cliente
+    \node[box, fill=blue!5] (client) {\textbf{Clientes (Navegadores)}\\PWA / SPA React + Vite\\Desktop / Mobile};
+
+    % Frontend Edge
+    \node[box, fill=teal!10, right=of client] (front) {\textbf{Frontend Hosting}\\Vercel Global Edge Network\\PoP Santiago (CDN Chile)};
+
+    % Backend
+    \node[box, fill=purple!10, below=1.6cm of front] (back) {\textbf{Backend REST API}\\Node.js / Express\\Vercel Serverless / Render};
+
+    % Bases de datos
+    \node[box, fill=green!10, below left=1.8cm and -0.8cm of back] (pg) {\textbf{BD Relacional: PostgreSQL}\\Supabase / Neon (Cloud)\\Transacciones, Reservas, Users};
+    \node[box, fill=green!10, below right=1.8cm and -0.8cm of back] (mongo) {\textbf{BD NoSQL: MongoDB Atlas}\\Cluster M0 / Serverless (AWS sa-east-1)\\Recintos, GeoJSON, Reseñas};
+
+    % Servicio en la Nube
+    \node[cloudbox, right=1.6cm of back] (mail) {\textbf{Servicio Nube Adicional:}\\
+    \textbf{API Transaccional (Resend)}\\
+    Entrega de Tickets QR en $< 1$ min\\
+    SLA 99.9\% / Multi-región};
+
+    % Agrupaciones visuales
+    \begin{scope}[on background layer]
+        \node[group, fit=(pg) (mongo), label=below:{\footnotesize \textbf{Capa de Persistencia Híbrida}}] (pers) {};
+    \end{scope}
+
+    % Conexiones
+    \draw[arrow] (client) -- node[above, font=\tiny] {HTTPS} (front);
+    \draw[arrow] (client) |- node[below, pos=0.25, font=\tiny] {API REST} (back);
+    \draw[arrow] (front) -- node[right, font=\tiny] {Rewrites /api} (back);
+    \draw[arrow] (back) -- node[left, font=\tiny] {Pool ACID} (pg);
+    \draw[arrow] (back) -- node[right, font=\tiny] {GeoNear / JSON} (mongo);
+    \draw[arrow, line width=1.2pt, draw=orange!80!black] (back) -- node[above, font=\tiny] {Payload QR} (mail);
+    \draw[arrow, dashed, draw=gray!70] (mail) |- node[above, pos=0.75, font=\tiny] {Email SMTP Delivery} (client);
+
+\end{tikzpicture}
+\caption{Diagrama de arquitectura de despliegue del sistema DondeE.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Justificación del Hosting Elegido}
+\begin{itemize}
+    \item \textbf{Front-end (Vercel Static Edge):} React + Vite compilado a bundles estáticos hiperoptimizados. Vercel provee una red CDN con servidores Edge locales en Santiago de Chile, garantizando un \textit{Time to First Byte} (TTFB) menor a 80 ms para usuarios en Valparaíso y Viña del Mar, con costo \$0 USD en capa gratuita y CI/CD nativo desde GitHub.
+    \item \textbf{Back-end (Vercel Serverless / Render):} API REST desarrollada sobre Node.js y Express. El despliegue desacoplado permite el autoescalado horizontal para absorber la alta concurrencia de los fines de semana (viernes y sábado en horario nocturno) sin incurrir en costos de instancias dedicadas ociosas durante días hábiles.
+    \item \textbf{BD Relacional (PostgreSQL en Supabase / Neon):} Custodia de entidades que demandan integridad ACID absoluta: transacciones de compra, cuentas de usuario y el estado de bloqueo de reservas. Previene colisiones y sobreventa de cupos para locales con alto aforo (ej. \textit{Club El Huevo}).
+    \item \textbf{BD NoSQL (MongoDB Atlas):} Aloja el catálogo de recintos y reseñas embebidas. Su motor geoespacial nativo (\texttt{\$nearSphere}) permite indexar coordenadas GeoJSON en la V Región para resolver búsquedas espaciales en el mapa en menos de 10 ms.
+    \item \textbf{Servicio Adicional en la Nube (API Transaccional de Correo con SLA):} Encargado exclusivo de despachar los comprobantes con código QR en menos de 60 segundos. Esta tarea no puede delegarse a un servidor SMTP propio porque una IP sin reputación histórica es catalogada como SPAM por Gmail/Outlook y la cola local colapsaría en horarios punta.
+\end{itemize}
+
+% ==================== SECCIÓN 2 ====================
+\section{Definición y Justificación de la Necesidad}
+
+\subsection{Necesidad Seleccionada y Requerimientos Asociados}
+De las tres necesidades presentadas en la tarjeta de evaluación, se selecciona formalmente:
+\begin{quote}
+    \textbf{Necesidad 2:} ``Confirmación de reserva con código QR por correo en menos de 1 minuto: 4.000 reservas al mes''.
+\end{quote}
+
+Esta necesidad se desprende de dos requerimientos esenciales del sistema:
+\begin{itemize}
+    \item \textbf{RF-12 (Despacho automático de credencial de acceso):} Tras confirmarse la compra de una reserva de mesa, el backend debe generar una entrada electrónica intransferible con código QR firmado criptográficamente y remitirla al correo del usuario.
+    \item \textbf{RNF-04 (Latencia máxima de entrega y disponibilidad):} El tiempo total de procesamiento, emisión y recepción efectiva en la bandeja del usuario debe ser estrictamente inferior a 60 segundos ($t < 60\,\text{s}$), con una tasa de entregabilidad efectiva (Inbox Rate) no menor al $99{,}5\%$ durante el horario punta nocturno.
+\end{itemize}
+
+\subsection{Priorización sobre las otras dos necesidades}
+El escenario define que el cliente es una productora que \textbf{vende reservas de mesa}. Bajo esta premisa:
+\begin{enumerate}
+    \item \textbf{Impacto directo en la facturación y el producto central:} La confirmación con código QR es el comprobante de canje en la entrada del local. El usuario paga específicamente por dicho acceso. Las otras dos necesidades (afiches de eventos y recordatorios push) corresponden a capas complementarias de difusión y recordatorio.
+    \item \textbf{Tolerancia a fallos asimétrica:} Si un afiche de 2 MB sufre retardo, el usuario igualmente visualiza la información de texto del evento. Si una notificación push de recordatorio (3 horas antes) no llega, el usuario ya cuenta con su reserva. Pero si el correo con el código QR no llega en menos de un minuto, \textbf{el usuario no puede entrar al recinto}.
+    \item \textbf{Imposibilidad técnica de resolución interna sin riesgo:} Un servicio de push se resuelve a costo \$0 USD mediante Firebase Cloud Messaging (FCM). Almacenar afiches puede amortiguarse mediante compresión en el cliente o Cloudinary gratuito. Sin embargo, despachar correos masivos con cumplimiento de SLA exige infraestructura anti-spam (SPF, DKIM, DMARC) e IPs de alta reputación que no pueden improvisarse in-house.
+\end{enumerate}
+
+\subsection{Impacto en el Usuario y el Negocio si no se cubre}
+En el ecosistema nocturno de Valparaíso y Viña del Mar (sectores como Subida Ecuador, Barrio Puerto o Calle San Martín), una gran proporción de las reservas se efectúa de manera espontánea en la puerta del recinto o minutos antes de ingresar. 
+
+Si el despacho excede el minuto, el cliente queda retenido en el control de acceso de los guardias del local, derivando en aglomeraciones, reclamos, solicitudes de cancelación de cobro (\textit{chargebacks}) y daño reputacional irremediable para la productora frente a los locales asociados.
+
+% ==================== SECCIÓN 3 ====================
+\section{Estimación de Carga}
+
+Se traducen todas las cifras de la tarjeta oficial a magnitudes cuantificables y verificables paso a paso.
+
+\subsection{Cifras Base del Escenario}
+\begin{itemize}
+    \item Usuarios registrados: $20.000$ usuarios.
+    \item Usuarios activos diarios (DAU): $1.500$ usuarios/día.
+    \item Reservas mensuales totales: $4.000$ reservas/mes.
+    \item \textbf{Distribución temporal punta:} El $60\%$ del tráfico semanal se concentra exclusivamente los días \textbf{viernes y sábado entre las 20:00 y las 23:00 hrs}.
+    \item Total de horas punta semanales = 2 días $\times$ 3 horas = $6\text{ horas/semana}$.
+    \item En un mes de 4 semanas estándar: $6 \times 4 = \mathbf{24\text{ horas punta mensuales}}$.
+\end{itemize}
+
+\subsection{Cálculo de Magnitudes en Escenario Base}
+\paragraph{A. Volumen de Datos y Transferencia:}
+Cada correo transaccional se compone de una plantilla HTML responsive estilizada ($25\text{ KB}$), el archivo gráfico del código QR embebido en PNG ($45\text{ KB}$, resolución $350\times 350\text{ px}$) y cabeceras estándar ($10\text{ KB}$).
+$$\text{Peso medio por correo } (P_c) = 25\text{ KB} + 45\text{ KB} + 10\text{ KB} = 80\text{ KB} = 0{,}08\text{ MB}$$
+$$\text{Datos mensuales transferidos} = 4.000\text{ correos} \times 0{,}08\text{ MB} = 320\text{ MB/mes} = \mathbf{0{,}3125\text{ GB/mes}}$$
+
+\paragraph{B. Concentración y Pico Base:}
+$$\text{Reservas en horas punta al mes} = 4.000 \times 0{,}60 = 2.400\text{ reservas}$$
+$$\text{Promedio por hora punta} = \frac{2.400\text{ reservas}}{24\text{ horas}} = 100\text{ reservas/hora}$$
+Considerando un factor de ráfaga $k = 2{,}5$ (ventanas de $30\text{ minutos}$ entre las 22:00 y 22:30 previo a la apertura de pistas):
+$$\text{Tasa en pico horario} = 100 \times 2{,}5 = 250\text{ reservas/hora}$$
+$$\text{Tasa de despacho por minuto en pico} = \frac{250}{60} = \mathbf{4{,}17\text{ correos/minuto}}\quad (0{,}07\text{ envíos/segundo})$$
+
+\subsection{Cálculo de Magnitudes con la Variante (Festival de 30.000 visitas)}
+La variante introduce un festival con marca patrocinadora que genera $30.000$ visitas en una sola jornada nocturna (ventana operativa de 8 horas, de 18:00 a 02:00 hrs).
+\begin{itemize}
+    \item Asumiendo una tasa de conversión a reserva/mesa conservadora del $10\%$ para dicho evento masivo:
+    $$\text{Reservas extraordinarias del festival} = 30.000 \times 0{,}10 = 3.000\text{ reservas}$$
+    \item \textbf{Carga total mensual con la variante:}
+    $$\text{Volumen mensual variante} = 4.000\text{ (base)} + 3.000\text{ (festival)} = \mathbf{7.000\text{ reservas/mes}}$$
+    $$\text{Transferencia de datos total} = 7.000 \times 0{,}08\text{ MB} = 560\text{ MB/mes} = \mathbf{0{,}547\text{ GB/mes}}$$
+    \item \textbf{Pico extremo durante la noche del festival:}
+    El $70\%$ de las compras del festival ($2.100$ reservas) se efectúan en la ventana de mayor afluencia (2 horas: de 20:00 a 22:00 hrs):
+    $$\text{Pico por hora en festival} = \frac{2.100\text{ reservas}}{2\text{ horas}} = 1.050\text{ reservas/hora}$$
+    $$\text{Tasa de despacho en pico extremo} = \frac{1.050}{60} = \mathbf{17{,}5\text{ correos/minuto}}\quad (0{,}29\text{ envíos/segundo})$$
+\end{itemize}
+
+% ==================== SECCIÓN 4 ====================
+\section{Alternativas y Matriz de Decisión}
+
+Se contrastan 3 soluciones bajo un presupuesto máximo establecido de \textbf{USD \$25 mensuales}.
+
+\subsection{Definición de Alternativas}
+\begin{enumerate}
+    \item \textbf{Alternativa 1 (In-House / Sin servicio externo): Servidor SMTP con Postfix + Nodemailer en VPS dedicado.} Despliegue de un demonio de correo propio en Linux acoplado a la infraestructura, gestionando la resolución DNS y el encolamiento local.
+    \item \textbf{Alternativa 2 (SaaS Especializado): Resend.} Plataforma moderna de email transaccional construida sobre arquitectura distribuida, soporte nativo de React Email, analíticas y despacho acelerado.
+    \item \textbf{Alternativa 3 (IaaS Cloud Masivo): Amazon Simple Email Service (Amazon SES).} Servicio de correo de nivel empresarial provisto por AWS, optimizado para alto volumen a bajo costo con infraestructura global compartida.
+\end{enumerate}
+
+\subsection{Criterios de Ponderación}
+\begin{itemize}
+    \item \textbf{Costo Mensual y Resiliencia Presupuestaria (25\%):} Capacidad de operar holgadamente bajo los \$25 USD tanto en régimen base como con la variante.
+    \item \textbf{Latencia y Cumplimiento del SLA $< 1$ min (25\%):} Capacidad de entregar el correo en bandeja en menos de 60 segundos ante ráfagas de 18 correos/minuto.
+    \item \textbf{Entregabilidad y Reputación Anti-SPAM (20\%):} Aislamiento contra caídas en carpetas de correo no deseado (SPF, DKIM, DMARC y retroalimentación de rebotes).
+    \item \textbf{Límites del Plan Gratuito (10\%):} Margen para etapas de prueba y absorción de desvíos sin sobrecostos.
+    \item \textbf{Integración con Stack Node.js (10\%):} Disponibilidad de SDKs oficiales para TypeScript, ergonomía y facilidad de depuración.
+    \item \textbf{Independencia del Proveedor / Vendor Lock-in (10\%):} Grado de acoplamiento y facilidad técnica para sustituir el proveedor.
+\end{itemize}
+
+\subsection{Matriz de Decisión Ponderada}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{lccccc}
+\toprule
+\textbf{Criterio} & \textbf{Peso} & \textbf{Alt. 1: In-House (SMTP)} & \textbf{Alt. 2: Resend} & \textbf{Alt. 3: Amazon SES} \\
+\midrule
+Costo mensual (Base y Variante) & 25\% & 2,0 & 5,0 & 5,0 \\
+Latencia de entrega ($< 60\,\text{s}$) & 25\% & 1,0 & 5,0 & 4,0 \\
+Entregabilidad y Anti-SPAM & 20\% & 1,0 & 5,0 & 4,5 \\
+Límites de plan gratuito & 10\% & 1,0 & 4,0 & 4,0 \\
+Integración con Node.js / TS & 10\% & 3,0 & 5,0 & 3,5 \\
+Bajo Vendor Lock-in & 10\% & 5,0 & 4,0 & 3,5 \\
+\midrule
+\textbf{PUNTAJE PONDERADO} & \textbf{100\%} & \textbf{1,80 / 5,0} & \textbf{4,80 / 5,0} & \textbf{4,35 / 5,0} \\
+\bottomrule
+\end{tabularx}
+\caption{Matriz de decisión ponderada para el servicio transaccional de correo.}
+\label{tab:matriz}
+\end{table}
+
+\subsection{Costos Oficiales Verificables}
+
+\begin{itemize}
+    \item \textbf{Alternativa 1 (In-House):}
+    Requiere aprovisionar un servidor VPS con IP IPv4 estática limpia (Hetzner o DigitalOcean Basic): \textbf{\$6,00 USD/mes}. Si bien el software es libre, en la variante colapsa en entregabilidad por bloqueo de IP nueva sin historial de calentamiento (\textit{IP warming}).
+    
+    \item \textbf{Alternativa 2 (Resend):}
+    El Free Tier incluye hasta 3.000 envíos/mes (100 envíos/día). Al requerirse 4.000 envíos mensuales con concentración de fin de semana, se cotiza el \textbf{Plan Pro}:
+    \begin{itemize}
+        \item Cuota incluida: Hasta 50.000 envíos mensuales.
+        \item Costo mensual oficial: \textbf{\$20,00 USD/mes} (dentro del presupuesto de \$25 USD).
+        \item \textit{Con la variante (7.000 envíos):} Como se encuentra muy por debajo de los 50.000 incluidos, el costo se mantiene idéntico en \textbf{\$20,00 USD/mes}.
+    \end{itemize}
+    
+    \item \textbf{Alternativa 3 (Amazon SES):}
+    Tarifa oficial de \$0,10 USD por cada 1.000 correos despachados:
+    \begin{itemize}
+        \item Escenario base: $4.000 \times (\$0{,}10 / 1.000) + (0{,}3125\text{ GB} \times \$0{,}09) = \$0{,}40 + \$0{,}03 = \mathbf{\$0{,}43\text{ USD/mes}}$.
+        \item Variante ($7.000$ envíos): $7.000 \times (\$0{,}10 / 1.000) + (0{,}547\text{ GB} \times \$0{,}09) = \$0{,}70 + \$0{,}05 = \mathbf{\$0{,}75\text{ USD/mes}}$.
+    \end{itemize}
+\end{itemize}
+
+% ==================== SECCIÓN 5 ====================
+\section{Decisión, Sensibilidad e Integración}
+
+\subsection{Servicio Elegido y Justificación}
+Se elige formalmente \textbf{Resend} como el servicio en la nube para el sistema DondeE.
+
+Su selección se fundamenta en su latencia de entrega récord (habitualmente \textbf{inferior a 5 segundos} en bandejas de entrada), garantizando con amplia holgura el SLA de menos de 1 minuto exigido por el negocio. A pesar de que Amazon SES resulta marginalmente más económico, Resend ofrece una experiencia de desarrollo (DX) superior para el equipo, monitoreo en tiempo real de rebotes y una tarifa plana predecible de \$20 USD que cumple rigurosamente con el techo de \$25 USD.
+
+\subsection{Sensibilidad ante la Variante y Umbral de Migración}
+\begin{itemize}
+    \item \textbf{Robustez ante la Variante:} La decisión \textbf{se mantiene intacta}. Al sobrevenir el festival y dispararse la demanda a 7.000 correos, el costo mensual de Resend continúa siendo de \$20 USD, absorbiendo el pico de 1.050 correos/hora sin degradación de velocidad.
+    \item \textbf{Umbral de Cambio Tecnológico:} Se establece que el umbral para cambiar de proveedor son las \textbf{50.000 reservas al mes}. Si la plataforma expande su cobertura hacia todo el país y supera dicho volumen, el costo de Resend escalaría a \$40 o \$80 USD/mes, rebasando el presupuesto. En ese instante, la arquitectura migrará hacia \textbf{Amazon SES}, donde 60.000 correos suponen apenas \$6,00 USD.
+\end{itemize}
+
+\subsection{Mecanismo de Desacoplamiento (Patrón Adapter)}
+Para evitar el acoplamiento directo (\textit{vendor lock-in}) a la librería de Resend, el backend de DondeE encapsula el envío detrás de una interfaz genérica (\texttt{IMailProvider}). De este modo, alternar entre Resend, Amazon SES o un transporte SMTP se realiza alterando una sola clase sin tocar los controladores:
+
+\begin{lstlisting}[language=Java, caption={Implementación del Patrón Adapter en DondeE Backend.}]
+// DondeE - BE/src/interfaces/IMailProvider.ts
+export interface QRReservationPayload {
+  toEmail: string;
+  userName: string;
+  venueName: string;
+  reservationId: string;
+  date: string;
+  qrCodeBuffer: Buffer;
+}
+
+export interface IMailProvider {
+  sendReservationConfirmation(data: QRReservationPayload): Promise<{ success: boolean; messageId: string }>;
+}
+
+// DondeE - BE/src/services/ResendMailAdapter.ts
+import { Resend } from 'resend';
+import { IMailProvider, QRReservationPayload } from '../interfaces/IMailProvider';
+
+export class ResendMailAdapter implements IMailProvider {
+  private resend: Resend;
+  constructor(apiKey: string) {
+    this.resend = new Resend(apiKey);
+  }
+  async sendReservationConfirmation(data: QRReservationPayload) {
+    const response = await this.resend.emails.send({
+      from: 'DondeE Entradas <tickets@dondee.cl>',
+      to: data.toEmail,
+      subject: `Tu entrada para ${data.venueName} [ID: ${data.reservationId}]`,
+      html: `<h1>Reserva Confirmada</h1><p>Hola ${data.userName}, presenta este QR al llegar.</p>`,
+      attachments: [{ filename: 'ticket-qr.png', content: data.qrCodeBuffer }]
+    });
+    return { success: !response.error, messageId: response.data?.id || '' };
+  }
+}
+\end{lstlisting}
+
+\subsection{Integración en la Entrega 3}
+\begin{itemize}
+    \item \textbf{Endpoints Backend Involucrados:}
+    \begin{enumerate}
+        \item \texttt{POST /api/reservas}: Valida la disponibilidad de mesas, registra la compra en PostgreSQL, invoca la generación de la imagen QR vía la librería \texttt{qrcode} y ejecuta de forma asíncrona \texttt{mailProvider.sendReservationConfirmation()}.
+        \item \texttt{GET /api/reservas/:id/resend-qr}: Endpoint de resguardo para solicitar un reenvío instantáneo de la entrada si el usuario declara retrasos en su red móvil.
+    \end{enumerate}
+    \item \textbf{Pantallas del Frontend Involucradas:}
+    \begin{enumerate}
+        \item \texttt{DondeE - FE/src/components/ReservationModal.tsx}: Pantalla de selección de mesa y pago. Al completarse la reserva, presenta un mensaje de confirmación que informa al usuario: \textit{``¡Reserva lista! Tu entrada con código QR ha sido despachada a tu correo en menos de 1 minuto''}.
+        \item \texttt{DondeE - FE/src/screens/MapScreen.tsx}: Despliega en la ficha de cada local nocturno (ej. \textit{Club El Huevo}) el distintivo de confirmación y acreditación inmediata por QR.
+    \end{enumerate}
+\end{itemize}
+
+\end{document}
