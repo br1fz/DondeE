@@ -1,7 +1,23 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { MongoClient, type Db } from "mongodb";
 import { ALL_EVENTS } from "./eventsData.js";
+
+function readJsonWithoutBom<T>(filePath: string): T {
+  const raw = fs.readFileSync(filePath, "utf-8").replace(/^\uFEFF/, "");
+  return JSON.parse(raw) as T;
+}
+
+function resolveNosqlBaseDir(): string | null {
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(process.cwd(), "..", "DondeE - BD", "nosql"),
+    path.resolve(process.cwd(), "DondeE - BD", "nosql"),
+    path.resolve(currentDir, "..", "..", "DondeE - BD", "nosql"),
+  ];
+  return candidates.find((dir) => fs.existsSync(dir)) ?? null;
+}
 
 export interface VenueRow {
   id_recinto: number;
@@ -19,6 +35,8 @@ export interface VenueRow {
   aforo_total: number;
   aforo_disponible: number;
   precio_entrada: number;
+  modalidad_entradas?: "NATIVO_DONDEE" | "HIBRIDO" | "EXTERNO";
+  url_boleteria_externa?: string | null;
   ubicacion?: {
     type: string;
     coordinates: [number, number];
@@ -34,6 +52,8 @@ export interface EventRow {
   fecha_hora: string;
   precio_entrada: number;
   categoria_musical: string;
+  estado_evento?: "CREANDO" | "APROBADO" | "REALIZADO" | "CANCELADO" | "RECHAZADO";
+  stock_cero_confirmado?: boolean;
   aforo_total: number;
   aforo_disponible: number;
   id_recinto: number;
@@ -79,32 +99,34 @@ class DatabaseManager {
   private reservations: any[] = [];
 
   constructor() {
-    const uri = process.env.MONGODB_URI ?? "mongodb+srv://brunodiazfer1998_db_user:R13BtQy6J4KaW3Np@dondee.sw1bs6d.mongodb.net/dondee_db?retryWrites=true&w=majority";
-    try {
-      this.mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 3000 });
-    } catch (e) {
-      this.mongoClient = null;
+    const uri = process.env.MONGODB_URI?.trim();
+    if (uri) {
+      try {
+        this.mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 3000 });
+      } catch {
+        this.mongoClient = null;
+      }
     }
   }
 
   async init(): Promise<void> {
     if (this.isInitialized) return;
 
-    // Load local NoSQL JSON datasets as immediate resilient storage
     this.loadLocalDatasets();
 
-    // Try connecting to MongoDB Atlas
     if (this.mongoClient) {
       try {
         await this.mongoClient.connect();
         const dbName = process.env.MONGODB_DBNAME ?? "dondee_db";
         this.db = this.mongoClient.db(dbName);
         this.isMongoAvailable = true;
-        console.log("Conectado a MongoDB Atlas NoSQL (Cluster dondee_db)");
-      } catch (err: any) {
+        console.log("[MongoDB Atlas] Conectado al Cluster NoSQL (dondee_db).");
+      } catch {
         this.isMongoAvailable = false;
-        console.log("MongoDB Atlas no alcanzable en este momento (firewall/offline). Motor NoSQL local JSON activo (42 recintos, 126 eventos).");
+        console.log("[MongoDB Atlas] No alcanzable en este entorno. Motor NoSQL local JSON activo.");
       }
+    } else {
+      console.log("[MongoDB Atlas] MONGODB_URI no definida. Motor NoSQL local JSON activo.");
     }
 
     this.isInitialized = true;
@@ -112,34 +134,32 @@ class DatabaseManager {
 
   private loadLocalDatasets(): void {
     try {
-      const baseDir = path.resolve(process.cwd(), "..", "DondeE - BD", "nosql");
-      if (fs.existsSync(path.join(baseDir, "recintos.json"))) {
-        const rawVenues = JSON.parse(fs.readFileSync(path.join(baseDir, "recintos.json"), "utf-8"));
+      const baseDir = resolveNosqlBaseDir();
+      if (baseDir && fs.existsSync(path.join(baseDir, "recintos.json"))) {
+        const rawVenues = readJsonWithoutBom<any[]>(path.join(baseDir, "recintos.json"));
         this.venues = rawVenues.map((v: any) => ({
           ...v,
           lat: v.ubicacion?.coordinates ? v.ubicacion.coordinates[1] : v.lat,
           lng: v.ubicacion?.coordinates ? v.ubicacion.coordinates[0] : v.lng,
         }));
       }
-      if (fs.existsSync(path.join(baseDir, "eventos.json"))) {
-        this.events = JSON.parse(fs.readFileSync(path.join(baseDir, "eventos.json"), "utf-8"));
+      if (baseDir && fs.existsSync(path.join(baseDir, "eventos.json"))) {
+        this.events = readJsonWithoutBom<EventRow[]>(path.join(baseDir, "eventos.json"));
       }
-      if (fs.existsSync(path.join(baseDir, "usuarios.json"))) {
-        this.users = JSON.parse(fs.readFileSync(path.join(baseDir, "usuarios.json"), "utf-8"));
+      if (baseDir && fs.existsSync(path.join(baseDir, "usuarios.json"))) {
+        this.users = readJsonWithoutBom<any[]>(path.join(baseDir, "usuarios.json"));
       }
-      if (fs.existsSync(path.join(baseDir, "reservas.json"))) {
-        this.reservations = JSON.parse(fs.readFileSync(path.join(baseDir, "reservas.json"), "utf-8"));
+      if (baseDir && fs.existsSync(path.join(baseDir, "reservas.json"))) {
+        this.reservations = readJsonWithoutBom<any[]>(path.join(baseDir, "reservas.json"));
       }
-    } catch (e) {
+    } catch {
       console.warn("Aviso: No se pudieron cargar archivos de DondeE - BD/nosql, usando fallback in-memory.");
     }
 
-    // Fallback if empty
     if (!this.events || this.events.length === 0) {
       this.events = ALL_EVENTS;
     }
 
-    // Sectors / Localities Index
     this.sectors = [
       { name: "Barrio Puerto", city: "Valparaíso", lat: -33.0375, lng: -71.6310, venuesCount: 4 },
       { name: "Cerro Alegre", city: "Valparaíso", lat: -33.0412, lng: -71.6288, venuesCount: 3 },
@@ -167,6 +187,10 @@ class DatabaseManager {
     ];
   }
 
+  private escapeRegex(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
   async search(query: string): Promise<SearchResult> {
     const q = query.trim().toLowerCase();
     if (!q) {
@@ -175,26 +199,41 @@ class DatabaseManager {
 
     if (this.isMongoAvailable && this.db) {
       try {
-        const regex = new RegExp(q, "i");
-        const vDocs = await this.db.collection("recintos").find({
-          $or: [
-            { nombre_local: regex },
-            { direccion: regex },
-            { sector: regex },
-            { ciudad: regex }
-          ]
-        }).limit(15).toArray();
+        const regex = new RegExp(this.escapeRegex(q), "i");
+        const vDocs = await this.db
+          .collection("recintos")
+          .find({
+            estado_validacion: "APROBADO",
+            $or: [
+              { nombre_local: regex },
+              { direccion: regex },
+              { sector: regex },
+              { ciudad: regex },
+            ],
+          })
+          .limit(15)
+          .toArray();
 
-        const eDocs = await this.db.collection("eventos").find({
-          $or: [
-            { titulo: regex },
-            { descripcion: regex },
-            { categoria_musical: regex },
-            { nombre_local: regex },
-            { artistas: regex },
-            { productora: regex }
-          ]
-        }).limit(15).toArray();
+        const eDocs = await this.db
+          .collection("eventos")
+          .find({
+            stock_cero_confirmado: { $ne: true },
+            $and: [
+              { $or: [{ estado_evento: "APROBADO" }, { estado_evento: { $exists: false } }] },
+              {
+                $or: [
+                  { titulo: regex },
+                  { descripcion: regex },
+                  { categoria_musical: regex },
+                  { nombre_local: regex },
+                  { artistas: regex },
+                  { productora: regex },
+                ],
+              },
+            ],
+          })
+          .limit(15)
+          .toArray();
 
         const matchedVenues: VenueRow[] = vDocs.map((v: any) => ({
           id_recinto: v.id_recinto,
@@ -211,7 +250,7 @@ class DatabaseManager {
           reviews_count: v.reviews_count,
           aforo_total: v.aforo_total,
           aforo_disponible: v.aforo_disponible,
-          precio_entrada: v.precio_entrada
+          precio_entrada: v.precio_entrada,
         }));
 
         const matchedEvents: EventRow[] = eDocs.map((e: any) => ({
@@ -232,7 +271,7 @@ class DatabaseManager {
           productora: e.productora,
           ticket_provider: e.ticket_provider,
           hot: e.hot,
-          artistas: e.artistas
+          artistas: e.artistas,
         }));
 
         const matchedSectors = this.sectors.filter(
@@ -245,24 +284,26 @@ class DatabaseManager {
       }
     }
 
-    // Fast search across local document store
     const matchedVenues = this.venues.filter(
       (v) =>
-        v.nombre_local.toLowerCase().includes(q) ||
-        v.direccion.toLowerCase().includes(q) ||
-        v.sector.toLowerCase().includes(q) ||
-        v.ciudad.toLowerCase().includes(q) ||
-        v.tipo.toLowerCase().includes(q)
+        v.estado_validacion === "APROBADO" &&
+        (v.nombre_local.toLowerCase().includes(q) ||
+          v.direccion.toLowerCase().includes(q) ||
+          v.sector.toLowerCase().includes(q) ||
+          v.ciudad.toLowerCase().includes(q) ||
+          v.tipo.toLowerCase().includes(q))
     );
 
     const matchedEvents = this.events.filter(
       (e) =>
-        e.titulo.toLowerCase().includes(q) ||
-        e.descripcion.toLowerCase().includes(q) ||
-        e.categoria_musical.toLowerCase().includes(q) ||
-        e.nombre_local.toLowerCase().includes(q) ||
-        (e.artistas && e.artistas.some((art) => art.toLowerCase().includes(q))) ||
-        (e.productora && e.productora.toLowerCase().includes(q))
+        (!e.estado_evento || e.estado_evento === "APROBADO") &&
+        !e.stock_cero_confirmado &&
+        (e.titulo.toLowerCase().includes(q) ||
+          e.descripcion.toLowerCase().includes(q) ||
+          e.categoria_musical.toLowerCase().includes(q) ||
+          e.nombre_local.toLowerCase().includes(q) ||
+          (e.artistas && e.artistas.some((art) => art.toLowerCase().includes(q))) ||
+          (e.productora && e.productora.toLowerCase().includes(q)))
     );
 
     const matchedSectors = this.sectors.filter(
@@ -276,57 +317,61 @@ class DatabaseManager {
     };
   }
 
-  async getHealth() {
+  async getHealth(relationalStatus?: { connected: boolean; mode: string; pgVersion: string }) {
     return {
       ok: true,
       database: "connected",
+      nosql_connected: this.isMongoAvailable,
       engine: this.isMongoAvailable
         ? "MongoDB Atlas 7.0+ (NoSQL Cluster dondee_db / GeoJSON 2dsphere)"
         : "Motor Documental NoSQL DondeE (Local GeoJSON/JSON Engine)",
+      relational_database: relationalStatus ?? {
+        connected: false,
+        mode: "No inicializada",
+        pgVersion: "N/A",
+      },
       now: new Date().toISOString(),
-      driver: "mongodb native driver",
+      driver: "mongodb native driver + pg parameterized pool",
       venues_count: this.venues.length,
       events_count: this.events.length,
-      collections: ["recintos", "eventos", "usuarios", "reservas"]
+      collections: ["recintos", "eventos", "usuarios", "reservas"],
     };
   }
 
-  async getAllVenues(): Promise<VenueRow[]> {
+  async getAllVenues(includeUnapproved: boolean = false): Promise<VenueRow[]> {
+    const filter = includeUnapproved ? {} : { estado_validacion: "APROBADO" };
     if (this.isMongoAvailable && this.db) {
       try {
-        const docs = await this.db.collection("recintos").find({}).toArray();
+        const docs = await this.db.collection("recintos").find(filter).toArray();
         return docs.map((v: any) => ({
           ...v,
           lat: v.ubicacion?.coordinates ? v.ubicacion.coordinates[1] : v.lat,
           lng: v.ubicacion?.coordinates ? v.ubicacion.coordinates[0] : v.lng,
         }));
-      } catch (e) {
+      } catch {
         // Fallback to local
       }
     }
-    return this.venues;
+    return includeUnapproved ? this.venues : this.venues.filter((v) => v.estado_validacion === "APROBADO");
   }
 
   async getAllEvents(): Promise<EventRow[]> {
     if (this.isMongoAvailable && this.db) {
       try {
-        return (await this.db.collection("eventos").find({}).toArray()) as any;
-      } catch (e) {
+        return (await this.db
+          .collection("eventos")
+          .find({
+            stock_cero_confirmado: { $ne: true },
+            $or: [{ estado_evento: "APROBADO" }, { estado_evento: { $exists: false } }],
+          })
+          .toArray()) as any;
+      } catch {
         // Fallback to local
       }
     }
-    return this.events;
-  }
-
-  async getAllUsers(): Promise<any[]> {
-    if (this.isMongoAvailable && this.db) {
-      try {
-        return await this.db.collection("usuarios").find({}, { projection: { password_hash: 0 } }).toArray();
-      } catch (e) {
-        // Fallback to local
-      }
-    }
-    return this.users.map(({ password_hash, ...rest }) => rest);
+    return this.events.filter(
+      (e) => (!e.estado_evento || e.estado_evento === "APROBADO") && !e.stock_cero_confirmado
+    );
   }
 
   async getReviews(venueId?: number): Promise<any[]> {
@@ -338,29 +383,53 @@ class DatabaseManager {
         }
         const venues = await this.db.collection("recintos").find({ "resenas.0": { $exists: true } }).toArray();
         return venues.flatMap((v: any) => v.resenas.map((r: any) => ({ ...r, id_recinto: v.id_recinto, nombre_local: v.nombre_local })));
-      } catch (e) {
+      } catch {
         // Fallback
       }
     }
 
     if (venueId) {
-      const v = this.venues.find(v => v.id_recinto === venueId);
+      const v = this.venues.find((x) => x.id_recinto === venueId);
       return v?.resenas || [];
     }
-    return this.venues.flatMap(v => (v.resenas || []).map(r => ({ ...r, id_recinto: v.id_recinto, nombre_local: v.nombre_local })));
+    return this.venues.flatMap((v) => (v.resenas || []).map((r) => ({ ...r, id_recinto: v.id_recinto, nombre_local: v.nombre_local })));
   }
 
-  async createReview(data: { rating: number; comment: string; userId: number; venueId: number; userName?: string }): Promise<any> {
+  private recalculateVenueRating(v: VenueRow): void {
+    const list = v.resenas || [];
+    v.reviews_count = list.length;
+    if (list.length > 0) {
+      const sum = list.reduce((acc, r) => acc + Number(r.calificacion || 0), 0);
+      v.rating = Math.round((sum / list.length) * 10) / 10;
+    }
+  }
+
+  async createReview(data: {
+    id_resena?: number;
+    rating: number;
+    comment: string;
+    userId: number;
+    venueId: number;
+    userName?: string;
+  }): Promise<any> {
     const newReview = {
-      id_resena: Date.now(),
+      id_resena: data.id_resena || Date.now(),
       calificacion: data.rating,
       comentario: data.comment,
+      verificada_asistencia: true,
       fecha: new Date().toISOString(),
       usuario: {
         id_usuario: data.userId,
-        nombre: data.userName || "Usuario DondeE"
-      }
+        nombre: data.userName || "Usuario DondeE",
+      },
     };
+
+    const v = this.venues.find((x) => x.id_recinto === data.venueId);
+    if (v) {
+      if (!v.resenas) v.resenas = [];
+      v.resenas.unshift(newReview);
+      this.recalculateVenueRating(v);
+    }
 
     if (this.isMongoAvailable && this.db) {
       try {
@@ -368,7 +437,7 @@ class DatabaseManager {
           { id_recinto: data.venueId },
           {
             $push: { resenas: newReview } as any,
-            $inc: { reviews_count: 1 }
+            $set: v ? { rating: v.rating, reviews_count: v.reviews_count } : {},
           }
         );
       } catch (e) {
@@ -376,59 +445,242 @@ class DatabaseManager {
       }
     }
 
-    // Local update
-    const v = this.venues.find(x => x.id_recinto === data.venueId);
-    if (v) {
-      if (!v.resenas) v.resenas = [];
-      v.resenas.push(newReview);
-      v.reviews_count = (v.reviews_count || 0) + 1;
-    }
-
     return newReview;
   }
 
-  async createReservation(data: { userId: number; eventId: number; quantity: number; totalPaid: number; userName?: string }): Promise<any> {
-    const event = this.events.find(e => e.id_evento === data.eventId);
-    const newReservation = {
-      id_reserva: Date.now(),
-      fecha_reserva: new Date().toISOString(),
-      estado_pago: "PAGADO",
-      cantidad_entradas: data.quantity,
-      total_pagado: data.totalPaid,
+  async updateReviewInMongo(data: { reviewId: number; venueId: number; rating: number; comment: string }): Promise<void> {
+    const v = this.venues.find((x) => x.id_recinto === data.venueId);
+    if (v && v.resenas) {
+      const idx = v.resenas.findIndex((r: any) => Number(r.id_resena) === data.reviewId);
+      if (idx !== -1) {
+        v.resenas[idx].calificacion = data.rating;
+        v.resenas[idx].comentario = data.comment;
+        v.resenas[idx].fecha = new Date().toISOString();
+        this.recalculateVenueRating(v);
+      }
+    }
+    if (this.isMongoAvailable && this.db) {
+      try {
+        await this.db.collection("recintos").updateOne(
+          { id_recinto: data.venueId, "resenas.id_resena": data.reviewId },
+          {
+            $set: {
+              "resenas.$.calificacion": data.rating,
+              "resenas.$.comentario": data.comment,
+              "resenas.$.fecha": new Date().toISOString(),
+              ...(v ? { rating: v.rating, reviews_count: v.reviews_count } : {}),
+            },
+          }
+        );
+      } catch (e) {
+        console.error("Error actualizando reseña en MongoDB:", e);
+      }
+    }
+  }
+
+  async deleteReviewInMongo(reviewId: number, venueId: number): Promise<void> {
+    const v = this.venues.find((x) => x.id_recinto === venueId);
+    if (v && v.resenas) {
+      v.resenas = v.resenas.filter((r: any) => Number(r.id_resena) !== reviewId);
+      this.recalculateVenueRating(v);
+    }
+    if (this.isMongoAvailable && this.db) {
+      try {
+        await this.db.collection("recintos").updateOne(
+          { id_recinto: venueId },
+          {
+            $pull: { resenas: { id_resena: reviewId } } as any,
+            $set: v ? { rating: v.rating, reviews_count: v.reviews_count } : {},
+          }
+        );
+      } catch (e) {
+        console.error("Error eliminando reseña en MongoDB:", e);
+      }
+    }
+  }
+
+  async syncReservationStockAndInsert(resRecord: {
+    id_reserva: number;
+    ticket_code: string;
+    fecha_reserva: string;
+    estado_pago: string;
+    tipo_registro?: string;
+    cantidad_entradas: number;
+    total_pagado: number;
+    id_usuario: number;
+    userName: string;
+    id_evento: number;
+    titulo_evento: string;
+    nombre_local: string;
+    id_recinto: number;
+    aforo_remanente: number;
+  }): Promise<void> {
+    const mongoDoc = {
+      id_reserva: resRecord.id_reserva,
+      codigo_qr: resRecord.ticket_code,
+      fecha_reserva: resRecord.fecha_reserva,
+      estado_pago: resRecord.estado_pago,
+      tipo_registro: resRecord.tipo_registro || "DONDEE_VERIFICABLE",
+      cantidad_entradas: resRecord.cantidad_entradas,
+      total_pagado: resRecord.total_pagado,
+      id_usuario: resRecord.id_usuario,
       usuario: {
-        id_usuario: data.userId,
-        nombre: data.userName || "Cliente DondeE"
+        id_usuario: resRecord.id_usuario,
+        nombre: resRecord.userName,
       },
       evento: {
-        id_evento: data.eventId,
-        titulo: event?.titulo || "Evento Nocturno",
-        nombre_local: event?.nombre_local || "Recinto DondeE"
-      }
+        id_evento: resRecord.id_evento,
+        titulo: resRecord.titulo_evento,
+        nombre_local: resRecord.nombre_local,
+      },
     };
 
     if (this.isMongoAvailable && this.db) {
       try {
-        await this.db.collection("reservas").insertOne(newReservation);
+        await this.db.collection("reservas").insertOne(mongoDoc);
         await this.db.collection("eventos").updateOne(
-          { id_evento: data.eventId },
-          { $inc: { aforo_disponible: -data.quantity } }
+          { id_evento: resRecord.id_evento },
+          { $set: { aforo_disponible: resRecord.aforo_remanente } }
         );
       } catch (e) {
-        console.error("Error al persistir reserva en MongoDB:", e);
+        console.error("Error sincronizando reserva en MongoDB:", e);
       }
     }
 
-    if (event) {
-      event.aforo_disponible = Math.max(0, event.aforo_disponible - data.quantity);
+    const ev = this.events.find((e) => Number(e.id_evento) === resRecord.id_evento);
+    if (ev) {
+      ev.aforo_disponible = resRecord.aforo_remanente;
     }
-    this.reservations.push(newReservation);
-
-    return newReservation;
+    this.reservations.unshift(mongoDoc);
   }
 
-  // --- NoSQL AGGREGATIONS & CONSULTAS DE RÚBRICA ---
+  async syncVenueCreated(v: any): Promise<void> {
+    const doc: VenueRow = {
+      id_recinto: Number(v.id_recinto),
+      nombre_local: v.nombre_local,
+      direccion: v.direccion,
+      sector: v.sector || "Centro",
+      ciudad: v.ciudad || "Valparaíso",
+      tipo: v.tipo || "pub",
+      lat: Number(v.lat),
+      lng: Number(v.lng),
+      patente_municipal: v.patente_municipal,
+      estado_validacion: v.estado_validacion || "PENDIENTE",
+      modalidad_entradas: v.modalidad_entradas || "HIBRIDO",
+      url_boleteria_externa: v.url_boleteria_externa ?? null,
+      rating: 4.5,
+      reviews_count: 0,
+      aforo_total: Number(v.aforo_total || 150),
+      aforo_disponible: Number(v.aforo_total || 150),
+      precio_entrada: Number(v.precio_entrada || 0),
+      ubicacion: { type: "Point", coordinates: [Number(v.lng), Number(v.lat)] },
+      host: { id_usuario: Number(v.id_host) },
+      resenas: [],
+    };
 
-  // 1. Resumen por Recinto (Aggregation $group)
+    if (this.isMongoAvailable && this.db) {
+      try {
+        await this.db.collection("recintos").insertOne(doc);
+      } catch (e) {
+        console.error("Error sincronizando nuevo recinto en MongoDB:", e);
+      }
+    }
+    this.venues.unshift(doc);
+  }
+
+  async syncVenueValidation(venueId: number, estado: "APROBADO" | "RECHAZADO"): Promise<void> {
+    if (this.isMongoAvailable && this.db) {
+      try {
+        await this.db.collection("recintos").updateOne(
+          { id_recinto: venueId },
+          { $set: { estado_validacion: estado } }
+        );
+      } catch (e) {
+        console.error("Error sincronizando validacion en MongoDB:", e);
+      }
+    }
+    const found = this.venues.find((v) => Number(v.id_recinto) === venueId);
+    if (found) found.estado_validacion = estado;
+  }
+
+  async syncEventCreated(e: any): Promise<void> {
+    const doc: EventRow = {
+      id_evento: Number(e.id_evento),
+      titulo: e.titulo,
+      descripcion: e.descripcion || "",
+      fecha_hora: e.fecha_hora,
+      precio_entrada: Number(e.precio_entrada),
+      categoria_musical: e.categoria_musical,
+      estado_evento: e.estado_evento || "CREANDO",
+      stock_cero_confirmado: false,
+      aforo_total: Number(e.aforo_total),
+      aforo_disponible: Number(e.aforo_disponible),
+      id_recinto: Number(e.id_recinto),
+      nombre_local: e.venue?.nombre_local ?? e.nombre_local,
+      direccion: e.venue?.direccion ?? e.direccion,
+      ciudad: e.venue?.ciudad ?? e.ciudad ?? "Valparaíso",
+      sector: e.venue?.sector ?? e.sector ?? "Centro",
+      ubicacion: {
+        type: "Point",
+        coordinates: [Number(e.venue?.lng ?? -71.6245), Number(e.venue?.lat ?? -33.0425)],
+      },
+      banner_image: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&h=600&fit=crop&auto=format",
+      productora: e.productora || e.venue?.nombre_local || "DondeE Live",
+      ticket_provider: e.ticket_provider || "Passline",
+      hot: true,
+      artistas: [],
+    };
+
+    if (this.isMongoAvailable && this.db) {
+      try {
+        await this.db.collection("eventos").insertOne(doc);
+      } catch (err) {
+        console.error("Error sincronizando evento en MongoDB:", err);
+      }
+    }
+    this.events.unshift(doc);
+  }
+
+  async syncEventStatus(
+    eventId: number,
+    estadoEvento: "CREANDO" | "APROBADO" | "REALIZADO" | "CANCELADO" | "RECHAZADO",
+    stockCeroConfirmado?: boolean
+  ): Promise<void> {
+    const patch: Record<string, any> = { estado_evento: estadoEvento };
+    if (typeof stockCeroConfirmado === "boolean") {
+      patch.stock_cero_confirmado = stockCeroConfirmado;
+    }
+    if (this.isMongoAvailable && this.db) {
+      try {
+        await this.db.collection("eventos").updateOne({ id_evento: eventId }, { $set: patch });
+      } catch (err) {
+        console.error("Error sincronizando estado de evento en MongoDB:", err);
+      }
+    }
+    const ev = this.events.find((e) => Number(e.id_evento) === eventId);
+    if (ev) {
+      ev.estado_evento = estadoEvento;
+      if (typeof stockCeroConfirmado === "boolean") ev.stock_cero_confirmado = stockCeroConfirmado;
+    }
+  }
+
+  async syncEventStock(eventId: number, newAvailable: number): Promise<void> {
+    const patch: Record<string, any> = { aforo_disponible: newAvailable };
+    if (newAvailable > 0) patch.stock_cero_confirmado = false;
+    if (this.isMongoAvailable && this.db) {
+      try {
+        await this.db.collection("eventos").updateOne({ id_evento: eventId }, { $set: patch });
+      } catch (err) {
+        console.error("Error sincronizando aforo en MongoDB:", err);
+      }
+    }
+    const ev = this.events.find((e) => Number(e.id_evento) === eventId);
+    if (ev) {
+      ev.aforo_disponible = newAvailable;
+      if (newAvailable > 0) ev.stock_cero_confirmado = false;
+    }
+  }
+
   async getVenuesSummary(): Promise<any[]> {
     if (this.isMongoAvailable && this.db) {
       try {
@@ -439,8 +691,8 @@ class DatabaseManager {
               nombre_local: { $first: "$nombre_local" },
               total_eventos: { $sum: 1 },
               capacidad_total_eventos: { $sum: "$aforo_total" },
-              precio_promedio: { $avg: "$precio_entrada" }
-            }
+              precio_promedio: { $avg: "$precio_entrada" },
+            },
           },
           {
             $project: {
@@ -448,17 +700,16 @@ class DatabaseManager {
               nombre_local: 1,
               total_eventos: 1,
               capacidad_total_eventos: 1,
-              precio_promedio: { $round: ["$precio_promedio", 2] }
-            }
+              precio_promedio: { $round: ["$precio_promedio", 2] },
+            },
           },
-          { $sort: { total_eventos: -1 } }
+          { $sort: { total_eventos: -1 } },
         ]).toArray();
       } catch (e) {
         console.error("Error en aggregate venues-summary:", e);
       }
     }
 
-    // Local fallback
     const summaryMap = new Map<number, { id_recinto: number; nombre_local: string; count: number; cap: number; sumPrice: number }>();
     for (const e of this.events) {
       const existing = summaryMap.get(e.id_recinto) || {
@@ -466,7 +717,7 @@ class DatabaseManager {
         nombre_local: e.nombre_local,
         count: 0,
         cap: 0,
-        sumPrice: 0
+        sumPrice: 0,
       };
       existing.count++;
       existing.cap += e.aforo_total;
@@ -475,17 +726,16 @@ class DatabaseManager {
     }
 
     return Array.from(summaryMap.values())
-      .map(s => ({
+      .map((s) => ({
         id_recinto: s.id_recinto,
         nombre_local: s.nombre_local,
         total_eventos: s.count,
         capacidad_total_eventos: s.cap,
-        precio_promedio: Math.round((s.sumPrice / s.count) * 100) / 100
+        precio_promedio: Math.round((s.sumPrice / s.count) * 100) / 100,
       }))
       .sort((a, b) => b.total_eventos - a.total_eventos);
   }
 
-  // 2. Ranking de Locales por Reseñas (Aggregation $match post-group / Having)
   async getTopRatedVenues(): Promise<any[]> {
     if (this.isMongoAvailable && this.db) {
       try {
@@ -496,64 +746,72 @@ class DatabaseManager {
               id_recinto: 1,
               nombre_local: 1,
               cantidad_resenas: { $size: "$resenas" },
-              promedio_real: { $round: [{ $avg: "$resenas.calificacion" }, 1] }
-            }
+              promedio_real: { $round: [{ $avg: "$resenas.calificacion" }, 1] },
+            },
           },
           { $sort: { promedio_real: -1, cantidad_resenas: -1 } },
-          { $limit: 5 }
+          { $limit: 5 },
         ]).toArray();
       } catch (e) {
         console.error("Error en aggregate top-rated:", e);
       }
     }
 
-    // Local fallback
     return this.venues
-      .filter(v => v.resenas && v.resenas.length >= 1)
-      .map(v => {
+      .filter((v) => v.resenas && v.resenas.length >= 1)
+      .map((v) => {
         const sum = v.resenas!.reduce((acc, r) => acc + (r.calificacion || 0), 0);
         const avg = sum / v.resenas!.length;
         return {
           id_recinto: v.id_recinto,
           nombre_local: v.nombre_local,
           cantidad_resenas: v.resenas!.length,
-          promedio_real: Math.round(avg * 10) / 10
+          promedio_real: Math.round(avg * 10) / 10,
         };
       })
       .sort((a, b) => b.promedio_real - a.promedio_real || b.cantidad_resenas - a.cantidad_resenas)
       .slice(0, 5);
   }
 
-  // 3. Alerta de Aforo Crítico (MQL $expr con división)
   async getAlmostSoldOutEvents(): Promise<any[]> {
     if (this.isMongoAvailable && this.db) {
       try {
-        return await this.db.collection("eventos").find({
-          aforo_disponible: { $gt: 0 },
-          $expr: {
-            $lte: [{ $divide: ["$aforo_disponible", "$aforo_total"] }, 0.20]
-          }
-        }).sort({ aforo_disponible: 1 }).toArray();
+        return await this.db
+          .collection("eventos")
+          .find({
+            stock_cero_confirmado: { $ne: true },
+            $or: [{ estado_evento: "APROBADO" }, { estado_evento: { $exists: false } }],
+            aforo_disponible: { $gt: 0 },
+            $expr: {
+              $lte: [{ $divide: ["$aforo_disponible", "$aforo_total"] }, 0.20],
+            },
+          })
+          .sort({ aforo_disponible: 1 })
+          .toArray();
       } catch (e) {
         console.error("Error en find almost-sold-out:", e);
       }
     }
 
-    // Local fallback
     return this.events
-      .filter(e => e.aforo_disponible > 0 && e.aforo_disponible / e.aforo_total <= 0.20)
-      .map(e => ({
+      .filter(
+        (e) =>
+          (!e.estado_evento || e.estado_evento === "APROBADO") &&
+          !e.stock_cero_confirmado &&
+          e.aforo_disponible > 0 &&
+          e.aforo_disponible / e.aforo_total <= 0.20
+      )
+      .map((e) => ({
         id_evento: e.id_evento,
         titulo: e.titulo,
         nombre_local: e.nombre_local,
         aforo_disponible: e.aforo_disponible,
         aforo_total: e.aforo_total,
-        porcentaje_disponible: Math.round((e.aforo_disponible / e.aforo_total) * 1000) / 10
+        porcentaje_disponible: Math.round((e.aforo_disponible / e.aforo_total) * 1000) / 10,
       }))
       .sort((a, b) => a.porcentaje_disponible - b.porcentaje_disponible);
   }
 
-  // 4. Usuarios Inactivos (Aggregation $lookup + $match vacíos / Except)
   async getInactiveUsers(): Promise<any[]> {
     if (this.isMongoAvailable && this.db) {
       try {
@@ -563,46 +821,45 @@ class DatabaseManager {
               from: "reservas",
               localField: "id_usuario",
               foreignField: "usuario.id_usuario",
-              as: "compras"
-            }
+              as: "compras",
+            },
           },
-          { $match: { "compras": { $size: 0 } } },
-          { $project: { _id: 0, id_usuario: 1, nombre: 1, email: 1, rol: 1 } }
+          { $match: { compras: { $size: 0 } } },
+          { $project: { _id: 0, id_usuario: 1, nombre: 1, rol: 1 } },
         ]).toArray();
       } catch (e) {
         console.error("Error en aggregate inactive users:", e);
       }
     }
 
-    // Local fallback
-    const buyerIds = new Set(this.reservations.map(r => r.usuario?.id_usuario));
+    const buyerIds = new Set(this.reservations.map((r) => r.usuario?.id_usuario ?? r.id_usuario));
     return this.users
-      .filter(u => !buyerIds.has(u.id_usuario))
-      .map(({ id_usuario, nombre, email, rol }) => ({ id_usuario, nombre, email, rol }));
+      .filter((u) => !buyerIds.has(u.id_usuario))
+      .map(({ id_usuario, nombre, rol }) => ({ id_usuario, nombre, rol }));
   }
 
-  // 5. Búsqueda Geoespacial por Radio de Cercanía (GeoJSON $near / $geoWithin)
   async getVenuesNear(lng: number, lat: number, maxDistanceMeters: number = 3000): Promise<any[]> {
     if (this.isMongoAvailable && this.db) {
       try {
         return await this.db.collection("recintos").find({
+          estado_validacion: "APROBADO",
           ubicacion: {
             $near: {
               $geometry: { type: "Point", coordinates: [lng, lat] },
-              $maxDistance: maxDistanceMeters
-            }
-          }
+              $maxDistance: maxDistanceMeters,
+            },
+          },
         }).toArray();
       } catch (e) {
         console.error("Error en $near query:", e);
       }
     }
 
-    // Local fallback (Haversine formula)
     const toRad = (x: number) => (x * Math.PI) / 180;
-    const R = 6371000; // metros
+    const R = 6371000;
     return this.venues
-      .map(v => {
+      .filter((v) => v.estado_validacion === "APROBADO")
+      .map((v) => {
         const dLat = toRad(v.lat - lat);
         const dLng = toRad(v.lng - lng);
         const a =
@@ -613,18 +870,17 @@ class DatabaseManager {
         const dist = Math.round(R * c);
         return { ...v, distancia_metros: dist };
       })
-      .filter(v => v.distancia_metros <= maxDistanceMeters)
+      .filter((v) => v.distancia_metros <= maxDistanceMeters)
       .sort((a, b) => a.distancia_metros - b.distancia_metros);
   }
 
-  // Estadísticas generales de colecciones NoSQL
   async getCollectionsStats(): Promise<any> {
     return {
       recintos: this.venues.length,
       eventos: this.events.length,
       usuarios: this.users.length,
       reservas: this.reservations.length,
-      isMongoAvailable: this.isMongoAvailable
+      isMongoAvailable: this.isMongoAvailable,
     };
   }
 }

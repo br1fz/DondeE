@@ -253,10 +253,12 @@ export interface IMailProvider {
 
 La implementación concreta (`ResendMailAdapter.ts`) implementa esta interfaz. Si en el futuro se migra a Amazon SES o a un servicio SMTP, solo se crea una clase nueva `AwsSesMailAdapter.ts` y se inyecta en el contenedor de dependencias sin tocar ni una sola línea del controlador de reservas.
 
-### 5.4 Integración en la Entrega 3 (Endpoints y Pantallas)
+### 5.4 Integración en la Entrega Final (Endpoints, Flujos y Pantallas)
 1. **Puntos de Contacto en el Backend (Endpoints):**
-   - `POST /api/reservas`: Controlador que persiste la reserva en PostgreSQL, genera el token firmado con JWT, renderiza el QR con la librería `qrcode` y dispara de forma asíncrona (mediante cola en memoria o job) el método `mailProvider.sendReservationConfirmation()`.
-   - `GET /api/reservas/:id/resend-qr`: Endpoint de reintento para que el usuario o el anfitrión solicite un reenvío instantáneo en caso de problemas con su casilla.
+   - `POST /api/reservations`: Controlador que valida aforo con bloqueo pesimista (`SELECT ... FOR UPDATE` parametrizado) en PostgreSQL, sincroniza MongoDB Atlas, genera códigos QR únicos con `qrcode` y despacha vía `mailProvider.sendReservationConfirmation()` (`< 60s`).
+   - `GET /api/reservas/:id/resend-qr`: Endpoint de reintento protegido por cookie `HttpOnly` para reenviar instantáneamente el comprobante QR vía Resend.
+   - `PATCH /api/host/events/:id/status` y `PATCH /api/admin/venues/:id/validate`: Disparan avisos duales (alerta in-app + correo Resend) para aprobación/rechazo al `HOST` (*Administrador de Local*), confirmación de cancelación con **instrucciones de reembolso externo** a asistentes y alerta **`Evento Cancelado`** al `ADMIN` global.
 2. **Pantallas y Flujos en el Frontend:**
-   - `DondeE - FE/src/components/ReservationModal.tsx`: Al presionar "Pagar y Confirmar Reserva", se activa un spinner y una notificación toast: *"Reserva confirmada. Tu entrada con código QR ha sido despachada a tu correo (Llegará en menos de 1 minuto)"*.
-   - `DondeE - FE/src/screens/MapScreen.tsx`: En el detalle del recinto (ej: *Club El Huevo* en Valparaíso), el selector de mesas muestra el indicador de garantía de despacho inmediato con QR digital.
+   - `DondeE - FE/src/screens/ReservationScreen.tsx`: Al completar la compra directa/híbrida, muestra confirmación de emisión QR y despacho inmediato al correo en menos de 1 minuto (o registra `Asistido (Sin verificación)` cuando se deriva a boletería externa).
+   - `DondeE - FE/src/screens/MapScreen.tsx`: Despliega la cartelera aprobada y las reseñas exclusivas de asistentes verificados.
+   - `DondeE - FE/src/components/HostDashboardModal.tsx` y `AdminDashboardModal.tsx`: Gestionan el ciclo de eventos (`CREANDO → APROBADO → REALIZADO/CANCELADO`), documentación ultraligera (`SHA-256`) y recepción de notificaciones en tiempo real.

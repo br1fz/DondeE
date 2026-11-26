@@ -1,35 +1,100 @@
-export type City = "Valparaíso" | "Viña del Mar" | "Gran Valparaíso";
+export type City = "Valparaíso" | "Viña del Mar" | "Gran Valparaíso" | "Santiago";
 
 export type VenueType = "club" | "bar" | "pub";
 
+export type UserRole = "CLIENTE" | "HOST" | "VALIDADOR" | "ADMIN";
+
+export type TicketingMode = "NATIVO_DONDEE" | "HIBRIDO" | "EXTERNO";
+
+export type EventLifecycleStatus =
+  | "CREANDO"
+  | "APROBADO"
+  | "REALIZADO"
+  | "CANCELADO"
+  | "RECHAZADO";
+
+export type RegistrationType = "DONDEE_VERIFICABLE" | "ASISTIDO_SIN_VERIFICACION";
+
 export type TicketProvider = "Passline" | "Ticketmaster" | "Ticketek" | "Puntoticket" | "Toliv";
+
+export interface AuthUser {
+  id_usuario: number;
+  nombre: string;
+  email: string;
+  telefono?: string | null;
+  auth_provider?: "LOCAL" | "GOOGLE";
+  rol: UserRole;
+  id_recinto_asignado?: number | null;
+  fecha_registro?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: "success" | "info" | "warning" | "error";
+}
+
+export interface BackendNotificationItem {
+  id_notificacion: number;
+  id_usuario_destino: number;
+  tipo: string;
+  titulo: string;
+  mensaje: string;
+  leida: boolean;
+  fecha_creacion: string;
+}
+
+export interface PaymentMethod {
+  id_medio_pago: number;
+  id_usuario: number;
+  tipo: "FISICA" | "VIRTUAL";
+  marca: string;
+  ultimos_4: string;
+  alias: string;
+  activa: boolean;
+  fecha_registro: string;
+}
+
+export interface VenueDocumentMeta {
+  tipo_doc: "PATENTE_ALCOHOLES" | "EVENTOS_MASIVOS" | "PLAN_SEGURIDAD" | "OTRO";
+  nombre_archivo: string;
+  mime_type: string;
+  tamano_bytes: number;
+  sha256_hash: string;
+  ficha_resumen: Record<string, string | number | boolean>;
+}
 
 export interface Venue {
   id: string;
-  id_recinto: number; // Mapping with relational DB
+  id_recinto: number;
   name: string;
-  city: "Valparaíso" | "Viña del Mar";
-  sector: string; // e.g. "Cerro Alegre", "Barrio Puerto", "1 Poniente", "Reñaca"
+  city: "Valparaíso" | "Viña del Mar" | "Santiago";
+  sector: string;
   address: string;
   type: VenueType;
   rating: number;
   reviewsCount: number;
-  distance: string; // e.g. "0.4 km"
-  distanceKm: number; // numeric distance from active city center
-  capacity: number; // aforo_total
-  available: number; // aforo_disponible
-  price: number; // entry price in CLP (0 = gratis)
-  genre: string; // music / environment style
+  distance: string;
+  distanceKm: number;
+  capacity: number;
+  available: number;
+  price: number;
+  genre: string;
   image: string;
   coverImage?: string;
   description: string;
   schedule: string;
-  x: number; // radar X coordinate (percentage 0-100)
-  y: number; // radar Y coordinate (percentage 0-100)
-  lat: number; // real latitude
-  lng: number; // real longitude
-  hot?: boolean; // trending
+  x: number;
+  y: number;
+  lat: number;
+  lng: number;
+  hot?: boolean;
   ticketProvider?: TicketProvider;
+  modalidadEntradas?: TicketingMode;
+  urlBoleteriaExterna?: string | null;
+  estadoValidacion?: "PENDIENTE" | "APROBADO" | "RECHAZADO";
+  patenteMunicipal?: string;
   reviews: Review[];
 }
 
@@ -38,7 +103,7 @@ export interface NightEvent {
   id_evento: number;
   venueId: string;
   venueName: string;
-  city: "Valparaíso" | "Viña del Mar";
+  city: "Valparaíso" | "Viña del Mar" | "Santiago";
   title: string;
   description: string;
   date: string;
@@ -47,15 +112,18 @@ export interface NightEvent {
   genre: string;
   totalCapacity: number;
   availableCapacity: number;
+  estadoEvento?: EventLifecycleStatus;
+  stockCeroConfirmado?: boolean;
   djsOrArtists: string[];
   bannerImage: string;
-  producer: string; // Internal production or external hosted production company
-  ticketProvider: TicketProvider; // Passline, Ticketmaster, Ticketek, Puntoticket, etc.
+  producer: string;
+  ticketProvider: TicketProvider;
   hot?: boolean;
 }
 
 export interface Review {
   id: string;
+  userId?: number;
   userName: string;
   userEmail: string;
   userAvatar?: string;
@@ -65,13 +133,21 @@ export interface Review {
   date: string;
 }
 
+export interface EntradaQrItem {
+  id_entrada_qr: number;
+  codigo_qr: string;
+  cupos_asociados: number;
+  estado_qr: "VIGENTE" | "ASISTIDA";
+  fecha_validacion?: string | null;
+}
+
 export interface ClientProfile {
   id: string;
   id_usuario: number;
   name: string;
   email: string;
-  role: "CLIENTE" | "HOST" | "ADMIN";
-  city: "Valparaíso" | "Viña del Mar";
+  role: UserRole;
+  city: "Valparaíso" | "Viña del Mar" | "Santiago";
   bio: string;
   avatarGradient: string;
   activeTickets: ReservationTicket[];
@@ -79,10 +155,13 @@ export interface ClientProfile {
 
 export interface ReservationTicket {
   ticketId: string;
+  ticketCodes?: string[];
+  entradasQr?: EntradaQrItem[];
+  tipoRegistro?: RegistrationType;
   id_reserva?: number;
   venueId: string;
   venueName: string;
-  city: "Valparaíso" | "Viña del Mar";
+  city: "Valparaíso" | "Viña del Mar" | "Santiago";
   address: string;
   eventTitle: string;
   eventDate: string;
@@ -91,8 +170,7 @@ export interface ReservationTicket {
   serviceFee: number;
   totalPaid: number;
   purchaseDate: string;
-  qrCodeUrl?: string;
+  qrCodeUrl?: string | null;
   provider: TicketProvider;
-  transactionToken?: string;
   status: "PAGADO" | "PENDIENTE" | "CANCELADO";
 }

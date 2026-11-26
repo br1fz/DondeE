@@ -13,7 +13,10 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc, shadows}
 \usepackage{microtype}
+\usepackage{fancyhdr}
 \usepackage{hyperref}
 
 \hypersetup{
@@ -21,9 +24,17 @@
     linkcolor=blue!80!black,
     citecolor=blue!80!black,
     urlcolor=blue!80!black,
-    pdftitle={Proyecto DondeE - Informe Tecnico NoSQL},
+    pdftitle={Proyecto DondeE - Informe Tecnico Final},
     pdfauthor={Grupo 2}
 }
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small ICI 324: Proyecto Final --- DondeE}
+\fancyhead[R]{\small Arquitectura Híbrida y Nube}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
 
 \definecolor{codegreen}{rgb}{0,0.6,0}
 \definecolor{codegray}{rgb}{0.5,0.5,0.5}
@@ -61,7 +72,7 @@
     \large Plataforma Geo-Social de Vida Nocturna y Cartelera en Tiempo Real \\
     \vspace{0.5cm}
     \large ICI 324 - Bases de Datos y Programación Web \\
-    \large Grupo 2 — Informe Técnico de Implementación NoSQL (Entrega 2)
+    \large \textbf{Final} --- Informe Técnico Integrado (Arquitectura Híbrida, Nube y Aplicación Web)
 }
 \author{Martín Araya Riquelme \and Jorge Bahamondes Amador \and Bruno Díaz Fernández}
 \date{Noviembre 2026}
@@ -78,148 +89,405 @@
 \subsection{Descripción del problema a abordar}
 La difusión de eventos y la promoción de la oferta turística y de esparcimiento nocturno se encuentra actualmente polarizada. Las grandes productoras y cadenas de entretenimiento acaparan la visibilidad en medios digitales y redes sociales tradicionales gracias a sus elevados presupuestos publicitarios. Esto deja a los locales nocturnos de menor y mediano tamaño (pubs, bares y discotecas independientes) sin un canal de difusión ágil, geolocalizado y eficiente para dar a conocer sus actividades en tiempo real a clientes potenciales que se encuentran en su cercanía geográfica.
 
-Por otro lado, la proliferación de eventos informales y no regulados genera problemas de seguridad para los asistentes e incide en la falta de fiscalización. Para mitigar estos riesgos y asegurar la viabilidad legal y social de la plataforma, el sistema se enfoca exclusivamente en dinamizar y visibilizar la economía nocturna formal y regulada.
+Por otro lado, la proliferación de eventos informales y no regulados genera problemas de seguridad para los asistentes e incide en la falta de fiscalización. Para mitigar estos riesgos y asegurar la viabilidad legal y social de la plataforma, el sistema se enfoca exclusivamente en dinamizar y visibilizar la economía nocturna formal y regulada, integrando control documental verificable, gestión del ciclo de vida de eventos y validación criptográfica de entradas en puerta.
 
 \subsection{Afectados y Beneficiarios}
 \begin{itemize}
-    \item \textbf{Locales comerciales nocturnos (Host Comercial):} Bares, pubs y discotecas formales que requieren validar legalmente sus permisos municipales y de patente de alcoholes. Se benefician al disponer de un canal directo para captar público espontáneo cercano a su ubicación, reduciendo significativamente los costos de publicidad masiva tradicional.
-    \item \textbf{Usuarios Asistentes (Clientes):} Personas que buscan opciones de recreación seguras, verificadas y consolidadas en tiempo real. Se benefician al poder tomar decisiones informadas a través de un mapa interactivo con filtros geoespaciales basados en su posición GPS actual, garantizando que los locales sugeridos cumplan con la normativa legal vigente.
-    \item \textbf{Administradores de la plataforma:} Entidades encargadas del control de calidad, moderación y validación de la documentación legal (patentes y licencias) de los locales registrados, asegurando un ecosistema confiable y seguro para la comunidad.
+    \item \textbf{Administradores de Locales (\texttt{HOST} en plataforma / ``Administrador de Local'' en UI):} Bares, pubs, centros de eventos y discotecas formales que registran sus recintos, adjuntan documentación legal ultraligera (licencias de alcohol, seguridad y eventos masivos) y deciden operar con boletería nativa DondeE, híbrida o externa (con categoría de asistencia \textit{Asistido sin verificación}).
+    \item \textbf{Usuarios Asistentes (\texttt{CLIENTE}):} Personas que exploran libremente el mapa interactivo (Valparaíso, Viña del Mar y Santiago), se autentican mediante correo, teléfono u OAuth con Google, reservan accesos, gestionan medios de pago tokenizados y publican reseñas verificadas tras asistir realmente a un evento finalizado.
+    \item \textbf{Validadores de Puerta (\texttt{VALIDADOR}):} Personal operativo designado por cada recinto para escanear el código QR único de las entradas en el acceso físico, verificando el cupo asociado y transicionando la entrada de \texttt{VIGENTE} a \texttt{ASISTIDA}.
+    \item \textbf{Administradores Globales de la Plataforma (\texttt{ADMIN}):} Equipo fiscalizador de DondeE encargado de auditar recintos y licencias (\texttt{PENDIENTE} $\to$ \texttt{APROBADO}/\texttt{RECHAZADO}), aprobar eventos asegurando que su aforo no supere la capacidad del local, recibir alertas de eventos cancelados y monitorear la salud operativa del sistema.
 \end{itemize}
 
 \subsection{Objetivo de Negocio y Propuesta de Solución}
-El objetivo de negocio es potenciar la economía nocturna formal mediante una plataforma web integral que optimice el descubrimiento de oferta recreativa local en tiempo real y rentabilice la conversión de asistentes mediante la gestión segura de reservas y aforos.
+El objetivo de negocio es potenciar la economía nocturna formal mediante una plataforma web \textit{full-stack} en la nube que optimice el descubrimiento geolocalizado de oferta recreativa en tiempo real, garantice la transparencia de aforos y asegure la trazabilidad integral desde la compra hasta el ingreso en puerta.
 
-Para dar respuesta a esta necesidad, la propuesta de solución consiste en una plataforma web \textit{full-stack} respaldada por un motor de base de datos NoSQL orientado a documentos (\textbf{MongoDB Atlas Cluster}) con indexación espacial nativa mediante GeoJSON y algoritmos esféricos (\texttt{2dsphere}). La aplicación combina el descubrimiento geoespacial interactivo en tiempo real con la gestión transaccional de reservas y accesos. 
-
-A diferencia de las plataformas de redes sociales genéricas, donde la información de eventos suele ser estática y depende de algoritmos de alcance pagado, esta solución utiliza la ubicación espacial precisa del usuario para presentar oferta disponible en un radio geográfico inmediato. Asimismo, el diseño de la plataforma impone como requisito técnico obligatorio que todo usuario organizador autentique y asocie un recinto autorizado con su documentación municipal al día antes de publicar cualquier evento, garantizando así la seguridad del usuario y la legitimidad de la oferta publicitaria.
-
-\subsection{Tecnologías del Sistema}
-
-La arquitectura tecnológica del proyecto DondeE se diseñó bajo un esquema de separación de responsabilidades en tres capas, articulando componentes modernos para soportar concurrencia, consultas espaciales de baja latencia y tipado estricto:
-
-\begin{itemize}
-    \item \textbf{Motor de Base de Datos Principal: MongoDB Atlas (NoSQL)} \\
-    Constituye el motor de persistencia operativo de la plataforma en la Entrega 2. Se seleccionó una base de datos documental en la nube (MongoDB Atlas Cluster) debido a que su modelo basado en documentos BSON permite almacenar entidades complejas y enriquecidas (como un local junto con sus coordenadas GeoJSON y su histórico de reseñas embebidas) en una sola estructura. Esto optimiza dramáticamente el patrón de lectura predominante en DondeE: la exploración de locales en el mapa y la consulta inmediata de fichas informativas sin sobrecosto de operaciones \texttt{\$lookup}. Asimismo, proporciona indexación geoespacial nativa de alto rendimiento (\texttt{2dsphere}) para calcular distancias esféricas sobre el elipsoide WGS84 con operadores como \texttt{\$near} y \texttt{\$geoWithin}.
-    
-    \item \textbf{Motor Relacional de Origen: PostgreSQL con PostGIS (Contexto Etapa 1)} \\
-    Durante la Etapa 1 del proyecto se empleó PostgreSQL 16 con la extensión espacial PostGIS 3.4 para estructurar el modelo relacional inicial en 3FN y validar las restricciones de integridad referencial ACID (\texttt{FOREIGN KEY}, \texttt{CHECK}) y operadores geométricos espaciales (\texttt{ST\_DWithin}, \texttt{ST\_MakePoint}, índice \texttt{GiST}). Este esquema relacional sirvió como base matemática y lógica para el posterior traspaso y transformación ETL hacia el modelo documental NoSQL de la Entrega 2.
-
-    \item \textbf{Entorno de Ejecución y Lenguaje Backend: Node.js con TypeScript} \\
-    El servidor backend se implementa sobre Node.js aprovechando su arquitectura asíncrona no bloqueante basada en eventos (\textit{Event Loop}), ideal para manejar cientos de conexiones concurrentes de usuarios consultando el mapa o reservando entradas. Se utiliza TypeScript para garantizar tipado estático riguroso en tiempo de desarrollo y compilación, modelando interfaces de datos estrictas para las colecciones NoSQL, los contratos de la API REST y los pipelines de agregación.
-
-    \item \textbf{Framework Web Backend: Express.js} \\
-    Express orquesta la API RESTful de la plataforma. Se utiliza para definir las rutas públicas y administrativas (\texttt{/api/venues}, \texttt{/api/events}, \texttt{/api/reservations}, etc.), estructurar middlewares de seguridad (CORS, saneamiento de entradas JSON), gestionar códigos de estado HTTP estandarizados y conectar la capa de controladores con el controlador de base de datos de MongoDB Atlas mediante el driver oficial de Node.js (\texttt{mongodb v7.7.0}).
-
-    \item \textbf{Frontend Web: React 19, TypeScript, Vite y Tailwind CSS} \\
-    La interfaz de usuario es una aplicación de página única (\textit{Single Page Application} - SPA) de alto rendimiento. Utiliza Leaflet como biblioteca de mapas interactivos, permitiendo a los clientes visualizar marcadores en tiempo real, filtrar por proximidad geográfica y gestionar el flujo de reserva con diseño responsivo móvil y de escritorio.
-\end{itemize}
-
-\newpage
-\section{Requerimientos Propuestos}
-
-\subsection{Clases de Usuarios del Sistema}
+Para dar respuesta a esta necesidad en su versión \textbf{Final}, la solución implementa una \textbf{arquitectura de persistencia híbrida (políglota) conectada simultáneamente}:
 \begin{enumerate}
-    \item \textbf{Usuario Asistente (Cliente):} Persona consumidora final que utiliza la plataforma para explorar el mapa interactivo, buscar eventos formales cercanos mediante su ubicación GPS, revisar la información y comentarios del recinto, y adquirir o reservar accesos en tiempo real.
-    \item \textbf{Host Comercial (Organizador):} Creador de eventos correspondiente a dueños de locales nocturnos (pubs, bares, discotecas) o productoras autorizadas. Poseen privilegios para registrar la información de sus recintos comerciales, subir su documentación legal (patentes y licencias) y crear o modificar eventos dentro de su aforo máximo permitido.
-    \item \textbf{Administrador:} Encargado de la fiscalización y moderación global de la plataforma. Su función principal es validar la documentación legal (patentes y licencias) de los recintos comerciales en estado pendiente antes de otorgarles permisos de publicación, asegurando la legitimidad del ecosistema.
+    \item \textbf{PostgreSQL en la Nube (Supabase / Neon):} Custodia la identidad de usuarios, sesiones, tarjetas tokenizadas, documentos legales (metadatos + hash SHA-256), ciclo de vida de eventos, reservas, códigos QR, notificaciones y reseñas verificadas bajo estricto control ACID y \textbf{consultas SQL parametrizadas/enmascaradas (\texttt{\$1, \$2, ...})}.
+    \item \textbf{MongoDB Atlas Cluster (NoSQL):} Aloja el catálogo documental geoespacial (\texttt{recintos} con índice \texttt{2dsphere} y \texttt{resenas[]} embebidas, \texttt{eventos}, \texttt{reservas}, \texttt{usuarios}) para búsquedas espaciales sub-10 ms, filtros en tiempo real y pipelines analíticos (\texttt{\$group}, \texttt{\$lookup}, \texttt{\$expr}).
+    \item \textbf{Despliegue Cloud en Vercel + Servicio Transaccional Resend:} Aplicación desplegada íntegramente en la nube (sin dependencias de \texttt{localhost}), con envío transaccional de entradas QR y alertas administrativas en menos de 60 segundos mediante \textbf{Resend API} desacoplado con el patrón \textit{Adapter}.
 \end{enumerate}
 
-\subsection{Requerimientos Funcionales}
+\subsection{Tecnologías y Arquitectura del Sistema}
+
+La arquitectura tecnológica final de DondeE articula separación de responsabilidades, principios de ingeniería (\textbf{DRY}, \textbf{KISS}, \textbf{YAGNI} y \textbf{SOLID}, especialmente Inversión de Dependencias y Responsabilidad Única) y seguridad por diseño:
+
 \begin{itemize}
-    \item \textbf{RF01 - Gestión de Identidad y Roles:} El sistema debe permitir a los usuarios registrarse, iniciar sesión y autenticarse según su rol asignado (\textit{Usuario Asistente}, \textit{Host Comercial} o \textit{Administrador}).
-    \item \textbf{RF02 - Publicación de Eventos Formales:} El sistema debe permitir a un Host Comercial verificado crear y publicar un evento asociado a un recinto autorizado, definiendo nombre, fecha/hora, precio de entrada, categoría musical, aforo total y ubicación geográfica.
-    \item \textbf{RF03 - Filtrado Geoespacial de Eventos (Alineado con CU01):} El sistema debe proveer un mapa interactivo donde el usuario asistente consulte eventos y recintos aplicando de forma obligatoria \textbf{2 filtros mandatorios}:
-    \begin{enumerate}
-        \item Ubicación geográfica del usuario (coordenadas GPS o selección manual).
-        \item Radio de búsqueda de cobertura en kilómetros (1 km a 10 km).
-    \end{enumerate}
-    Adicionalmente, el usuario podrá refinar los resultados mediante \textbf{4 filtros opcionales}:
-    \begin{enumerate}
-        \item Categoría del local o tipo de recinto (Bar, Pub, Discoteca, Club).
-        \item Rango de precios de entrada (gratuita, hasta \$10.000, más de \$10.000).
-        \item Fecha programada del evento (hoy, fin de semana, fecha específica).
-        \item Calificación mínima del recinto (1 a 5 estrellas).
-    \end{enumerate}
-    \item \textbf{RF04 - Transacción de Reserva y Control de Aforo:} El sistema debe permitir a un usuario asistente autenticado reservar o comprar entradas emitiendo un ticket digital, descontando de manera atómica el aforo disponible del evento y evitando la sobreventa.
-    \item \textbf{RF05 - Gestión de Reseñas y Valoraciones:} El sistema debe permitir a los usuarios calificar y publicar opiniones sobre un recinto, actualizando automáticamente el promedio de calificación y el contador de reseñas visibles para la comunidad.
-    \item \textbf{RF06 - Gestión de Recintos Comerciales (Host Comercial):} El sistema debe permitir a un usuario con rol Host Comercial registrar nuevos recintos ingresando nombre comercial, dirección física, coordenadas geográficas, capacidad máxima y el número de patente municipal, quedando el local en estado inicial \texttt{'PENDIENTE'}.
-    \item \textbf{RF07 - Validación y Fiscalización de Patentes (Administrador):} El sistema debe ofrecer al Administrador un panel de control con la lista de recintos pendientes para auditar la validez legal de su patente comercial, permitiéndole cambiar su estado a \texttt{'APROBADO'} o \texttt{'RECHAZADO'} con retroalimentación formal al propietario.
+    \item \textbf{Persistencia Relacional ACID: PostgreSQL Cloud (Supabase / Neon)} \\
+    Almacena identidades (\texttt{usuario}), métodos de pago tokenizados (\texttt{medio\_pago\_usuario}), documentación ultraligera (\texttt{documentacion\_recinto}), ciclo de vida de eventos (\texttt{evento}), reservas transaccionales con bloqueo \texttt{FOR UPDATE} (\texttt{reserva}), boletos nominativos (\texttt{entrada\_qr}), notificaciones (\texttt{notificacion}) y reseñas verificadas (\texttt{resena}). Todas las sentencias SQL utilizan obligatoriamente marcadores posicionales parametrizados (\texttt{\$1, \$2, ...}) en el repositorio (\texttt{PostgresRepository}), erradicando la concatenación de cadenas e inyecciones SQL.
+
+    \item \textbf{Persistencia NoSQL Geoespacial: MongoDB Atlas (Cluster 7.0+)} \\
+    Opera simultáneamente junto a PostgreSQL para potenciar lecturas de alta concurrencia en el mapa mediante el driver oficial (\texttt{mongodb}). Las coordenadas GeoJSON (\texttt{Point [longitud, latitud]}) indexadas con \texttt{2dsphere} resuelven búsquedas de proximidad (\texttt{\$near}), mientras que el embebido estratégico de \texttt{resenas[]} en \texttt{recintos} y \texttt{compra\_snapshot} en \texttt{reservas} acelera la visualización de fichas y reportes analíticos.
+
+    \item \textbf{Backend REST Serverless: Node.js v20+, Express 5 y TypeScript} \\
+    Orquesta la lógica de negocio, autenticación JWT firmada en \textbf{cookies \texttt{HttpOnly; Secure; SameSite=Lax}} (sin exponer contraseñas ni tokens en navegador, consola o almacenamiento local), hashing \texttt{bcrypt} (costo 10), validación OAuth 2.0 con Google, generación de QR con \texttt{qrcode} y sincronización híbrida dual PostgreSQL + MongoDB.
+
+    \item \textbf{Servicio Adicional en la Nube: Resend API (Patrón Adapter)} \\
+    Integrado tras la evaluación del Control 3 mediante la interfaz \texttt{IMailProvider} y el adaptador \texttt{ResendMailAdapter}. Garantiza SLA $< 60\,\text{s}$ para entrega de tickets QR, confirmación/rechazo de recintos y eventos al \texttt{HOST}, avisos de cancelación con instrucciones de reembolso externo a asistentes y alertas operativas al \texttt{ADMIN}.
+
+    \item \textbf{Frontend Web Cloud: React 19, TypeScript, Vite, Tailwind CSS v4 y Leaflet} \\
+    Aplicación SPA responsiva (\textit{Mobile-First} y escritorio) desplegada en \textbf{Vercel Edge Network}, con cumplimiento de accesibilidad WCAG AA, navegación cartográfica libre centrada inicialmente en Valparaíso, Viña del Mar o Santiago, y paneles diferenciados por rol (\texttt{CLIENTE}, \texttt{HOST}, \texttt{VALIDADOR}, \texttt{ADMIN}).
 \end{itemize}
 
-\subsection{Requerimientos No Funcionales}
-\begin{itemize}
-    \item \textbf{RNF01 - Rendimiento Geoespacial NoSQL:} Las búsquedas geoespaciales sobre colecciones de recintos deben resolverse en menos de 500 ms utilizando índices esféricos \texttt{2dsphere} en MongoDB Atlas.
-    \item \textbf{RNF02 - Seguridad y Control de Acceso (RBAC):} El sistema debe almacenar contraseñas encriptadas mediante algoritmos de hashing seguros (bcrypt con factor de costo 10) y restringir el acceso a endpoints mediante roles verificados en el backend.
-    \item \textbf{RNF03 - Integridad Transaccional y Atomicidad:} Las reservas y el decremento del aforo deben ejecutarse como operaciones atómicas (operador \texttt{\$inc} con precondición de disponibilidad o transacciones de réplica set en MongoDB) para evitar sobreventa (\textit{overbooking}).
-    \item \textbf{RNF04 - Usabilidad y Diseño Responsivo:} La interfaz debe seguir un diseño adaptativo \textit{Mobile-First} y de escritorio, cumpliendo pautas de accesibilidad WCAG AA con contraste adecuado y tiempos de carga interactivos menores a 2 segundos en redes móviles.
-\end{itemize}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.15cm and 1.35cm,
+    font=\sffamily\footnotesize,
+    box/.style={rectangle, draw=black!75, rounded corners=3pt, thick, align=center, fill=white, inner sep=5pt, text width=3.65cm, drop shadow},
+    cloudbox/.style={rectangle, draw=orange!80!black, rounded corners=4pt, line width=1pt, align=center, fill=orange!6, inner sep=6pt, text width=3.9cm},
+    group/.style={rectangle, draw=black!45, dashed, rounded corners=5pt, inner sep=9pt, fill=black!2},
+    arrow/.style={-{Stealth[length=2.3mm]}, thick, draw=blue!70!black}
+]
+    \node[box, fill=blue!6] (client) {\textbf{Clientes Web / Móvil}\\SPA React 19 + Leaflet\\Cookie \texttt{HttpOnly} JWT};
+    \node[box, fill=teal!10, right=of client] (front) {\textbf{Frontend Hosting}\\Vercel Global Edge CDN\\Assets Estáticos HTTPS};
+    \node[box, fill=purple!10, below=1.45cm of front] (back) {\textbf{Backend API REST}\\Node.js + Express 5 + TS\\Vercel Serverless Functions};
+    \node[box, fill=green!10, below left=1.6cm and -0.55cm of back] (pg) {\textbf{PostgreSQL Cloud}\\Supabase / Neon (ACID)\\SQL Parametrizado \texttt{\$1,\$2}};
+    \node[box, fill=green!10, below right=1.6cm and -0.55cm of back] (mongo) {\textbf{MongoDB Atlas}\\Cluster 7.0+ (NoSQL)\\\texttt{2dsphere} + Pipelines};
+    \node[cloudbox, right=1.35cm of back] (mail) {\textbf{Resend Cloud API}\\Patrón \texttt{IMailProvider}\\QR $< 60\,\text{s}$ y Alertas};
+    \node[box, fill=gray!10, left=1.35cm of back] (ext) {\textbf{Servicios Externos}\\Google OAuth 2.0\\Boleterías y Sandbox};
 
-\subsection{Descripción de Casos de Uso de Alto Nivel}
-\begin{itemize}
-    \item \textbf{CU01 - Consulta de Eventos y Locales Cercanos (Consulta):} El usuario asistente abre el mapa interactivo. El sistema le exige ingresar los \textbf{2 filtros obligatorios} (Ubicación GPS y Radio de búsqueda). Opcionalmente puede activar los \textbf{4 filtros opcionales} (Categoría del local, Rango de precios, Fecha del evento y Calificación mínima). El sistema despliega marcadores interactivos. Al seleccionar un local, se despliega la tarjeta con su dirección, eventos disponibles y reseñas con su calificación promedio.
-    \item \textbf{CU02 - Reserva de Entradas y Descuento de Aforo (Transaccional):} El usuario asistente selecciona un evento con entradas disponibles e indica la cantidad deseada (máximo 5). El servidor valida que el aforo restante sea suficiente, descuenta el cupo atómicamente y genera el documento de reserva con su identificador único y comprobante digital.
-    \item \textbf{CU03 - Mantenedor de Perfil Comercial y Cartelera (Host CRUD):} El Host Comercial ingresa a su panel de gestión para crear recintos (ingresando datos y patente), monitorear el estado de aprobación de sus locales, dar de alta nuevos eventos y consultar el aforo ocupado en tiempo real.
-    \item \textbf{CU04 - Mantenedor de Cuenta y Reseñas (Cliente CRUD):} El usuario asistente actualiza sus datos de perfil, consulta su historial de tickets y gestiona las reseñas emitidas sobre recintos nocturnos.
-    \item \textbf{CU05 - Fiscalización y Validación de Patentes (Admin Moderación):} El Administrador accede a su panel de control, filtra recintos en estado \texttt{'PENDIENTE'}, verifica el número de patente municipal y emite la resolución administrativa (\texttt{'APROBADO'} o \texttt{'RECHAZADO'}).
-\end{itemize}
+    \begin{scope}[on background layer]
+        \node[group, fit=(pg) (mongo), label=below:{\footnotesize \textbf{Persistencia Híbrida Simultánea (Relacional + NoSQL)}}] (pers) {};
+    \end{scope}
 
-\subsection{Diagramas de Casos de Uso y Secuencia}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.75\textwidth]{diagramaCU.png}
-    \caption{Diagrama de Casos de Uso General - Proyecto DondeE}
-    \label{fig:diagramaCU}
+    \draw[arrow] (client) -- node[above, font=\tiny] {HTTPS} (front);
+    \draw[arrow] (client) |- node[below, pos=0.25, font=\tiny] {Cookie Session} (back);
+    \draw[arrow] (front) -- node[right, font=\tiny] {Rewrites \texttt{/api}} (back);
+    \draw[arrow] (back) -- node[left, font=\tiny] {ACID} (pg);
+    \draw[arrow] (back) -- node[right, font=\tiny] {Sync/Geo} (mongo);
+    \draw[arrow, draw=orange!80!black] (back) -- node[above, font=\tiny] {Adapter} (mail);
+    \draw[arrow, dashed, draw=black!65] (back) -- node[above, font=\tiny] {OAuth/Redirect} (ext);
+    \coordinate (topfront) at ([yshift=0.6cm]front.north);
+    \draw[arrow, dashed, draw=gray!75] (mail.north) -- (mail.north |- topfront) -- node[above, font=\tiny] {Email QR, Reembolso Externo y Alertas} (client.north |- topfront) -- (client.north);
+\end{tikzpicture}
+\caption{Arquitectura de Despliegue Híbrida y Servicios Cloud --- Proyecto Final DondeE.}
+\label{fig:arquitectura-final}
 \end{figure}
 
-\noindent \textbf{Justificación de Relaciones entre Casos de Uso:}
+\newpage
+\section{Requerimientos, Historias de Usuario y Flujos del Sistema}
+
+\subsection{Clases de Usuarios del Sistema (RBAC)}
+Para preservar compatibilidad de dominio con la base de datos y los contratos REST (Opción B adoptada), se mantienen los identificadores técnicos de rol diferenciando claramente la administración local de la global:
+\begin{enumerate}
+    \item \textbf{Usuario Asistente (\texttt{CLIENTE}):} Explora el mapa interactivo (incluso sin iniciar sesión), consulta cartelera y accede al detalle de locales. Al intentar reservar, calificar o guardar métodos de pago, inicia sesión o crea su cuenta. Puede almacenar hasta 5 tarjetas tokenizadas, recibir códigos QR nominativos y redactar una reseña verificada ($\le 150$ palabras) únicamente tras haber ingresado con QR validado a un evento finalizado.
+    \item \textbf{Administrador de Local (\texttt{HOST} en BD / ``Administrador de Local'' en UI):} Responsable comercial de bares, pubs o discotecas. Registra su recinto adjuntando documentación legal ultraligera (metadatos + SHA-256), selecciona modalidad de boletería (\texttt{NATIVO\_DONDEE}, \texttt{HIBRIDO} o \texttt{EXTERNO}), crea eventos (\texttt{CREANDO}), confirma cierres al llegar a 0 cupos, marca la finalización real del evento (\texttt{REALIZADO}) o informa cancelaciones (\texttt{CANCELADO}), y designa validadores de puerta.
+    \item \textbf{Validador de Puerta (\texttt{VALIDADOR}):} Personal operativo vinculado exclusivamente a un recinto (\texttt{id\_recinto}). Escanea los códigos QR presentados por los asistentes en el acceso físico, comprueba que coincida el local/evento y valida la cantidad de entradas asociadas (\texttt{VIGENTE} $\to$ \texttt{ASISTIDA}).
+    \item \textbf{Administrador Global (\texttt{ADMIN}):} Autoridad central de la plataforma DondeE. Audita solicitudes de recintos (\texttt{PENDIENTE} $\to$ \texttt{APROBADO}/\texttt{RECHAZADO}), revisa parámetros de nuevos eventos (\texttt{CREANDO} $\to$ \texttt{APROBADO} verificando \texttt{evento.aforo\_total <= recinto.aforo\_total}), recibe alertas inmediatas de eventos cancelados y supervisa el estado de ambos motores de base de datos.
+\end{enumerate}
+
+\subsection{Requerimientos Funcionales (\texttt{RF01}--\texttt{RF12})}
+En coherencia con el crecimiento funcional del proyecto desde la Entrega 1 hasta la versión Final, los requerimientos funcionales quedan formalmente detallados en 12 puntos:
+
 \begin{itemize}
-    \item \textbf{Inclusión (\textit{<<include>>}):} El \textbf{CU02 (Reserva de Entradas)} incluye obligatoriamente la \textit{Verificación y Descuento Atómico de Aforo}, ya que no es posible emitir una confirmación sin validar cupos disponibles a nivel de base de datos.
-    \item \textbf{Extensión (\textit{<<extend>>}):} El \textbf{CU01 (Consulta de Eventos)} es extendido de forma opcional por la \textit{Visualización de Reseñas}, permitiendo al usuario explorar recintos en el mapa sin estar obligado a cargar el detalle completo de comentarios.
-    \item \textbf{Precondición de Dominio:} La ejecución de la publicación de eventos por parte del Host Comercial exige como precondición obligatoria que el recinto haya sido auditado y aprobado previamente por el Administrador mediante el \textbf{CU05}.
+    \item \textbf{RF01 - Registro, Inicio de Sesión Dual y Vinculación (\texttt{HU-01}):} El sistema debe permitir el alta y acceso de usuarios mediante correo electrónico y contraseña (\texttt{bcrypt}), teléfono móvil opcional o autenticación federada real con \textbf{Google OAuth 2.0}, emitiendo la sesión JWT exclusivamente en una cookie \texttt{HttpOnly}.
+    \item \textbf{RF02 - Control de Acceso Basado en Roles (RBAC):} Debe restringir rutas y vistas según cuatro roles verificados en PostgreSQL: \texttt{CLIENTE}, \texttt{HOST} (``Administrador de Local'' en UI), \texttt{VALIDADOR} (personal de puerta ligado a \texttt{id\_recinto}) y \texttt{ADMIN} (Administrador Global).
+    \item \textbf{RF03 - Exploración Cartográfica Libre y Gatillo de Autenticación (\texttt{HU-02}):} Al abrir la plataforma por primera vez, el mapa centra la vista en Valparaíso, Viña del Mar o Santiago. Quien no posea sesión activa puede explorar el mapa libremente, pero al seleccionar una burbuja o el icono de usuario se despliega el modal unificado (Iniciar Sesión / Crear Cuenta / Vincular).
+    \item \textbf{RF04 - Filtrado Geoespacial Mandatorio y Opcional:} El mapa aplica \textbf{2 filtros obligatorios} (ubicación GPS o centro urbano de referencia y radio de cobertura configurable) y \textbf{4 filtros opcionales} (tipo de recinto, rango de precio en CLP, fecha/evento y calificación mínima).
+    \item \textbf{RF05 - Reserva Transaccional, Boleterías Externas y QR (\texttt{HU-03}):} El cliente autenticado adquiere de 1 a 5 entradas en boletería nativa/híbrida o es redirigido a plataformas externas autorizadas (\textit{Passline, Puntoticket, Ticketmaster, Ticketek, Toliv}). Genera por defecto 1 código QR único por entrada (o consolidado) y lo despacha por correo Resend en $< 60\,\text{s}$.
+    \item \textbf{RF06 - Billetera de Medios de Pago Tokenizados (\texttt{HU-04}):} El cliente puede gestionar hasta 5 tarjetas Sandbox (\texttt{FISICA}/\texttt{VIRTUAL}) tipo Oneclick sin capturar, persistir ni exponer PAN completos, CVV ni \texttt{card\_token}.
+    \item \textbf{RF07 - Reseñas Exclusivas para Asistentes Verificados (\texttt{HU-05}):} Solo usuarios con entrada validada en puerta (\texttt{ASISTIDA}) y evento en estado \texttt{REALIZADO} pueden publicar, editar o eliminar su única reseña por recinto (máx. 150 palabras); bloqueado para el propietario del local.
+    \item \textbf{RF08 - Alta de Locales, Documentación Ultraligera y Boletería (\texttt{HU-06}):} El \texttt{HOST} registra su recinto adjuntando ficha técnica de patentes, alcoholes y seguridad con huella criptográfica \textbf{SHA-256} ($< 1\,\text{KB}$), seleccionando modalidad \texttt{NATIVO\_DONDEE}, \texttt{HIBRIDO} o \texttt{EXTERNO}. Las asistencias derivadas externamente se catalogan como \texttt{Asistido (Sin verificación)}.
+    \item \textbf{RF09 - Ciclo de Vida del Evento y Verificación de Aforo Cero (\texttt{HU-07}):} Todo evento transita por \texttt{CREANDO} $\to$ \texttt{APROBADO} $\to$ \texttt{REALIZADO}/\texttt{CANCELADO}. Al llegar a 0 cupos disponibles, el sistema notifica al \texttt{HOST} para confirmar cierre y retirar la burbuja del mapa.
+    \item \textbf{RF10 - Validación de QR en Puerta (\texttt{VALIDADOR}, \texttt{HU-07}):} El personal de puerta asignado a un recinto escanea el QR del asistente y valida la cantidad de cupos, transicionando la entrada de \texttt{VIGENTE} a \texttt{ASISTIDA} sin permitir doble uso.
+    \item \textbf{RF11 - Cancelación y Notificación de Reembolso Externo (\texttt{HU-07}):} Al cancelar un evento, se dispara notificación in-app y correo electrónico desde cuenta administrativa explicando el procedimiento externo de reembolso (sin devoluciones financieras dentro de la app), además de alertar \texttt{Evento Cancelado} al \texttt{ADMIN}.
+    \item \textbf{RF12 - Fiscalización Global de Locales, Aforos y Salud (\texttt{HU-08}):} El \texttt{ADMIN} aprueba o rechaza recintos (\texttt{PENDIENTE}) y eventos (\texttt{CREANDO}) validando obligatoriamente \texttt{evento.aforo\_total <= recinto.aforo\_total}, enviando alertas duales (in-app + Resend) y supervisando PostgreSQL + MongoDB Atlas.
 \end{itemize}
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.75\textwidth]{diagramaSEC.png}
-    \caption{Diagrama de Secuencia Propuesto - Flujo Transaccional de Reserva}
-    \label{fig:diagramaSEC}
+\subsection{Trazabilidad con Historias de Usuario (\texttt{HU-01} a \texttt{HU-08})}
+Todos los requerimientos funcionales fueron refinados y formalizados en 8 Historias de Usuario cerradas (especificación completa disponible en \texttt{Documentos/Historias\_de\_Usuario\_DondeE.md}), resumidas en la Tabla~\ref{tab:trazabilidad-hu}:
+
+\begin{table}[H]
+\centering
+\caption{Trazabilidad de Historias de Usuario (\texttt{HU-01} a \texttt{HU-08}) en la versión Final.}
+\label{tab:trazabilidad-hu}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|l|p{3.2cm}|p{2.3cm}|X|}
+\hline
+\textbf{ID} & \textbf{Título Funcional} & \textbf{Actor Principal} & \textbf{Criterios Clave Implementados} \\
+\hline
+\texttt{HU-01} & Registro y Acceso Inicial & Visitante / Cliente & Alta con email, teléfono opcional o Google OAuth 2.0; \texttt{bcrypt}; sesión JWT exclusiva en cookie \texttt{HttpOnly}; mapa inmediato. \\
+\hline
+\texttt{HU-02} & Exploración Mapa y Gatillo Auth & Cliente / Visitante & Mapa inicial en Valparaíso, Viña del Mar o Santiago; explorar libre; clic en burbuja o perfil abre modal unificado (Login/Registro/Vincular). \\
+\hline
+\texttt{HU-03} & Compra, Redirección y QR & Cliente & Boletería nativa o redirección externa (\textit{Passline}, etc.); 1 QR único por entrada + resumen; entrega Resend $< 60\,\text{s}$; estado \texttt{VIGENTE}. \\
+\hline
+\texttt{HU-04} & Medios de Pago Tokenizados & Cliente & Máx. 5 tarjetas Sandbox (\texttt{FISICA}/\texttt{VIRTUAL}) tipo Oneclick; sin PAN/CVV ni retorno de token al cliente; pago directo o aviso externo. \\
+\hline
+\texttt{HU-05} & Reseñas de Asistencia Verificada & Cliente Verificado & Máx. 150 palabras; 1 reseña editable/eliminable por usuario+recinto; bloqueada al dueño; exige entrada \texttt{ASISTIDA} tras \texttt{REALIZADO}. \\
+\hline
+\texttt{HU-06} & Alta Local, Docs Ligeros y Boletería & Host (Admin Local) & Ficha ultraligera en Vercel (metadatos + hash SHA-256 $< 1$ KB); modo \texttt{NATIVO}, \texttt{HIBRIDO} o \texttt{EXTERNO}; categoría \texttt{Asistido (Sin verificación)}. \\
+\hline
+\texttt{HU-07} & Ciclo Evento y Validación Puerta & Host / Validador & Flujo \texttt{CREANDO} $\to$ \texttt{APROBADO} $\to$ \texttt{REALIZADO}/\texttt{CANCELADO}; check de 0 cupos; QR en puerta; mail de reembolso externo al cancelar. \\
+\hline
+\texttt{HU-08} & Fiscalización Global DondeE & Admin Global & Aprueba/rechaza recintos y eventos (\texttt{aforo\_evento <= aforo\_recinto}); alertas duales in-app + Resend; monitoreo PostgreSQL + MongoDB. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Requerimientos No Funcionales (\texttt{RNF01}--\texttt{RNF06})}
+\begin{itemize}
+    \item \textbf{RNF01 - Rendimiento Geoespacial y Disponibilidad Cloud:} Las consultas geoespaciales sobre MongoDB Atlas (\texttt{2dsphere}) responden en menos de 500 ms. Toda la plataforma opera desplegada en Vercel sin dependencias de \texttt{localhost}.
+    \item \textbf{RNF02 - Seguridad de Sesión y Enmascaramiento SQL:} Autenticación mediante cookies \texttt{HttpOnly; Secure; SameSite=Lax} verificadas contra PostgreSQL; prohibición estricta de exponer contraseñas o tokens JWT en navegador o consola; 100\% de sentencias PostgreSQL ejecutadas con parámetros posicionales (\texttt{\$1, \$2}).
+    \item \textbf{RNF03 - Integridad Transaccional y SLA de Correo:} Las compras y validaciones QR ejecutan transacciones ACID en PostgreSQL con bloqueo de fila (\texttt{FOR UPDATE}) y sincronización inmediata hacia MongoDB Atlas. El despacho vía Resend cumple SLA $< 60\,\text{s}$ y entregabilidad $\ge 99.5\%$.
+    \item \textbf{RNF04 - Ligereza Documental y Tokenización PCI:} Ningún PDF legal pesado ni PAN/CVV bancario se almacena en Vercel/BD; las licencias se verifican por metadatos + SHA-256 ($< 1\,\text{KB}$) y los pagos solo guardan alias, marca y últimos 4 dígitos.
+    \item \textbf{RNF05 - Usabilidad y Accesibilidad (WCAG AA):} Interfaz responsiva móvil/escritorio con relación de contraste $\ge 4.5:1$, reglas de contraseña visibles, errores accionables en español chileno y montos formateados en CLP sin decimales erróneos.
+    \item \textbf{RNF06 - Mantenibilidad y Principios de Diseño:} Backend modularizado siguiendo \textbf{SOLID} (Patrón Adapter en \texttt{IMailProvider}, repositorio dedicado \texttt{PostgresRepository}), \textbf{DRY}, \textbf{KISS} y \textbf{YAGNI}.
+\end{itemize}
+
+\subsection{Diagrama de Casos de Uso y Diagramas de Secuencia del Sistema}
+
+Para cubrir de forma exhaustiva todas las secciones operativas y actores del sistema en la entrega Final, la Figura~\ref{fig:diagramaCU} detalla el Diagrama de Casos de Uso completo y las Figuras~\ref{fig:sec-auth-mapa}, \ref{fig:diagramaSEC}, \ref{fig:sec-validador-resena} y \ref{fig:sec-host-admin} representan los 4 diagramas de secuencia detallados por módulo de la aplicación.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    actor/.style={rectangle, draw=blue!70!black, fill=blue!7, rounded corners=3pt, thick, align=center, minimum width=2.45cm, minimum height=0.85cm, drop shadow},
+    uc/.style={ellipse, draw=teal!75!black, fill=teal!6, thick, align=center, text width=3.55cm, inner sep=3.5pt},
+    sys/.style={rectangle, draw=black!60, thick, rounded corners=6pt, inner sep=10pt, fill=black!1},
+    rel/.style={-{Stealth[length=2mm]}, thick, draw=black!65},
+    dep/.style={-{Stealth[length=2mm]}, dashed, draw=purple!70!black}
+]
+    % Actors left
+    \node[actor] (cli) at (-6.2, 2.7) {\textit{<<actor>>}\\\textbf{Cliente}\\(\texttt{CLIENTE})};
+    \node[actor] (val) at (-6.2, -2.7) {\textit{<<actor>>}\\\textbf{Validador Puerta}\\(\texttt{VALIDADOR})};
+
+    % Actors right
+    \node[actor] (host) at (6.2, 2.7) {\textit{<<actor>>}\\\textbf{Admin. de Local}\\(\texttt{HOST})};
+    \node[actor] (adm) at (6.2, -2.7) {\textit{<<actor>>}\\\textbf{Admin. Global}\\(\texttt{ADMIN})};
+
+    % Use Cases inside system
+    \node[uc] (uc1) at (-1.85, 4.1) {\textbf{CU01}: Explorar Mapa (Valpo/Viña/Stgo) y Auth Cookie/Google};
+    \node[uc] (uc8) at (2.05, 4.1) {\textbf{CU02}: Gestionar Medios de Pago Tokenizados ($\le 5$)};
+    \node[uc] (uc2) at (-1.85, 1.7) {\textbf{CU03}: Reservar (Nativo/Externo) y Recibir QR Resend};
+    \node[uc] (uc3) at (2.05, 1.7) {\textbf{CU04}: Alta Local + Docs SHA-256 y Boletería};
+    \node[uc] (uc4) at (-1.85, -0.9) {\textbf{CU05}: Escanear QR en Puerta (\texttt{VIGENTE}$\to$\texttt{ASISTIDA})};
+    \node[uc] (uc6) at (2.05, -0.9) {\textbf{CU06}: Ciclo Evento, Aforo 0 y Cancelación};
+    \node[uc] (uc5) at (-1.85, -3.5) {\textbf{CU07}: Publicar Reseña Verificada ($\le 150$ pal.)};
+    \node[uc] (uc7) at (2.05, -3.5) {\textbf{CU08}: Auditar Locales, Aforo y Salud Híbrida};
+
+    \begin{scope}[on background layer]
+        \node[sys, fit=(uc1)(uc8)(uc2)(uc3)(uc4)(uc6)(uc5)(uc7), label=above:{\textbf{Sistema DondeE --- Casos de Uso Finales}}] (box) {};
+    \end{scope}
+
+    % Actor associations
+    \draw[rel] (cli) -- (uc1);
+    \draw[rel] (cli) |- (uc8);
+    \draw[rel] (cli) -- (uc2);
+    \draw[rel] (cli) |- (uc5);
+    \draw[rel] (val) -- (uc4);
+    \draw[rel] (host) |- (uc1);
+    \draw[rel] (host) -- (uc3);
+    \draw[rel] (host) -- (uc6);
+    \draw[rel] (adm) -- (uc7);
+
+    % Inter-UC relationships
+    \draw[dep] (uc2) -- node[above, font=\tiny] {\textit{<<extend>>}} (uc8);
+    \draw[dep] (uc5) -- node[left, font=\tiny] {\textit{<<include>>}} (uc4);
+    \draw[dep] (uc6) -- node[right, font=\tiny] {\textit{<<include>>}} (uc7);
+    \draw[dep] (uc6) -- node[right, font=\tiny] {\textit{<<precede>>}} (uc3);
+\end{tikzpicture}
+\caption{Diagrama de Casos de Uso Final --- Actores RBAC (\texttt{CLIENTE}, \texttt{HOST}, \texttt{VALIDADOR}, \texttt{ADMIN}) y relaciones UML.}
+\label{fig:diagramaCU}
 \end{figure}
 
-\subsection{Cambios Respecto de la Propuesta Inicial}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    part/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=2pt, thick, align=center, minimum width=2.45cm, minimum height=0.8cm},
+    msg/.style={-{Stealth[length=2mm]}, thick, draw=black!80},
+    ret/.style={-{Stealth[length=2mm]}, dashed, thick, draw=teal!70!black},
+    life/.style={dashed, draw=gray!65, thick}
+]
+    \node[part] (usr) at (0,0) {\textbf{Usuario / Mapa}\\(Leaflet SPA)};
+    \node[part] (auth) at (3.6,0) {\textbf{AuthModal}\\(Login/OAuth/Vinc.)};
+    \node[part] (api) at (7.3,0) {\textbf{Backend Auth}\\(Express + JWT)};
+    \node[part] (pg) at (10.9,0) {\textbf{PostgreSQL}\\(SQL \texttt{\$1,\$2})};
+    \node[part] (mdb) at (14.1,0) {\textbf{Mongo Atlas}\\(\texttt{2dsphere})};
 
-En concordancia con el avance y los aprendizajes técnicos obtenidos entre la propuesta preliminar y la Entrega 2, se formalizaron los siguientes cambios estructurales:
+    \foreach \x in {0, 3.6, 7.3, 10.9, 14.1} {
+        \draw[life] (\x, -0.45) -- (\x, -6.9);
+    }
+
+    \draw[msg] (0,-1.0) -- node[above, font=\tiny] {1. \texttt{GET /api/venues/near?lng\&lat}} (14.1,-1.0);
+    \draw[ret] (14.1,-1.55) -- node[above, font=\tiny] {2. Burbujas \texttt{APROBADO} (Valpo/Viña/Stgo)} (0,-1.55);
+    \draw[msg] (0,-2.15) -- node[above, font=\tiny] {3. Clic en burbuja o perfil sin cookie} (3.6,-2.15);
+    \draw[msg] (3.6,-2.75) -- node[above, font=\tiny] {4. \texttt{POST /api/auth/login} o \texttt{/google}} (7.3,-2.75);
+    \draw[msg] (7.3,-3.35) -- node[above, font=\tiny] {5. \texttt{SELECT ... WHERE email = \$1}} (10.9,-3.35);
+    \draw[ret] (10.9,-3.95) -- node[above, font=\tiny] {6. Usuario válido (\texttt{bcrypt.compare})} (7.3,-3.95);
+    \draw[ret] (7.3,-4.55) -- node[above, font=\tiny] {7. \texttt{200 OK + Set-Cookie: dondee\_session (HttpOnly)}} (0,-4.55);
+    \draw[msg] (0,-5.2) -- node[above, font=\tiny] {8. Clic en burbuja con sesión activa} (7.3,-5.2);
+    \draw[msg] (7.3,-5.8) -- node[above, font=\tiny] {9. Consulta ficha, cupos en vivo y reseñas} (14.1,-5.8);
+    \draw[ret] (14.1,-6.4) -- node[above, font=\tiny] {10. Despliega ficha completa del local} (0,-6.4);
+\end{tikzpicture}
+\caption{Diagrama de Secuencia 1 --- Exploración de Mapa (\texttt{HU-02}) y Autenticación Segura con Cookie \texttt{HttpOnly} / Google OAuth (\texttt{HU-01}).}
+\label{fig:sec-auth-mapa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    part/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=2pt, thick, align=center, minimum width=2.35cm, minimum height=0.8cm},
+    msg/.style={-{Stealth[length=2mm]}, thick, draw=black!80},
+    ret/.style={-{Stealth[length=2mm]}, dashed, thick, draw=teal!70!black},
+    life/.style={dashed, draw=gray!65, thick}
+]
+    \node[part] (cli) at (0,0) {\textbf{Cliente SPA}\\(React + Cookie)};
+    \node[part] (api) at (3.6,0) {\textbf{Backend API}\\(JWT + Validar)};
+    \node[part] (pg) at (7.2,0) {\textbf{PostgreSQL}\\(SQL \texttt{\$1,\$2})};
+    \node[part] (mdb) at (10.6,0) {\textbf{Mongo Atlas}\\(Catálogo/Geo)};
+    \node[part] (res) at (13.6,0) {\textbf{Resend API}\\(Email QR)};
+
+    \foreach \x in {0, 3.6, 7.2, 10.6, 13.6} {
+        \draw[life] (\x, -0.45) -- (\x, -7.8);
+    }
+
+    \draw[msg] (0,-1.0) -- node[above, font=\tiny] {1. \texttt{POST /api/reservations} + Cookie \texttt{HttpOnly}} (3.6,-1.0);
+    \draw[msg] (3.6,-1.6) -- node[above, font=\tiny] {2. Verifica JWT y \texttt{rol} en BD (\texttt{\$1})} (7.2,-1.6);
+    \draw[msg] (3.6,-2.3) -- node[above, font=\tiny] {3. \texttt{BEGIN}; \texttt{SELECT aforo ... FOR UPDATE}} (7.2,-2.3);
+    \draw[ret] (7.2,-2.9) -- node[above, font=\tiny] {4. \texttt{aforo\_disponible >= cantidad}} (3.6,-2.9);
+    \draw[msg] (3.6,-3.6) -- node[above, font=\tiny] {5. \texttt{UPDATE evento}, \texttt{INSERT reserva + entrada\_qr}} (7.2,-3.6);
+    \draw[ret] (7.2,-4.2) -- node[above, font=\tiny] {6. \texttt{COMMIT} ACID + códigos QR} (3.6,-4.2);
+    \draw[msg] (3.6,-4.9) -- node[above, font=\tiny] {7. Sync \texttt{\$inc aforo\_disponible} + snapshot} (10.6,-4.9);
+    \draw[ret] (10.6,-5.5) -- node[above, font=\tiny] {8. OK (aforo 0? avisa a \texttt{HOST})} (3.6,-5.5);
+    \draw[msg, draw=orange!80!black] (3.6,-6.2) -- node[above, font=\tiny] {9. \texttt{sendReservationConfirmation(QR)}} (13.6,-6.2);
+    \draw[ret] (3.6,-6.8) -- node[above, font=\tiny] {10. \texttt{201 Created} + Tickets en Billetera} (0,-6.8);
+    \draw[ret, draw=orange!80!black] (13.6,-7.4) -- node[above, font=\tiny] {11. Entrega Email QR ($< 60\,\text{s}$)} (0,-7.4);
+\end{tikzpicture}
+\caption{Diagrama de Secuencia 2 --- Reserva Transaccional, Medios de Pago y Despacho QR Resend (\texttt{HU-03} y \texttt{HU-04}).}
+\label{fig:diagramaSEC}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    part/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=2pt, thick, align=center, minimum width=2.45cm, minimum height=0.8cm},
+    msg/.style={-{Stealth[length=2mm]}, thick, draw=black!80},
+    ret/.style={-{Stealth[length=2mm]}, dashed, thick, draw=teal!70!black},
+    life/.style={dashed, draw=gray!65, thick}
+]
+    \node[part] (val) at (0,0) {\textbf{Validador Puerta}\\(\texttt{VALIDADOR})};
+    \node[part] (cli) at (3.6,0) {\textbf{Asistente}\\(\texttt{CLIENTE})};
+    \node[part] (api) at (7.3,0) {\textbf{Backend API}\\(Validar + Reviews)};
+    \node[part] (pg) at (10.9,0) {\textbf{PostgreSQL}\\(SQL \texttt{\$1,\$2})};
+    \node[part] (mdb) at (14.1,0) {\textbf{Mongo Atlas}\\(\texttt{resenas[]})};
+
+    \foreach \x in {0, 3.6, 7.3, 10.9, 14.1} {
+        \draw[life] (\x, -0.45) -- (\x, -6.5);
+    }
+
+    \draw[msg] (3.6,-0.95) -- node[above, font=\tiny] {1. Presenta QR único en puerta} (0,-0.95);
+    \draw[msg] (0,-1.55) -- node[above, font=\tiny] {2. \texttt{POST /api/validator/scan \{codigo\_qr\}}} (7.3,-1.55);
+    \draw[msg] (7.3,-2.15) -- node[above, font=\tiny] {3. Valida recinto y \texttt{UPDATE estado='ASISTIDA'}} (10.9,-2.15);
+    \draw[ret] (10.9,-2.7) -- node[above, font=\tiny] {4. Cupos confirmados (\texttt{200 OK})} (0,-2.7);
+    \draw[msg] (3.6,-3.55) -- node[above, font=\tiny] {5. Tras evento \texttt{REALIZADO}: \texttt{POST /api/reviews}} (7.3,-3.55);
+    \draw[msg] (7.3,-4.15) -- node[above, font=\tiny] {6. Verifica \texttt{ASISTIDA}, no dueño y $\le 150$ pal.} (10.9,-4.15);
+    \draw[ret] (10.9,-4.75) -- node[above, font=\tiny] {7. \texttt{INSERT resena} exitoso} (7.3,-4.75);
+    \draw[msg] (7.3,-5.35) -- node[above, font=\tiny] {8. \texttt{\$push resenas[]} y recálculo \texttt{rating}} (14.1,-5.35);
+    \draw[ret] (14.1,-6.0) -- node[above, font=\tiny] {9. \texttt{201 Created} --- Reseña Verificada visible} (3.6,-6.0);
+\end{tikzpicture}
+\caption{Diagrama de Secuencia 3 --- Validación QR en Puerta (\texttt{VALIDADOR}) y Reseña de Asistencia Verificada (\texttt{HU-05} y \texttt{HU-07}).}
+\label{fig:sec-validador-resena}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    part/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=2pt, thick, align=center, minimum width=2.4cm, minimum height=0.8cm},
+    msg/.style={-{Stealth[length=2mm]}, thick, draw=black!80},
+    ret/.style={-{Stealth[length=2mm]}, dashed, thick, draw=teal!70!black},
+    life/.style={dashed, draw=gray!65, thick}
+]
+    \node[part] (host) at (0,0) {\textbf{Admin. Local}\\(\texttt{HOST})};
+    \node[part] (adm) at (3.6,0) {\textbf{Admin. Global}\\(\texttt{ADMIN})};
+    \node[part] (api) at (7.3,0) {\textbf{Backend API}\\(Host/Admin)};
+    \node[part] (pg) at (10.8,0) {\textbf{PostgreSQL}\\(Docs/Estados)};
+    \node[part] (res) at (13.9,0) {\textbf{Resend + App}\\(Notif/Mail)};
+
+    \foreach \x in {0, 3.6, 7.3, 10.8, 13.9} {
+        \draw[life] (\x, -0.45) -- (\x, -6.7);
+    }
+
+    \draw[msg] (0,-1.0) -- node[above, font=\tiny] {1. \texttt{POST /api/host/venues} (ficha SHA-256 + boletería)} (7.3,-1.0);
+    \draw[msg] (7.3,-1.6) -- node[above, font=\tiny] {2. Guarda \texttt{PENDIENTE} + \texttt{POST /host/events} (\texttt{CREANDO})} (10.8,-1.6);
+    \draw[msg] (3.6,-2.35) -- node[above, font=\tiny] {3. \texttt{PATCH /api/admin/events/:id/validate}} (7.3,-2.35);
+    \draw[msg] (7.3,-2.95) -- node[above, font=\tiny] {4. Verifica \texttt{evento.aforo <= recinto.aforo} $\to$ \texttt{APROBADO}} (10.8,-2.95);
+    \draw[msg, draw=orange!80!black] (7.3,-3.6) -- node[above, font=\tiny] {5. Alerta dual (in-app + Resend) al \texttt{HOST}} (0,-3.6);
+    \draw[msg] (0,-4.45) -- node[above, font=\tiny] {6. Excepción: \texttt{PATCH /host/events/:id/status} (\texttt{CANCELADO})} (7.3,-4.45);
+    \draw[msg, draw=red!75!black] (7.3,-5.15) -- node[above, font=\tiny] {7. Email asistentes: instrucciones de reembolso externo} (13.9,-5.15);
+    \draw[ret, draw=red!75!black] (7.3,-5.9) -- node[above, font=\tiny] {8. Alerta crítica in-app \texttt{"Evento Cancelado"} al \texttt{ADMIN}} (3.6,-5.9);
+\end{tikzpicture}
+\caption{Diagrama de Secuencia 4 --- Gestión de Local (\texttt{HOST}), Validación de Aforo (\texttt{ADMIN}) y Cancelación con Reembolso Externo (\texttt{HU-06}--\texttt{HU-08}).}
+\label{fig:sec-host-admin}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    node distance=1.3cm and 1.4cm,
+    st/.style={rectangle, draw=black!75, rounded corners=5pt, thick, align=center, fill=blue!6, inner sep=6pt, minimum width=2.6cm, drop shadow},
+    okst/.style={st, fill=green!10, draw=green!60!black},
+    warnst/.style={st, fill=orange!10, draw=orange!75!black},
+    errst/.style={st, fill=red!8, draw=red!70!black},
+    tr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
+]
+    \node[warnst] (cre) {\textbf{\texttt{CREANDO}}\\Creado por \texttt{HOST}};
+    \node[okst, right=1.8cm of cre] (apr) {\textbf{\texttt{APROBADO}}\\Aprobado \texttt{ADMIN}\\(\texttt{aforo <= local})};
+    \node[okst, right=1.9cm of apr] (rea) {\textbf{\texttt{REALIZADO}}\\Confirmado \texttt{HOST}\\Habilita \texttt{HU-05}};
+    \node[errst, below=1.4cm of apr] (can) {\textbf{\texttt{CANCELADO}}\\Email Reembolso Externo\\+ Alerta a \texttt{ADMIN}};
+    \node[errst, below=1.4cm of cre] (rej) {\textbf{\texttt{RECHAZADO}}\\Motivo de \texttt{ADMIN}};
+
+    \draw[tr] (cre) -- node[above, font=\tiny] {\texttt{ADMIN} valida} (apr);
+    \draw[tr] (cre) -- node[left, font=\tiny] {Falla parámetro} (rej);
+    \draw[tr] (apr) -- node[above, font=\tiny] {Fin evento} (rea);
+    \draw[tr] (apr) -- node[right, font=\tiny] {Cancela \texttt{HOST}} (can);
+    \draw[tr] (cre) -- node[above, sloped, font=\tiny] {Cancela} (can);
+\end{tikzpicture}
+\caption{Máquina de Estados del Ciclo de Vida de Eventos (\texttt{HU-07} y \texttt{HU-08}).}
+\label{fig:ciclo-estados}
+\end{figure}
+
+\subsection{Evolución Histórica de la Propuesta}
+
+La Tabla y síntesis siguiente documentan la progresión técnica del proyecto desde la Entrega 1 hasta la versión \textbf{Final}:
 
 \begin{enumerate}
-    \item \textbf{Transición del Motor a MongoDB NoSQL (Entrega 2):} \\
-    La propuesta original planteaba un backend centrado en PostgreSQL tradicional. En esta entrega, la persistencia operativa se migró a MongoDB Atlas Cluster. La justificación técnica radica en que el 85\% de la carga operativa de DondeE son lecturas geoespaciales concurrentes en el mapa. Agrupar la información del local, su ubicación GeoJSON y sus reseñas en un modelo documental redujo la latencia y eliminó los bloqueos de lectura propios de los esquemas relacionales tradicionales.
-    
-    \item \textbf{Incorporación Formal de la Gestión de Recintos y Fiscalización de Patentes (RF06 y RF07):} \\
-    En la concepción inicial los recintos se asumían precargados. Se amplió el modelo para permitir que los dueños de locales (Hosts) registren sus propios recintos con su documentación municipal, y que el Administrador disponga de un módulo de auditoría de patentes antes de habilitar publicaciones, blindando legalmente la plataforma contra eventos clandestinos.
-
-    \item \textbf{Alineación Estricta de Filtros de Búsqueda:} \\
-    Se unificaron los criterios entre el requerimiento RF03 y el caso de uso CU01, formalizando con exactitud los 2 filtros mandatorios (GPS y radio de búsqueda) y los 4 filtros opcionales (categoría, precio, fecha y calificación).
-
-    \item \textbf{Optimización del Control de Aforo con Descuento Atómico Directo:} \\
-    Inicialmente se propuso recalcular la disponibilidad contando todas las reservas históricas. Para evitar consultas costosas sobre tablas en crecimiento, se incorporó el atributo persistente \texttt{aforo\_disponible} tanto en SQL como en el documento BSON de \texttt{eventos}, descontándolo mediante operaciones atómicas en cada reserva.
+    \item \textbf{Etapa 1 (Modelo Relacional + PostGIS):} Normalización en 3FN en PostgreSQL con restricciones ACID e índices espaciales \texttt{GiST}.
+    \item \textbf{Entrega 2 (Modelo Documental NoSQL):} Diseño en MongoDB Atlas (\texttt{recintos} con \texttt{resenas[]} embebidas, \texttt{eventos}, \texttt{usuarios}, \texttt{reservas}) y conversión GeoJSON \texttt{2dsphere}.
+    \item \textbf{Control 3 (Arquitectura Cloud + Resend):} Selección cuantitativa de Vercel + PostgreSQL Cloud + MongoDB Atlas + \textbf{Resend} con Patrón Adapter (\texttt{IMailProvider}) garantizando entregas QR en $< 60\,\text{s}$.
+    \item \textbf{Versión Final (Integración Completa, Seguridad y \texttt{HU-01}--\texttt{HU-08}):}
+    \begin{itemize}
+        \item Conexión simultánea activa a \textbf{PostgreSQL Cloud} (SQL parametrizado \texttt{\$1,\$2}) y \textbf{MongoDB Atlas}.
+        \item Seguridad endurecida mediante \textbf{JWT en cookie \texttt{HttpOnly}}, eliminación de selectores simulados sin contraseña, integración de Google OAuth 2.0 y tarjetas tokenizadas sin PAN/CVV.
+        \item Nuevos flujos completos de negocio: documentación ultraligera SHA-256 en Vercel, modalidades \texttt{NATIVO\_DONDEE}/\texttt{HIBRIDO}/\texttt{EXTERNO} con categoría \texttt{Asistido (Sin verificación)}, rol operativo \texttt{VALIDADOR}, máquina de estados de eventos con notificación de reembolso externo y reseñas restringidas a asistentes verificados.
+    \end{itemize}
 \end{enumerate}
 
 \newpage
-\section{Modelo de Datos NoSQL y Migración desde el Esquema Relacional}
+\section{Arquitectura de Persistencia Híbrida y Modelo NoSQL}
 
-\subsection{Estrategia de Migración y Modelo Documental en MongoDB Atlas}
+\subsection{Estrategia Híbrida Simultánea: PostgreSQL Cloud + MongoDB Atlas}
 
-En atención a los requerimientos de la Entrega 2, el sistema migró completamente su persistencia desde el esquema relacional hacia un modelo documental NoSQL implementado sobre \textbf{MongoDB Atlas} (Cluster 7.0+). 
+En atención a los requerimientos finales del proyecto, \textbf{DondeE conecta y opera simultáneamente ambos motores de base de datos}:
+\begin{itemize}
+    \item \textbf{PostgreSQL (Capa Transaccional y de Identidad):} Resuelve autenticación (verificación de JWT contra usuario en BD), billetera de tarjetas tokenizadas (\texttt{medio\_pago\_usuario}), documentos legales con huella SHA-256 (\texttt{documentacion\_recinto}), estados del ciclo de vida del evento (\texttt{evento}), reservas con bloqueo pesimista (\texttt{reserva}), boletos individuales (\texttt{entrada\_qr}), notificaciones (\texttt{notificacion}) y control de unicidad de reseñas verificadas (\texttt{resena}).
+    \item \textbf{MongoDB Atlas (Capa Geoespacial, Lectura Rápida y Analítica):} Mantiene sincronizadas las 4 colecciones documentales (\texttt{recintos}, \texttt{eventos}, \texttt{usuarios}, \texttt{reservas}) aprovechando los \textbf{patrones de acceso} de la aplicación:
+\end{itemize}
 
-A diferencia de un traspaso mecánico y directo de tablas relacionales a colecciones idénticas (lo cual representaría un anti-patrón de diseño en bases de datos orientadas a documentos), el modelo documental de DondeE fue diseñado a partir de los \textbf{patrones de acceso principales (\textit{Application Access Patterns})} de la aplicación web.
-
-El sistema consolida la información en \textbf{4 colecciones principales} en MongoDB Atlas:
 \begin{enumerate}
-    \item \texttt{recintos}: Almacena los locales comerciales validados, sus coordenadas espaciales GeoJSON (\texttt{Point}) y contiene el arreglo embebido de reseñas sociales (\texttt{resenas[]}) junto con los agregados de calificación calculados, eliminando la necesidad de una tabla externa de reseñas.
-    \item \texttt{eventos}: Contiene la cartelera de eventos activos con su horario, precio, aforo remanente y una referencia extendida con snapshot inmutable del recinto albergador.
-    \item \texttt{usuarios}: Centraliza las cuentas de clientes, hosts comerciales y administradores con credenciales seguras (contraseñas protegidas con hash bcrypt).
-    \item \texttt{reservas}: Registra las transacciones comerciales y comprobantes de tickets emitidos, incorporando un snapshot histórico inmutable de los datos del evento al momento de la compra.
+    \item \texttt{recintos}: Almacena los locales comerciales aprobados o en revisión, sus coordenadas GeoJSON (\texttt{Point}), su modalidad de boletería (\texttt{modalidad\_entradas}), metadatos documentales y el arreglo embebido de reseñas verificadas (\texttt{resenas[]}) junto con los agregados de calificación calculados.
+    \item \texttt{eventos}: Contiene la cartelera con estado operativo (\texttt{CREANDO}, \texttt{APROBADO}, \texttt{REALIZADO}, \texttt{CANCELADO}), horario UTC normalizado, precio, aforo remanente y snapshot geográfico del recinto albergador.
+    \item \texttt{usuarios}: Proyección no sensible sincronizada de cuentas (\texttt{CLIENTE}, \texttt{HOST}, \texttt{VALIDADOR}, \texttt{ADMIN}) con soporte de proveedor (\texttt{LOCAL}/\texttt{GOOGLE}) y teléfono opcional.
+    \item \texttt{reservas}: Registra transacciones nativas e híbridas y registros de \texttt{Asistido (Sin verificación)}, incorporando el snapshot inmutable de compra (\texttt{compra\_snapshot}) y los códigos QR generados.
 \end{enumerate}
 
 \subsection{Matriz de Decisiones de Modelado: Relación por Relación}
@@ -299,13 +567,13 @@ La Tabla~\ref{tab:consultas-coleccion} formaliza qué consulta principal y qué 
 \hline
 \textbf{Colección} & \textbf{Endpoints Resueltos} & \textbf{Consulta Principal y Operación de Negocio} \\
 \hline
-\texttt{recintos} & \texttt{GET /api/venues} \newline \texttt{GET /api/venues/near} \newline \texttt{GET /api/venues/top-rated} \newline \texttt{POST /api/reviews} & Búsqueda geoespacial por radio de proximidad (\texttt{\$near}), ranking de popularidad según promedio de calificación y adición atómica de reseñas con recálculo de puntuación. \\
+\texttt{recintos} & \texttt{GET /api/venues} \newline \texttt{GET /api/venues/near} \newline \texttt{GET /api/venues/top-rated} \newline \texttt{POST /api/reviews} & Búsqueda geoespacial (\texttt{\$near}), ranking de popularidad, modalidad de boletería y adición atómica de reseñas verificadas con recálculo de puntuación. \\
 \hline
-\texttt{eventos} & \texttt{GET /api/events} \newline \texttt{GET /api/search} \newline \texttt{GET /api/events/almost-sold-out} & Exploración de cartelera filtrada por fecha y género musical, búsqueda multi-entidad textual y alerta preventiva de eventos con aforo crítico ($\le 20\%$). \\
+\texttt{eventos} & \texttt{GET /api/events} \newline \texttt{GET /api/search} \newline \texttt{GET /api/events/almost-sold-out} & Cartelera activa (\texttt{estado\_evento = 'APROBADO'}), búsqueda multi-entidad textual y alerta preventiva de aforo crítico ($\le 20\%$). \\
 \hline
-\texttt{usuarios} & \texttt{GET /api/users} \newline \texttt{POST /api/auth/login} \newline \texttt{GET /api/users/inactive} & Autenticación segura de credenciales, control de roles (RBAC) y detección analítica de cuentas registradas sin reservas efectivas. \\
+\texttt{usuarios} & \texttt{POST /api/auth/login} \newline \texttt{POST /api/auth/google} \newline \texttt{GET /api/users/inactive} & Sincronización de identidad RBAC (\texttt{CLIENTE}, \texttt{HOST}, \texttt{VALIDADOR}, \texttt{ADMIN}) y analítica de cuentas sin compras. \\
 \hline
-\texttt{reservas} & \texttt{POST /api/reservations} \newline \texttt{GET /api/reservations/my} \newline \texttt{GET /api/analytics/venues-summary} & Emisión transaccional de tickets con descuento atómico de aforo, consulta de billetera digital y agregaciones de ingresos recaudados. \\
+\texttt{reservas} & \texttt{POST /api/reservations} \newline \texttt{GET /api/reservations/my} \newline \texttt{GET /api/analytics/venues-summary} & Emisión transaccional de boletos QR o redirección (\textit{Asistido sin verificación}), billetera digital y agregaciones de ingresos. \\
 \hline
 \end{tabularx}
 \end{table}
@@ -314,7 +582,7 @@ La Tabla~\ref{tab:consultas-coleccion} formaliza qué consulta principal y qué 
 
 A continuación se presentan ejemplos representativos extraídos directamente del dataset oficial de Valparaíso y Viña del Mar generado para el proyecto, utilizando formato Extended JSON v2:
 
-\subsubsection{Colección \texttt{recintos} (con Reseñas Embebidas)}
+\subsubsection{Colección \texttt{recintos} (con Reseñas Verificadas Embebidas y Boletería)}
 \begin{lstlisting}[language=json]
 {
   "_id": { "$oid": "67069b12a01b4c0001000001" },
@@ -323,6 +591,9 @@ A continuación se presentan ejemplos representativos extraídos directamente de
   "direccion": "Blanco 1386, Valparaiso",
   "patente_municipal": "PAT-VALP-001",
   "estado_validacion": "APROBADO",
+  "modalidad_entradas": "HIBRIDO",
+  "url_boleteria_externa": "https://www.passline.com/sitio/club-el-huevo",
+  "aforo_maximo_local": 500,
   "ubicacion": {
     "type": "Point",
     "coordinates": [-71.6245, -33.0425]
@@ -337,21 +608,12 @@ A continuación se presentan ejemplos representativos extraídos directamente de
     {
       "id_resena": { "$numberLong": "1" },
       "calificacion": 5,
-      "comentario": "Los 3 pisos de El Huevo nunca defraudan. El sotano de techno es insuperable en la Quinta Region.",
+      "comentario": "Los 3 pisos de El Huevo nunca defraudan. Control rapido con el QR.",
+      "verificada_asistencia": true,
       "fecha": { "$date": "2026-10-18T03:30:00.000Z" },
       "usuario": {
         "id_usuario": { "$numberLong": "2" },
         "nombre": "Diego Silva"
-      }
-    },
-    {
-      "id_resena": { "$numberLong": "2" },
-      "calificacion": 5,
-      "comentario": "Excelente control de aforo en la entrada, la aplicacion funciono perfecto con el QR.",
-      "fecha": { "$date": "2026-10-19T04:15:00.000Z" },
-      "usuario": {
-        "id_usuario": { "$numberLong": "1" },
-        "nombre": "Valentina Morales"
       }
     }
   ]
@@ -364,10 +626,11 @@ A continuación se presentan ejemplos representativos extraídos directamente de
   "_id": { "$oid": "67069b12a01b4c0002000001" },
   "id_evento": { "$numberLong": "1" },
   "titulo": "Noche Estelar en Club El Huevo",
-  "descripcion": "Evento principal de fin de semana con produccion especial de Club El Huevo en sus tres ambientes.",
+  "descripcion": "Evento principal de fin de semana en tres ambientes.",
   "fecha_hora": { "$date": "2026-11-14T01:30:00.000Z" },
   "precio_entrada": { "$numberDecimal": "8000.00" },
   "categoria_musical": "Hits & Bailable",
+  "estado_evento": "APROBADO",
   "aforo_total": 250,
   "aforo_disponible": 35,
   "id_recinto": { "$numberLong": "1" },
@@ -389,12 +652,13 @@ A continuación se presentan ejemplos representativos extraídos directamente de
   "id_usuario": { "$numberLong": "1" },
   "nombre": "Valentina Morales",
   "email": "valen.morales@gmail.com",
-  "password_hash": "$2b$10$wK8rPuXqJ8i1wYZLmN6xEOY9XqLpNm1kZ8V7mJ4sW2kQpX9yR3bLa",
+  "telefono": "+56987654321",
+  "auth_provider": "LOCAL",
   "rol": "CLIENTE",
   "fecha_registro": { "$date": "2026-09-20T17:30:00.000Z" }
 }
 \end{lstlisting}
-\textit{Nota de seguridad: El atributo \texttt{password\_hash} representa un hash bcrypt real generado con 10 rondas de salt. La API REST excluye explícitamente este atributo en todas las respuestas públicas mediante proyecciones \texttt{\{ password\_hash: 0 \}}.}
+\textit{Nota de seguridad: Las credenciales (\texttt{password\_hash} con bcrypt costo 10 y \texttt{google\_sub}) residen exclusivamente en PostgreSQL. Ninguna respuesta de la API expone hashes, contraseñas ni tokens en navegador o consola.}
 
 \subsubsection{Colección \texttt{reservas}}
 \begin{lstlisting}[language=json]
@@ -403,6 +667,8 @@ A continuación se presentan ejemplos representativos extraídos directamente de
   "id_reserva": { "$numberLong": "1" },
   "fecha_reserva": { "$date": "2026-10-19T22:55:48.616Z" },
   "estado_pago": "PAGADO",
+  "estado_asistencia": "VIGENTE",
+  "tipo_registro": "DONDEE_VERIFICABLE",
   "cantidad_entradas": 2,
   "total_pagado": { "$numberDecimal": "16000.00" },
   "id_usuario": { "$numberLong": "1" },
@@ -416,6 +682,56 @@ A continuación se presentan ejemplos representativos extraídos directamente de
   }
 }
 \end{lstlisting}
+
+\subsection{Especificación de Tipos de Datos de Atributos JSON/BSON Finales}
+Para cumplir estrictamente el modelado documental final, la Tabla~\ref{tab:tipos-json-final} detalla el esquema completo y los tipos de datos exactos de cada atributo en las cuatro colecciones NoSQL productivas:
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{xltabular}{\textwidth}{|l|p{4.0cm}|p{2.9cm}|X|}
+\caption{Diccionario de atributos y tipos de datos JSON/BSON finales en MongoDB Atlas.} \label{tab:tipos-json-final} \\
+\hline
+\textbf{Colección} & \textbf{Atributo} & \textbf{Tipo JSON / BSON} & \textbf{Restricción / Dominio} \\
+\hline
+\endfirsthead
+\multicolumn{4}{c}{{\bfseries Continuación de la Tabla \ref{tab:tipos-json-final} -- Tipos de Datos JSON/BSON Finales}} \\
+\hline
+\textbf{Colección} & \textbf{Atributo} & \textbf{Tipo JSON / BSON} & \textbf{Restricción / Dominio} \\
+\hline
+\endhead
+\hline
+\multicolumn{4}{r}{\footnotesize\textit{Continúa en la siguiente página...}} \\
+\endfoot
+\hline
+\endlastfoot
+\texttt{recintos} & \texttt{\_id} / \texttt{id\_recinto} & \texttt{ObjectId} / \texttt{NumberLong} & Clave nativa BSON y clave de negocio única (64 bits). \\ \hline
+\texttt{recintos} & \texttt{nombre\_local}, \texttt{direccion}, \texttt{patente\_municipal} & \texttt{String} & Obligatorios; índice de texto en español. \\ \hline
+\texttt{recintos} & \texttt{estado\_validacion} & \texttt{String (Enum)} & \texttt{PENDIENTE} | \texttt{APROBADO} | \texttt{RECHAZADO}. \\ \hline
+\texttt{recintos} & \texttt{modalidad\_entradas} & \texttt{String (Enum)} & \texttt{NATIVO\_DONDEE} | \texttt{HIBRIDO} | \texttt{EXTERNO}. \\ \hline
+\texttt{recintos} & \texttt{url\_boleteria\_externa} & \texttt{String | Null} & URL HTTPS oficial (si \texttt{HIBRIDO} o \texttt{EXTERNO}). \\ \hline
+\texttt{recintos} & \texttt{aforo\_maximo\_local} & \texttt{NumberInt} & Capacidad máxima autorizada ($> 0$). \\ \hline
+\texttt{recintos} & \texttt{ubicacion} & \texttt{GeoJSON Point} & \texttt{\{type:"Point", coordinates:[lng,lat]\}}, índice \texttt{2dsphere}. \\ \hline
+\texttt{recintos} & \texttt{rating}, \texttt{reviews\_count} & \texttt{Double}, \texttt{NumberInt} & Promedio ($0.0$--$5.0$) y total de reseñas verificadas. \\ \hline
+\texttt{recintos} & \texttt{resenas[]} & \texttt{Array<Object>} & Subdocumentos con \texttt{calificacion} (1--5), \texttt{comentario} ($\le 150$ pal.), \texttt{verificada\_asistencia} (\texttt{Boolean}), \texttt{fecha} (\texttt{Date}) y \texttt{usuario\{id,nombre\}}. \\ \hline
+\texttt{eventos} & \texttt{id\_evento}, \texttt{id\_recinto} & \texttt{NumberLong} & Identificador único de evento y recinto anfitrión. \\ \hline
+\texttt{eventos} & \texttt{titulo}, \texttt{descripcion}, \texttt{categoria\_musical} & \texttt{String} & Metadatos de cartelera en español. \\ \hline
+\texttt{eventos} & \texttt{fecha\_hora} & \texttt{Date (ISO UTC)} & Normalizado desde \texttt{America/Santiago} a UTC. \\ \hline
+\texttt{eventos} & \texttt{precio\_entrada} & \texttt{Decimal128} & Monto exacto en CLP ($\ge 0.00$). \\ \hline
+\texttt{eventos} & \texttt{estado\_evento} & \texttt{String (Enum)} & \texttt{CREANDO} | \texttt{APROBADO} | \texttt{REALIZADO} | \texttt{CANCELADO} | \texttt{RECHAZADO}. \\ \hline
+\texttt{eventos} & \texttt{aforo\_total}, \texttt{aforo\_disponible} & \texttt{NumberInt} & $0 \le \texttt{aforo\_disponible} \le \texttt{aforo\_total} \le \texttt{aforo\_maximo\_local}$. \\ \hline
+\texttt{eventos} & \texttt{recinto} & \texttt{Object (Snapshot)} & \texttt{nombre\_local}, \texttt{direccion}, \texttt{ubicacion (GeoJSON Point)}. \\ \hline
+\texttt{usuarios} & \texttt{id\_usuario}, \texttt{nombre}, \texttt{email} & \texttt{NumberLong}, \texttt{String} & \texttt{email} con índice único; nunca expone secretos. \\ \hline
+\texttt{usuarios} & \texttt{telefono} & \texttt{String | Null} & Formato E.164 opcional (\texttt{+569...}). \\ \hline
+\texttt{usuarios} & \texttt{auth\_provider}, \texttt{rol} & \texttt{String (Enum)} & \texttt{LOCAL}/\texttt{GOOGLE}; rol \texttt{CLIENTE}/\texttt{HOST}/\texttt{VALIDADOR}/\texttt{ADMIN}. \\ \hline
+\texttt{usuarios} & \texttt{fecha\_registro} & \texttt{Date (ISO UTC)} & Marca temporal de alta en plataforma. \\ \hline
+\texttt{reservas} & \texttt{id\_reserva}, \texttt{id\_usuario}, \texttt{id\_evento} & \texttt{NumberLong} & Trazabilidad transaccional hacia PostgreSQL. \\ \hline
+\texttt{reservas} & \texttt{estado\_pago}, \texttt{estado\_asistencia} & \texttt{String (Enum)} & \texttt{PAGADO}/\texttt{PENDIENTE}/\texttt{CANCELADO}; \texttt{VIGENTE}/\texttt{ASISTIDA}. \\ \hline
+\texttt{reservas} & \texttt{tipo\_registro} & \texttt{String (Enum)} & \texttt{DONDEE\_VERIFICABLE} | \texttt{ASISTIDO\_SIN\_VERIFICACION}. \\ \hline
+\texttt{reservas} & \texttt{cantidad\_entradas}, \texttt{total\_pagado} & \texttt{NumberInt}, \texttt{Decimal128} & Cupos ($1$--$5$) y monto exacto en CLP. \\ \hline
+\texttt{reservas} & \texttt{compra\_snapshot}, \texttt{fecha\_reserva} & \texttt{Object}, \texttt{Date (UTC)} & Snapshot inmutable del evento + fecha de compra. \\ \hline
+\end{xltabular}
+\endgroup
 
 \subsection{Conversión de Tipos y Justificación de Fechas y Zonas Horarias}
 
@@ -460,6 +776,143 @@ db.recintos.createIndex(
   { default_language: "spanish", name: "recintos_texto" }
 );
 \end{lstlisting}
+
+\subsection{Modelo Relacional Final (PostgreSQL Cloud --- 3FN y SQL Parametrizado)}
+Complementando el modelo documental de MongoDB Atlas, la Figura~\ref{fig:modelo-relacional} y la Tabla~\ref{tab:diccionario-relacional} formalizan el \textbf{Modelo Relacional Final completo} implementado en PostgreSQL Cloud (9 tablas normalizadas en 3FN con integridad referencial ACID, claves foráneas, restricciones \texttt{CHECK} y sentencias parametrizadas \texttt{\$1, \$2}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    tbl/.style={rectangle, draw=blue!75!black, fill=blue!5, rounded corners=3pt, thick, align=left, inner sep=4pt, text width=3.95cm, drop shadow},
+    fk/.style={-{Stealth[length=2mm]}, thick, draw=black!75}
+]
+    \node[tbl] (usr) at (0, 3.8) {\textbf{USUARIO}\\
+        \textbf{PK} \texttt{id\_usuario} (\texttt{BIGSERIAL})\\
+        \texttt{nombre}, \texttt{email (UK)}, \texttt{telefono}\\
+        \texttt{password\_hash}, \texttt{google\_sub (UK)}\\
+        \texttt{rol} (\texttt{CLIENTE|HOST|VALIDADOR|ADMIN})\\
+        \textbf{FK} \texttt{id\_recinto\_asignado}};
+
+    \node[tbl] (pay) at (-5.1, 3.8) {\textbf{MEDIO\_PAGO\_USUARIO}\\
+        \textbf{PK} \texttt{id\_medio\_pago}\\
+        \textbf{FK} \texttt{id\_usuario}\\
+        \texttt{tipo} (\texttt{FISICA|VIRTUAL})\\
+        \texttt{marca}, \texttt{ultimos\_4}, \texttt{alias}\\
+        \texttt{card\_token\_hash (privado)}};
+
+    \node[tbl] (rec) at (0, 0.2) {\textbf{RECINTO}\\
+        \textbf{PK} \texttt{id\_recinto}\\
+        \textbf{FK} \texttt{id\_host} $\to$ \texttt{USUARIO}\\
+        \texttt{nombre\_local}, \texttt{ciudad}, \texttt{aforo\_max}\\
+        \texttt{modalidad\_entradas}, \texttt{url\_ext}\\
+        \texttt{estado\_validacion}};
+
+    \node[tbl] (doc) at (-5.1, 0.2) {\textbf{DOCUMENTACION\_RECINTO}\\
+        \textbf{PK} \texttt{id\_doc}\\
+        \textbf{FK} \texttt{id\_recinto} ($1:1$ / $1:N$)\\
+        \texttt{tipo\_doc}, \texttt{nombre\_archivo}\\
+        \texttt{sha256\_hash} (64 hex)\\
+        \texttt{ficha\_resumen (JSONB <1KB)}};
+
+    \node[tbl] (evt) at (5.2, 0.2) {\textbf{EVENTO}\\
+        \textbf{PK} \texttt{id\_evento}\\
+        \textbf{FK} \texttt{id\_recinto}\\
+        \texttt{titulo}, \texttt{fecha\_hora (TIMESTAMPTZ)}\\
+        \texttt{precio\_entrada}, \texttt{estado\_evento}\\
+        \texttt{aforo\_total}, \texttt{aforo\_disponible}};
+
+    \node[tbl] (res) at (5.2, -3.5) {\textbf{RESERVA}\\
+        \textbf{PK} \texttt{id\_reserva}\\
+        \textbf{FK} \texttt{id\_usuario}, \textbf{FK} \texttt{id\_evento}\\
+        \texttt{cantidad\_entradas} ($1..5$)\\
+        \texttt{total\_pagado}, \texttt{estado\_pago}\\
+        \texttt{tipo\_registro}};
+
+    \node[tbl] (qr) at (0, -3.5) {\textbf{ENTRADA\_QR}\\
+        \textbf{PK} \texttt{id\_entrada\_qr}\\
+        \textbf{FK} \texttt{id\_reserva}, \textbf{FK} \texttt{id\_evento}\\
+        \texttt{codigo\_qr (UK)}, \texttt{cupos\_asoc}\\
+        \texttt{estado\_qr} (\texttt{VIGENTE|ASISTIDA})\\
+        \textbf{FK} \texttt{validado\_por\_id}};
+
+    \node[tbl] (rev) at (-5.1, -3.5) {\textbf{RESENA}\\
+        \textbf{PK} \texttt{id\_resena}\\
+        \textbf{FK} \texttt{id\_usuario}, \textbf{FK} \texttt{id\_recinto}\\
+        \texttt{calificacion} ($1..5$)\\
+        \texttt{comentario} ($\le 150$ pal.)\\
+        \textbf{UK} (\texttt{id\_usuario}, \texttt{id\_recinto})};
+
+    \node[tbl] (not) at (5.2, 3.8) {\textbf{NOTIFICACION}\\
+        \textbf{PK} \texttt{id\_notificacion}\\
+        \textbf{FK} \texttt{id\_usuario\_destino}\\
+        \texttt{tipo}, \texttt{titulo}, \texttt{mensaje}\\
+        \texttt{leida (BOOLEAN)}, \texttt{fecha}};
+
+    \draw[fk] (pay) -- node[above, font=\tiny] {$N:1$} (usr);
+    \draw[fk] (not) -- node[above, font=\tiny] {$N:1$} (usr);
+    \draw[fk] (rec) -- node[right, font=\tiny] {$N:1$} (usr);
+    \draw[fk] (doc) -- node[above, font=\tiny] {$N:1$} (rec);
+    \draw[fk] (evt) -- node[above, font=\tiny] {$N:1$} (rec);
+    \draw[fk] (res) -- node[right, font=\tiny] {$N:1$} (evt);
+    \draw[fk] (res.north west) -- node[above, sloped, font=\tiny] {$N:1$} (usr.south east);
+    \draw[fk] (qr) -- node[above, font=\tiny] {$N:1$} (res);
+    \draw[fk] (rev) -- node[above, font=\tiny] {$N:1$} (rec);
+\end{tikzpicture}
+\caption{Modelo Relacional Final en PostgreSQL Cloud (9 tablas normalizadas con PK, FK y restricciones de dominio).}
+\label{fig:modelo-relacional}
+\end{figure}
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{xltabular}{\textwidth}{|p{3.4cm}|p{2.9cm}|X|}
+\caption{Diccionario relacional final de PostgreSQL Cloud (claves, tipos e integridad ACID).} \label{tab:diccionario-relacional} \\
+\hline
+\textbf{Tabla} & \textbf{Claves (PK / FK / UK)} & \textbf{Atributos Principales y Reglas \texttt{CHECK}} \\
+\hline
+\endfirsthead
+\multicolumn{3}{c}{{\bfseries Continuación de la Tabla \ref{tab:diccionario-relacional} -- Diccionario Relacional PostgreSQL}} \\
+\hline
+\textbf{Tabla} & \textbf{Claves (PK / FK / UK)} & \textbf{Atributos Principales y Reglas \texttt{CHECK}} \\
+\hline
+\endhead
+\hline
+\multicolumn{3}{r}{\footnotesize\textit{Continúa en la siguiente página...}} \\
+\endfoot
+\hline
+\endlastfoot
+\texttt{usuario} & PK \texttt{id\_usuario}; UK \texttt{email}, \texttt{google\_sub}; FK \texttt{id\_recinto\_asignado} & \texttt{rol IN ('CLIENTE','HOST','VALIDADOR','ADMIN')}, \texttt{password\_hash VARCHAR}, \texttt{telefono VARCHAR}. \\ \hline
+\texttt{medio\_pago\_usuario} & PK \texttt{id\_medio\_pago}; FK \texttt{id\_usuario} & Máx. 5 tarjetas activas por usuario; \texttt{tipo IN ('FISICA','VIRTUAL')}; sin PAN ni CVV. \\ \hline
+\texttt{recinto} & PK \texttt{id\_recinto}; FK \texttt{id\_host} & \texttt{aforo\_maximo > 0}, \texttt{modalidad\_entradas IN ('NATIVO\_DONDEE','HIBRIDO','EXTERNO')}, \texttt{estado\_validacion}. \\ \hline
+\texttt{documentacion\_recinto} & PK \texttt{id\_doc}; FK \texttt{id\_recinto} & Metadatos ligeros, \texttt{sha256\_hash CHAR(64)} y \texttt{ficha\_resumen JSONB} ($< 1$ KB). \\ \hline
+\texttt{evento} & PK \texttt{id\_evento}; FK \texttt{id\_recinto} & \texttt{CHECK (aforo\_disponible >= 0 AND aforo\_disponible <= aforo\_total)}, \texttt{estado\_evento IN ('CREANDO','APROBADO','REALIZADO','CANCELADO','RECHAZADO')}. \\ \hline
+\texttt{reserva} & PK \texttt{id\_reserva}; FK \texttt{id\_usuario}, \texttt{id\_evento} & \texttt{CHECK (cantidad\_entradas BETWEEN 1 AND 5)}, \texttt{tipo\_registro} (\texttt{DONDEE\_VERIFICABLE} / \texttt{ASISTIDO\_SIN\_VERIFICACION}). \\ \hline
+\texttt{entrada\_qr} & PK \texttt{id\_entrada\_qr}; UK \texttt{codigo\_qr}; FK \texttt{id\_reserva}, \texttt{id\_evento}, \texttt{validado\_por\_id} & \texttt{estado\_qr IN ('VIGENTE','ASISTIDA')}, \texttt{cupos\_asociados INT}, fecha de escaneo en puerta. \\ \hline
+\texttt{resena} & PK \texttt{id\_resena}; FK \texttt{id\_usuario}, \texttt{id\_recinto}; UK \texttt{(id\_usuario, id\_recinto)} & \texttt{CHECK (calificacion BETWEEN 1 AND 5)}; valida en capa servicio asistencia \texttt{ASISTIDA} tras evento \texttt{REALIZADO} y $\le 150$ palabras. \\ \hline
+\texttt{notificacion} & PK \texttt{id\_notificacion}; FK \texttt{id\_usuario\_destino} & \texttt{tipo}, \texttt{titulo}, \texttt{mensaje}, \texttt{leida BOOLEAN}, soporte para avisos in-app y eventos cancelados. \\ \hline
+\end{xltabular}
+\endgroup
+
+\subsection{Capa Relacional Complementaria (SQL Parametrizado en PostgreSQL)}
+De forma simultánea con MongoDB Atlas, PostgreSQL ejecuta las operaciones críticas de identidad, tokenización bancaria, documentación legal ultraligera y validación transaccional mediante sentencias estrictamente parametrizadas (\texttt{\$1, \$2, ...}). A modo de ejemplo representativo, el registro seguro de reserva con bloqueo de fila y emisión de QR único se ejecuta mediante:
+
+\begin{lstlisting}[language=sql]
+-- Transaccion ACID parametrizada en PostgreSQL (sin interpolacion de strings)
+SELECT aforo_disponible, estado_evento
+FROM evento
+WHERE id_evento = $1 FOR UPDATE;
+
+UPDATE evento
+SET aforo_disponible = aforo_disponible - $2
+WHERE id_evento = $1 AND aforo_disponible >= $2;
+
+INSERT INTO entrada_qr (id_reserva, id_evento, codigo_qr, cantidad_asociada, estado_qr)
+VALUES ($1, $2, $3, $4, 'VIGENTE')
+RETURNING id_entrada_qr;
+\end{lstlisting}
+
+Para el cumplimiento en Vercel sin sobrecargar almacenamiento ni ancho de banda (\texttt{HU-06}), la tabla \texttt{documentacion\_recinto} almacena únicamente los \textbf{metadatos del documento} (nombre, tamaño, MIME, fecha), la \textbf{huella criptográfica SHA-256} calculada en cliente y una \textbf{ficha técnica resumida} ($< 1\,\text{KB}$ en JSONB) con folio de patente de alcoholes, autorización de eventos masivos y plan de seguridad.
 
 \newpage
 \section{Transformación de Consultas Relacionales (SQL) a NoSQL (MQL y Pipelines)}
@@ -884,80 +1337,107 @@ db.usuarios.aggregate([
 \end{lstlisting}
 
 \newpage
-\section{Documentación de la API REST}
+\section{Documentación de la API REST (Versión Final)}
 
-En esta sección se presenta la especificación técnica integral de la API REST de DondeE, cubriendo detalladamente los siete aspectos requeridos por la rúbrica de evaluación: Introducción, Endpoints, Autenticación y Autorización, Errores, Ejemplos, Límites y Cuotas, y Consideraciones de Seguridad.
+En esta sección se presenta la especificación técnica integral de la API REST de DondeE en su versión Final, cubriendo los siete pilares de arquitectura: Introducción, Catálogo de Endpoints, Autenticación vía Cookie \texttt{HttpOnly} y RBAC, Manejo de Errores, Ejemplos Reales, Límites de Tasa y Seguridad Integral.
 
 \subsection{1. Introducción y Arquitectura de la API}
-La API REST de \textbf{DondeE} es una interfaz de programación desacoplada orientada a recursos, diseñada para conectar de forma transparente la aplicación cliente (Frontend desarrollado en React 19 y Leaflet) con la capa de persistencia NoSQL alojada en \textbf{MongoDB Atlas} (Cluster versión 7.0+).
+La API REST de \textbf{DondeE} es una interfaz desacoplada orientada a recursos ejecutada en Vercel Serverless Functions (Node.js v20+ / Express 5 / TypeScript). Conecta de forma transparente el cliente web React 19 con la \textbf{capa de persistencia híbrida simultánea} (\textbf{PostgreSQL Cloud} + \textbf{MongoDB Atlas}) y el servicio transaccional \textbf{Resend}.
 
 \subsubsection{Propósito y Principios de Diseño}
 \begin{itemize}
-    \item \textbf{Arquitectura Stateless (Sin Estado):} Cada petición HTTP contiene de manera autocontenida toda la información requerida para su resolución en el servidor Express, prescindiendo de sesiones en memoria del servidor.
-    \item \textbf{Geolocalización NoSQL de Alta Eficiencia:} Expone puntos de acceso optimizados para ejecutar consultas espaciales basadas en GeoJSON (\texttt{Point [longitud, latitud]}) mediante índices \texttt{2dsphere}.
-    \item \textbf{Gestión Transaccional y Atómica de Aforo:} Coordina la reserva de entradas previniendo colisiones de sobreventa (\textit{overselling}) mediante escrituras condicionales y decrementos atómicos en MongoDB.
-    \item \textbf{Estrategia de Resiliencia Dual:} Si el cluster remoto MongoDB Atlas sufre latencias o problemas de conectividad perimetral, el backend activa de forma transparente su motor documental local alimentado por los datasets JSON canónicos en \texttt{DondeE - BD/nosql/}, asegurando disponibilidad ininterrumpida de servicio.
+    \item \textbf{Seguridad Stateless en Cookie \texttt{HttpOnly}:} Las sesiones JWT se emiten y validan exclusivamente en una cookie protegida (\texttt{dondee\_session}), sin almacenar tokens en \texttt{localStorage} ni exponer credenciales en navegador o consola.
+    \item \textbf{Persistencia Dual Simultánea (ACID + GeoJSON):} Las operaciones críticas de cuentas, tarjetas tokenizadas, documentos SHA-256, eventos, reservas y códigos QR utilizan SQL parametrizado (\texttt{\$1, \$2}) en PostgreSQL, sincronizando proyecciones geoespaciales (\texttt{2dsphere}) y analíticas en MongoDB Atlas.
+    \item \textbf{Despacho Transaccional Resend (Patrón Adapter):} Emite boletos QR por correo en menos de 60 segundos (\texttt{SLA < 1 min}) y notifica cambios de estado o cancelaciones sin acoplarse al proveedor (\texttt{IMailProvider}).
 \end{itemize}
 
 \subsection{2. Catálogo y Especificación de Endpoints}
-A continuación se detalla la matriz completa de los 14 endpoints disponibles en la API REST de DondeE, clasificados según su método HTTP, ruta relativa, nivel de acceso requerido y caso de uso asociado:
+La Tabla~\ref{tab:endpoints-api} resume los endpoints productivos de la API REST Final (documentación completa en \texttt{Documentos/Documentacion\_API\_REST.md}):
 
-\begin{table}[H]
-\centering
+\begingroup
 \small
-\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\renewcommand{\arraystretch}{1.18}
+\begin{xltabular}{\textwidth}{|l|p{4.6cm}|p{2.0cm}|X|}
+\caption{Matriz oficial de endpoints REST del backend Final de DondeE.} \label{tab:endpoints-api} \\
 \hline
-\textbf{Método} & \textbf{Ruta del Endpoint} & \textbf{Acceso} & \textbf{Propósito / Caso de Uso} \\ \hline
-\texttt{GET} & \texttt{/api/health} & Público & Diagnóstico del backend, cluster MongoDB Atlas y métricas. \\ \hline
-\texttt{GET} & \texttt{/api/search} & Público & Búsqueda multi-entidad (sectores, eventos y recintos) con debouncing. \\ \hline
-\texttt{GET} & \texttt{/api/venues} & Público & Catálogo de recintos con subdocumentos y reseñas embebidas. \\ \hline
-\texttt{GET} & \texttt{/api/venues/near} & Público & Búsqueda geoespacial por radio en metros (\texttt{2dsphere}, \texttt{\$near}). \\ \hline
-\texttt{GET} & \texttt{/api/events} & Público & Cartelera activa de eventos con cupos y aforos actualizados. \\ \hline
-\texttt{GET} & \texttt{/api/users} & Autenticado & Directorio de usuarios registrados (proyección segura sin hash). \\ \hline
-\texttt{GET} & \texttt{/api/reviews} & Público & Reseñas sociales comunitarias globales o filtradas por local. \\ \hline
-\texttt{POST} & \texttt{/api/reviews} & \texttt{CLIENTE} & Registro de nueva reseña y calificación (1 a 5 estrellas). \\ \hline
-\texttt{POST} & \texttt{/api/reservations} & \texttt{CLIENTE} & Reserva transaccional con decremento atómico de cupos. \\ \hline
-\texttt{GET} & \texttt{/api/analytics/venues-summary} & \texttt{HOST/ADM} & Agregación NoSQL: eventos albergados, aforo y ticket promedio. \\ \hline
-\texttt{GET} & \texttt{/api/venues/top-rated} & Público & Agregación NoSQL: Top 5 locales con mayor rating promedio real. \\ \hline
-\texttt{GET} & \texttt{/api/events/almost-sold-out} & Público & Predicado expresivo: alerta de eventos con aforo $\le 20\%$. \\ \hline
-\texttt{GET} & \texttt{/api/users/inactive} & \texttt{ADMIN} & Pipeline NoSQL: usuarios registrados sin compras de entradas. \\ \hline
-\texttt{GET} & \texttt{/api/nosql/collections} & Público & Telemetría y conteo de documentos por colección NoSQL. \\ \hline
-\end{tabularx}
-\caption{Matriz oficial de endpoints REST del backend de DondeE.}
-\label{tab:endpoints-api}
-\end{table}
+\textbf{Mét.} & \textbf{Ruta del Endpoint} & \textbf{Acceso} & \textbf{Propósito / Historia de Usuario} \\
+\hline
+\endfirsthead
+\multicolumn{4}{c}{{\bfseries Continuación de la Tabla \ref{tab:endpoints-api} -- Endpoints REST Finales}} \\
+\hline
+\textbf{Mét.} & \textbf{Ruta del Endpoint} & \textbf{Acceso} & \textbf{Propósito / Historia de Usuario} \\
+\hline
+\endhead
+\hline
+\multicolumn{4}{r}{\footnotesize\textit{Continúa en la siguiente página...}} \\
+\endfoot
+\hline
+\endlastfoot
+\texttt{GET} & \texttt{/api/health} & Público & Salud simultánea PostgreSQL + MongoDB Atlas y métricas. \\ \hline
+\texttt{POST} & \texttt{/api/auth/register} & Público & Registro con email, teléfono opcional y hash \texttt{bcrypt}. \\ \hline
+\texttt{POST} & \texttt{/api/auth/login} & Público & Autenticación y emisión de JWT en cookie \texttt{HttpOnly}. \\ \hline
+\texttt{POST} & \texttt{/api/auth/google} & Público & Inicio/vinculación OAuth 2.0 real con Google (\texttt{HU-01}). \\ \hline
+\texttt{GET} & \texttt{/api/auth/me} & Autenticado & Verifica sesión cookie \texttt{HttpOnly} contra PostgreSQL. \\ \hline
+\texttt{POST} & \texttt{/api/auth/logout} & Autenticado & Revoca cookie \texttt{HttpOnly} de sesión de forma segura. \\ \hline
+\texttt{GET} & \texttt{/api/search} & Público & Búsqueda multi-entidad en cartelera (\texttt{APROBADO}). \\ \hline
+\texttt{GET} & \texttt{/api/venues} & Público & Catálogo de recintos aprobados y modalidad de entradas. \\ \hline
+\texttt{GET} & \texttt{/api/venues/near} & Público & Búsqueda geoespacial \texttt{2dsphere} por radio (\texttt{\$near}). \\ \hline
+\texttt{GET} & \texttt{/api/events} & Público & Cartelera aprobada con cupos en vivo y exclusión de cerrados. \\ \hline
+\texttt{GET} & \texttt{/api/payment-methods} & \texttt{CLIENTE} & Lista tarjetas Sandbox tokenizadas (máx. 5, \texttt{HU-04}). \\ \hline
+\texttt{POST} & \texttt{/api/payment-methods} & \texttt{CLIENTE} & Registra tarjeta tokenizada (\texttt{FISICA}/\texttt{VIRTUAL}) sin PAN. \\ \hline
+\texttt{DELETE} & \texttt{/api/payment-methods/:id} & \texttt{CLIENTE} & Elimina medio de pago tokenizado del usuario autenticado. \\ \hline
+\texttt{POST} & \texttt{/api/reservations} & \texttt{CLIENTE} & Reserva ACID + QR único + registro \textit{Asistido} + mail Resend. \\ \hline
+\texttt{GET} & \texttt{/api/reservations/my} & \texttt{CLIENTE} & Billetera digital con QR vigentes y asistencias verificadas. \\ \hline
+\texttt{GET} & \texttt{/api/reservas/:id/resend-qr} & \texttt{CLIENTE} & Reenvío inmediato del código QR vía Resend (\texttt{< 60s}). \\ \hline
+\texttt{GET} & \texttt{/api/reviews} & Público & Reseñas verificadas por recinto (\texttt{GET ?venueId=}). \\ \hline
+\texttt{POST} & \texttt{/api/reviews} & \texttt{CLIENTE} & Reseña ($\le 150$ pal.) exigiendo QR \texttt{ASISTIDA} tras \texttt{REALIZADO}. \\ \hline
+\texttt{PUT/DEL} & \texttt{/api/reviews/:id} & \texttt{CLIENTE} & Edita o elimina la reseña propia del asistente verificando dueño. \\ \hline
+\texttt{POST} & \texttt{/api/host/venues} & \texttt{HOST} & Alta de local + ficha SHA-256 ultraligera + modo boletería. \\ \hline
+\texttt{POST} & \texttt{/api/host/events} & \texttt{HOST} & Crea evento en estado \texttt{CREANDO} para validación Admin. \\ \hline
+\texttt{PATCH} & \texttt{/api/host/events/:id/status} & \texttt{HOST} & Confirma cierre (0 cupos), \texttt{REALIZADO} o \texttt{CANCELADO} (+ emails). \\ \hline
+\texttt{POST} & \texttt{/api/validator/scan} & \texttt{VALIDADOR} & Escaneo QR en puerta del local (\texttt{VIGENTE} $\to$ \texttt{ASISTIDA}). \\ \hline
+\texttt{PATCH} & \texttt{/api/admin/venues/:id/validate} & \texttt{ADMIN} & Aprueba/rechaza recinto y notifica por app + Resend. \\ \hline
+\texttt{PATCH} & \texttt{/api/admin/events/:id/validate} & \texttt{ADMIN} & Valida \texttt{evento.aforo <= recinto.aforo} ($\to$ \texttt{APROBADO}). \\ \hline
+\texttt{GET} & \texttt{/api/notifications} & Autenticado & Alertas in-app (aprobaciones, aforo 0, cancelaciones). \\ \hline
+\texttt{GET} & \texttt{/api/analytics/venues-summary} & \texttt{HOST/ADM} & Agregación NoSQL: eventos, cupos y recaudación por recinto. \\ \hline
+\texttt{GET} & \texttt{/api/venues/top-rated} & Público & Top 5 locales mejor calificados sobre reseñas verificadas. \\ \hline
+\texttt{GET} & \texttt{/api/events/almost-sold-out} & Público & Alerta FOMO de eventos con aforo remanente $\le 20\%$. \\ \hline
+\texttt{GET} & \texttt{/api/users/inactive} & \texttt{ADMIN} & Usuarios sin reservas concretadas (\texttt{\$lookup} NoSQL). \\ \hline
+\end{xltabular}
+\endgroup
 
-\subsection{3. Autenticación y Autorización (JWT y RBAC)}
-La API implementa un modelo de seguridad basado en tokens de acceso firmados digitalmente mediante el estándar \textbf{JSON Web Tokens (JWT)}, complementado con un esquema de \textbf{Control de Acceso Basado en Roles (RBAC - Role-Based Access Control)}.
+\subsection{3. Autenticación y Autorización (Cookie \texttt{HttpOnly} JWT y RBAC)}
+La API protege todas las operaciones sensibles mediante tokens \textbf{JWT (HMAC-SHA256)} transportados estrictamente dentro de cookies \textbf{HTTP-only}, complementados con verificación de identidad y rol vigente en PostgreSQL.
 
-\subsubsection{Mecanismo de Autenticación}
+\subsubsection{Mecanismo de Autenticación Segura}
 \begin{enumerate}
-    \item El cliente envía sus credenciales al endpoint de login mediante \texttt{POST /api/auth/login}.
-    \item El servidor verifica la correspondencia de la contraseña utilizando la función criptográfica unidireccional \texttt{bcrypt.compare()} contra el hash seguro almacenado en la colección \texttt{usuarios}.
-    \item Si las credenciales son válidas, el backend emite un token JWT firmado con algoritmo \texttt{HMAC-SHA256} empleando la variable de entorno protegida \texttt{JWT\_SECRET}. El token posee un tiempo de expiración (\textit{TTL}) de 8 horas.
-    \item Para acceder a endpoints protegidos, el cliente debe adjuntar el token en la cabecera estándar de autorización HTTP:
+    \item El cliente envía credenciales por \texttt{POST /api/auth/login} o token OAuth en \texttt{POST /api/auth/google}.
+    \item El servidor valida la clave con \texttt{bcrypt.compare()} contra \texttt{password\_hash} mediante SQL parametrizado (\texttt{\$1}) en PostgreSQL (nunca retorna hashes ni contraseñas).
+    \item Al autenticar, el backend responde estableciendo la cabecera \texttt{Set-Cookie}:
 \begin{lstlisting}[language=bash]
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Set-Cookie: dondee_session=eyJhbGciOiJIUzI1Ni...; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800
 \end{lstlisting}
+    \item En cada petición protegida, el navegador adjunta automáticamente la cookie \texttt{HttpOnly} (inaccesible vía \texttt{document.cookie} o JavaScript del cliente). El middleware decodifica el JWT y consulta la tabla \texttt{usuario} con \texttt{WHERE id\_usuario = \$1} para confirmar vigencia y rol antes de autorizar la ruta.
 \end{enumerate}
 
 \subsubsection{Matriz de Roles (RBAC)}
-El sistema distingue tres perfiles jerárquicos:
+El sistema distingue cuatro roles con alcance acotado:
 \begin{itemize}
-    \item \textbf{CLIENTE:} Usuario regular de la aplicación. Puede explorar recintos, emitir reseñas (\texttt{POST /api/reviews}) y comprar entradas con descuento de aforo (\texttt{POST /api/reservations}).
-    \item \textbf{HOST (Propietario):} Administrador de un recinto nocturno. Posee permisos para publicar y editar eventos, gestionar el aforo de su local y consultar analíticas de ventas y rendimiento (\texttt{GET /api/analytics/venues-summary}).
-    \item \textbf{ADMIN (Administrador de Plataforma):} Máxima jerarquía. Autorizado para fiscalizar y validar patentes municipales de recintos (\texttt{PATCH /api/venues/:id/validate}), auditar usuarios inactivos (\texttt{GET /api/users/inactive}) y monitorear la salud del cluster.
+    \item \textbf{\texttt{CLIENTE} (Usuario Asistente):} Explora el mapa, gestiona hasta 5 tarjetas Sandbox, compra entradas, solicita reenvío QR y publica reseñas verificadas (\texttt{ASISTIDA} tras \texttt{REALIZADO}).
+    \item \textbf{\texttt{HOST} (``Administrador de Local'' en UI):} Registra recintos con documentación ultraligera SHA-256, configura boletería (\texttt{NATIVO\_DONDEE}/\texttt{HIBRIDO}/\texttt{EXTERNO}), crea eventos (\texttt{CREANDO}), confirma cierres en aforo 0, finaliza o cancela eventos y asigna personal validador.
+    \item \textbf{\texttt{VALIDADOR} (Personal de Puerta):} Scoped exclusivamente al \texttt{id\_recinto} asignado; valida códigos QR en puerta verificando la cantidad de entradas (\texttt{VIGENTE} $\to$ \texttt{ASISTIDA}).
+    \item \textbf{\texttt{ADMIN} (Administrador Global de Plataforma):} Modera recintos pendientes y eventos (\texttt{aforo\_evento <= aforo\_recinto}), dispara notificaciones duales, recibe alertas de \texttt{Evento Cancelado} y audita PostgreSQL + MongoDB Atlas.
 \end{itemize}
 
 \subsection{4. Manejo y Formato de Errores HTTP}
-La API implementa un estándar unificado para el reporte de anomalías y validaciones fallidas. Todas las respuestas de error utilizan el tipo MIME \texttt{application/json} y presentan la siguiente estructura canónica:
+Todas las respuestas de anomalía utilizan MIME \texttt{application/json} con formato uniforme:
 
 \begin{lstlisting}[language=json]
 {
   "error": "Mensaje descriptivo en lenguaje natural",
   "code": "CODIGO_ERROR_INTERNO",
-  "details": "Informacion contextual de la validacion o parametro",
-  "timestamp": "2026-11-03T12:00:00.000Z"
+  "details": "Informacion contextual de validacion",
+  "timestamp": "2026-11-26T22:00:00.000Z"
 }
 \end{lstlisting}
 
@@ -968,27 +1448,26 @@ La API implementa un estándar unificado para el reporte de anomalías y validac
 \begin{tabularx}{\textwidth}{|l|l|X|}
 \hline
 \textbf{Código HTTP} & \textbf{Estado} & \textbf{Escenario de Aplicación} \\ \hline
-\texttt{200 OK} & Éxito & Consulta o lectura procesada satisfactoriamente. \\ \hline
-\texttt{201 Created} & Creado & Recurso persistido exitosamente (reserva o reseña generada). \\ \hline
-\texttt{400 Bad Request} & Petición Inválida & Payload con formato JSON corrupto o parámetros faltantes. \\ \hline
-\texttt{401 Unauthorized} & No Autorizado & Ausencia de cabecera \texttt{Authorization} o token JWT inválido/expirado. \\ \hline
-\texttt{403 Forbidden} & Prohibido & Token válido pero el rol del usuario no tiene permisos suficientes. \\ \hline
-\texttt{404 Not Found} & No Encontrado & El identificador de recinto, evento o usuario no existe en la base de datos. \\ \hline
-\texttt{409 Conflict} & Conflicto & Violación de regla de negocio: aforo insuficiente para la cantidad solicitada. \\ \hline
-\texttt{429 Too Many Req.} & Cuota Excedida & El cliente superó el umbral permitido de peticiones por minuto. \\ \hline
-\texttt{500 Internal Error} & Error Servidor & Falla crítica inesperada capturada por el middleware de excepciones. \\ \hline
+\texttt{200 OK} & Éxito & Consulta, validación QR o actualización procesada con éxito. \\ \hline
+\texttt{201 Created} & Creado & Reserva + QR, tarjeta tokenizada, reseña o evento creado. \\ \hline
+\texttt{400 Bad Request} & Petición Inválida & Payload malformado, reseña $> 150$ palabras o parámetros inválidos. \\ \hline
+\texttt{401 Unauthorized} & No Autorizado & Cookie \texttt{dondee\_session} ausente, inválida o expirada. \\ \hline
+\texttt{403 Forbidden} & Prohibido & Rol insuficiente, dueño intentando auto-reseña o asistencia no verificada. \\ \hline
+\texttt{404 Not Found} & No Encontrado & El recinto, evento, reserva o código QR no existe. \\ \hline
+\texttt{409 Conflict} & Conflicto & Aforo insuficiente, QR ya utilizado (\texttt{ASISTIDA}) o reseña duplicada. \\ \hline
+\texttt{429 Too Many Req.} & Cuota Excedida & Límite de peticiones o intentos fallidos de login excedido. \\ \hline
+\texttt{500 Internal Error} & Error Servidor & Excepción interna capturada de forma segura sin filtrar trazas. \\ \hline
 \end{tabularx}
-\caption{Convención de códigos de estado HTTP implementados en el backend.}
+\caption{Convención de códigos de estado HTTP implementados en el backend Final.}
 \label{tab:errores-http}
 \end{table}
 
 \subsection{5. Ejemplos de Peticiones y Respuestas}
-A continuación se presentan tres ejemplos reales de interacción con la API REST, ilustrando las peticiones HTTP y las respuestas JSON correspondientes:
 
 \subsubsection{Ejemplo 1: Búsqueda Geoespacial por Proximidad}
-\noindent\textbf{Petición:} Localiza recintos en un radio de 1.500 metros desde el Cerro Alegre en Valparaíso.
+\noindent\textbf{Petición:} Localiza recintos en un radio de 1.500 metros desde Cerro Alegre, Valparaíso.
 \begin{lstlisting}[language=bash]
-GET /api/venues/near?lng=-71.6240&lat=-33.0440&dist=1500 HTTP/1.1
+GET /api/venues/near?lng=-71.6240&lat=-33.0440&maxDistance=1500 HTTP/1.1
 Host: api.dondee.cl
 Accept: application/json
 \end{lstlisting}
@@ -1002,42 +1481,36 @@ Accept: application/json
       "id_recinto": 1,
       "nombre_local": "Club El Huevo",
       "direccion": "Blanco 1386, Barrio Puerto",
+      "modalidad_entradas": "HIBRIDO",
       "distancia_metros": 420.5,
-      "rating": 4.6,
-      "aforo_disponible": 450,
-      "ubicacion": {
-        "type": "Point",
-        "coordinates": [-71.6225, -33.0418]
-      }
+      "rating": 4.8,
+      "ubicacion": { "type": "Point", "coordinates": [-71.6225, -33.0418] }
     },
     {
       "id_recinto": 2,
       "nombre_local": "Cerveceria Altamira",
       "direccion": "Av. Elias 126, Cerro Alegre",
+      "modalidad_entradas": "NATIVO_DONDEE",
       "distancia_metros": 680.2,
-      "rating": 4.8,
-      "aforo_disponible": 60,
-      "ubicacion": {
-        "type": "Point",
-        "coordinates": [-71.6288, -33.0412]
-      }
+      "rating": 4.7,
+      "ubicacion": { "type": "Point", "coordinates": [-71.6288, -33.0412] }
     }
   ]
 }
 \end{lstlisting}
 
-\subsubsection{Ejemplo 2: Creación Transaccional de Reserva}
-\noindent\textbf{Petición:} El usuario compra 2 entradas para un evento nocturno.
+\subsubsection{Ejemplo 2: Creación Transaccional de Reserva con Cookie \texttt{HttpOnly} y QR}
+\noindent\textbf{Petición:} El cliente autenticado adquiere 2 entradas (el servidor deriva \texttt{id\_usuario} desde la cookie firmada).
 \begin{lstlisting}[language=bash]
 POST /api/reservations HTTP/1.1
 Host: api.dondee.cl
-Authorization: Bearer eyJhbGciOiJIUzI1Ni...
+Cookie: dondee_session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 Content-Type: application/json
 
 {
-  "id_usuario": 101,
   "id_evento": 1,
-  "cantidad_entradas": 2
+  "cantidad_entradas": 2,
+  "id_medio_pago": 4
 }
 \end{lstlisting}
 
@@ -1047,176 +1520,225 @@ Content-Type: application/json
   "ok": true,
   "reserva": {
     "id_reserva": 5012,
-    "codigo_qr": "QR-DONDEE-VALPO-5012-7890",
-    "id_usuario": 101,
-    "id_evento": 1,
+    "tipo_registro": "DONDEE_VERIFICABLE",
+    "estado_pago": "PAGADO",
+    "estado_asistencia": "VIGENTE",
     "cantidad_entradas": 2,
     "total_pagado": 16000,
-    "estado_pago": "PAGADO",
-    "compra_snapshot": {
-      "titulo_evento": "Noche Electronica Portena",
-      "precio_unitario": 8000,
-      "nombre_local": "Club El Huevo"
-    },
-    "fecha_reserva": "2026-11-03T23:15:00.000Z"
+    "entradas_qr": [
+      { "codigo_qr": "DE-QR-5012-1-8A91F2", "estado_qr": "VIGENTE" },
+      { "codigo_qr": "DE-QR-5012-2-4C77B0", "estado_qr": "VIGENTE" }
+    ]
   },
-  "aforo_remanente": 448
+  "email_dispatch": "QUEUED_RESEND_UNDER_60S",
+  "aforo_remanente": 33
 }
 \end{lstlisting}
 
-\subsubsection{Ejemplo 3: Petición con Error por Conflicto de Aforo}
-\noindent\textbf{Petición:} Se intenta reservar una cantidad de entradas superior al aforo disponible.
+\subsubsection{Ejemplo 3: Autenticación con Emisión de Cookie \texttt{HttpOnly}}
+\noindent\textbf{Petición:} Inicio de sesión sin exponer el token JWT en el cuerpo de respuesta hacia JavaScript.
 \begin{lstlisting}[language=bash]
-POST /api/reservations HTTP/1.1
+POST /api/auth/login HTTP/1.1
 Host: api.dondee.cl
 Content-Type: application/json
 
 {
-  "id_usuario": 102,
-  "id_evento": 8,
-  "cantidad_entradas": 10
+  "email": "valen.morales@gmail.com",
+  "password": "********"
 }
 \end{lstlisting}
 
-\noindent\textbf{Respuesta con Error (\texttt{409 Conflict}):}
+\noindent\textbf{Respuesta Exitosa (\texttt{200 OK}):}
+\begin{lstlisting}[language=bash]
+HTTP/1.1 200 OK
+Set-Cookie: dondee_session=eyJhbGciOiJIUzI1Ni...; HttpOnly; Secure; SameSite=Lax; Path=/
+Content-Type: application/json
+
+{
+  "ok": true,
+  "user": { "id_usuario": 1, "nombre": "Valentina Morales", "rol": "CLIENTE" }
+}
+\end{lstlisting}
+
+\subsubsection{Ejemplo 4: Validación de QR en Puerta (\texttt{VALIDADOR}) y Error de Aforo}
+\noindent\textbf{Petición Validación Puerta:}
+\begin{lstlisting}[language=bash]
+POST /api/validator/scan HTTP/1.1
+Host: api.dondee.cl
+Cookie: dondee_session=eyJhbGciOiJIUzI1Ni...
+Content-Type: application/json
+
+{ "codigo_qr": "DE-QR-5012-1-8A91F2" }
+\end{lstlisting}
+
+\noindent\textbf{Respuesta Validación (\texttt{200 OK}) / Error Conflicto de Aforo (\texttt{409 Conflict}):}
 \begin{lstlisting}[language=json]
+// Respuesta 200 OK al validar QR por primera vez
+{
+  "ok": true,
+  "estado_qr": "ASISTIDA",
+  "cupos_validados": 2,
+  "evento": "Noche Estelar en Club El Huevo"
+}
+
+// Respuesta 409 Conflict ante sobreventa o QR duplicado
 {
   "error": "Cupos insuficientes para el evento seleccionado",
   "code": "CAPACITY_EXCEEDED",
   "details": "Se solicitaron 10 entradas pero el aforo disponible es de 3 cupos",
-  "timestamp": "2026-11-03T23:16:12.000Z"
+  "timestamp": "2026-11-26T23:16:12.000Z"
 }
 \end{lstlisting}
 
 \subsection{6. Límites y Cuotas de Solicitud (Rate Limiting)}
-A fin de proteger la infraestructura contra ataques de denegación de servicio distribuido (\textit{DDoS}), abusos por \textit{scraping} automatizado y saturación de conexiones en el cluster de MongoDB Atlas, el backend aplica políticas de limitación de tasa (\textit{Rate Limiting}) gestionadas mediante middleware en Express:
-
+Para proteger ambos motores de base de datos y las cuotas cloud de Vercel y Resend, el backend implementa limitadores por ventana deslizante:
 \begin{itemize}
-    \item \textbf{Endpoints de Lectura Pública (\texttt{GET}):} Cuota máxima de 120 peticiones por minuto por dirección IP de origen.
-    \item \textbf{Endpoints Transaccionales y de Escritura (\texttt{POST}):} Cuota restringida a 20 peticiones por minuto por usuario autenticado.
-    \item \textbf{Endpoint de Autenticación (\texttt{/api/auth/login}):} Límite estricto de 5 intentos fallidos cada 15 minutos para mitigar ataques de fuerza bruta.
+    \item \textbf{Endpoints de Lectura Pública (\texttt{GET}):} Cuota máxima de 120 peticiones/minuto por dirección IP.
+    \item \textbf{Endpoints Transaccionales (\texttt{POST}/\texttt{PATCH}):} Cuota de 20 peticiones/minuto por sesión autenticada.
+    \item \textbf{Autenticación y Reenvío QR (\texttt{/api/auth/login}, \texttt{resend-qr}):} Límite estricto de 5 intentos cada 15 minutos para mitigar fuerza bruta o abuso de correo.
 \end{itemize}
 
-Cuando un cliente supera el límite establecido, el servidor responde con código \texttt{429 Too Many Requests} e incorpora las cabeceras estándar de control:
-\begin{itemize}
-    \item \texttt{X-RateLimit-Limit}: Número máximo de peticiones autorizadas en la ventana temporal.
-    \item \texttt{X-RateLimit-Remaining}: Peticiones remanentes antes de activar el bloqueo temporal.
-    \item \texttt{X-RateLimit-Reset}: Tiempo en segundos UNIX epoch tras el cual la cuota se restablece.
-\end{itemize}
+Cuando una solicitud excede el límite, el servidor responde con estado \texttt{429 Too Many Requests} e incluye las cabeceras estándar de control (\texttt{X-RateLimit-Limit}, \texttt{X-RateLimit-Remaining}, \texttt{X-RateLimit-Reset}):
+\begin{lstlisting}[language=json]
+{
+  "error": "Limite de solicitudes excedido. Intente nuevamente en unos segundos.",
+  "code": "RATE_LIMIT_EXCEEDED",
+  "retryAfterSeconds": 60
+}
+\end{lstlisting}
 
-\subsection{7. Consideraciones de Seguridad y Buenas Prácticas}
-La arquitectura de la API incorpora controles de seguridad alineados con las directrices de \textit{OWASP API Security Top 10}:
-
+\subsection{7. Consideraciones de Seguridad Integral (OWASP y Rúbrica Final)}
+La arquitectura final satisface todos los controles de seguridad exigidos:
 \begin{itemize}
-    \item \textbf{Prevención de Inyecciones NoSQL:} A diferencia de SQL donde la concatenación de cadenas introduce riesgos de inyección, en MongoDB los vectores de ataque explotan objetos con operadores no saneados (ej: \texttt{\{"\$gt": ""\}}). Para neutralizar esta amenaza, todos los parámetros de entrada se someten a tipado estricto (\textit{type casting}) y saneamiento contra operadores con prefijo \texttt{\$} antes de interactuar con el motor de base de datos.
-    \item \textbf{Política de CORS (Cross-Origin Resource Sharing):} El servidor restringe el acceso de orígenes cruzados exclusivamente a los dominios del cliente web autorizados (\texttt{localhost:5173} para entornos de desarrollo y el dominio productivo en Vercel), bloqueando cabeceras y métodos no declarados.
-    \item \textbf{Cifrado en Tránsito y Reposo:} Las comunicaciones entre el cliente y el backend, así como entre el backend y el cluster MongoDB Atlas, se canalizan obligatoriamente mediante túneles seguros con protocolo \textbf{TLS 1.3}. Las credenciales de base de datos residen en variables de entorno cifradas fuera del control de versiones.
-    \item \textbf{Proyección de Seguridad:} Las consultas sobre la colección \texttt{usuarios} aplican siempre una máscara de proyección explícita (\texttt{\{ password\_hash: 0 \}}), impidiendo que los hashes criptográficos salgan jamás hacia el frontend.
+    \item \textbf{Consultas SQL Parametrizadas y Enmascaradas (\texttt{\$1, \$2}):} Todas las sentencias hacia PostgreSQL (\texttt{pg}) pasan por consultas preparadas con parámetros posicionales. Nunca se interpolan variables de entrada dentro de cadenas SQL.
+    \item \textbf{Cero Exposición de Secretos y Sesiones en Navegador/Consola:} Las contraseñas se cifran con \texttt{bcrypt}; los tokens JWT viajan únicamente en cookies \texttt{HttpOnly; Secure; SameSite=Lax}; ni el frontend ni los logs de consola imprimen contraseñas, tokens JWT ni \texttt{card\_token}.
+    \item \textbf{Tokenización PCI-DSS para Medios de Pago:} Nunca se solicitan, almacenan ni devuelven números completos de tarjeta (PAN) ni CVV; solo se conserva \texttt{card\_token}, \texttt{ultimos\_4\_digitos} y \texttt{marca}.
+    \item \textbf{Documentación Ultraligera Verificable (SHA-256):} Los archivos legales del \texttt{HOST} generan huella criptográfica SHA-256 y ficha de resumen ($< 1\,\text{KB}$) evitando almacenar PDFs pesados en el despliegue Vercel.
+    \item \textbf{Prevención de Inyecciones NoSQL, CORS Estricto y TLS 1.3:} Saneamiento de operadores \texttt{\$} en MongoDB, lista blanca de orígenes Vercel en CORS (con \texttt{credentials: true}) y comunicación cifrada hacia Supabase/Neon, MongoDB Atlas y Resend.
 \end{itemize}
 
 \appendix
-\section{Guía de Usabilidad, Navegación y Mockups}
+\section{Guía de Usabilidad, Navegación y Mockups Finales}
 
 \subsection{Propósito y Alcance}
-Esta guía establece los estándares de experiencia de usuario (UX) e interfaz visual (UI) para la plataforma DondeE. El diseño adopta una arquitectura centrada en el usuario (\textit{User-Centered Design}) orientada a resolver la exploración y reserva de panoramas nocturnos de forma inmediata, accesible y confiable.
+Esta guía formaliza la experiencia de usuario (UX) e interfaz visual (UI) final de DondeE, garantizando exploración libre sin fricción, autenticación segura cuando la acción lo exige, gestión integral de eventos y accesibilidad universal.
 
 \subsection{Principios de Diseño Visual y Accesibilidad (WCAG AA)}
-En atención a las observaciones de corrección, la interfaz corrigió los siguientes criterios visuales:
 \begin{itemize}
-    \item \textbf{Legibilidad y Tipografía:} Se utiliza una jerarquía tipográfica sans-serif clara (Inter y Outfit) con un tamaño base de 16px en cuerpo de texto. Se eliminaron bloques monoespaciados densos o excesivamente pequeños en la navegación principal.
-    \item \textbf{Contraste Cromático Estricto:} Se garantiza una relación de contraste superior a $4.5:1$ en todos los elementos textuales (cumplimiento WCAG Nivel AA). Se erradicó el uso de gris oscuro sobre fondo negro o elementos morados sobre fondos del mismo tono, sustituyéndolos por blanco nieve (\texttt{\#FFFFFF}) y gris claro (\texttt{\#E2E8F0}) sobre fondo pizarra oscuro (\texttt{\#0F172A}).
-    \item \textbf{Formatos de Moneda Reales:} Todos los precios se expresan en pesos chilenos formateados correctamente con separador de miles y sin decimales rotos (ej. \textbf{\$8.000 CLP}, \textbf{\$12.000 CLP}), evitando valores anómalos como ``\$0.000''.
-    \item \textbf{Ocultamiento de Etiquetas Técnicas en UI:} Se suprimieron todas las referencias internas dirigidas a desarrolladores (tales como ``AFORO POSTGRESQL'' o códigos de requerimientos como ``UCE01''). El usuario final visualiza información comprensible como ``35 entradas disponibles'' o ``Explorar en el mapa''.
+    \item \textbf{Legibilidad y Jerarquía Clara:} Tipografía sans-serif (\textit{Inter} y \textit{Outfit}) sobre pizarra oscura (\texttt{\#0F172A}) con contraste superior a $4.5:1$ (\texttt{\#FFFFFF} y \texttt{\#E2E8F0}).
+    \item \textbf{Reglas Visibles y Feedback Accionable:} Formularios de registro muestran requisitos de contraseña antes de enviar y errores claros en español chileno.
+    \item \textbf{Formatos de Moneda Reales y Cero Etiquetas Técnicas:} Precios en CLP con separador de miles (\textbf{\$8.000 CLP}) y roles comprensibles (\textit{Administrador de Local} en UI para \texttt{HOST}).
 \end{itemize}
 
 \subsection{Flujos por Rol de Usuario}
 \begin{enumerate}
-    \item \textbf{Flujo del Usuario Asistente (Cliente):}
+    \item \textbf{Flujo del Usuario Asistente (\texttt{CLIENTE}):}
     \begin{enumerate}
-        \item \textit{Descubrimiento:} Abre el mapa, detecta automáticamente su GPS o ingresa una comuna/sector (Valparaíso o Viña del Mar).
-        \item \textit{Filtro:} Ajusta el radio de distancia (ej. 3 km) y opcionalmente selecciona categoría musical o precio.
-        \item \textit{Comparación:} Selecciona un pin en el mapa para ver la tarjeta del recinto, las opiniones de la comunidad y la cartelera.
-        \item \textit{Reserva:} Elige el evento, indica la cantidad de entradas y confirma la operación.
-        \item \textit{Billetera Digital:} Accede a su ticket digital con código QR para ingreso expedito en portería.
-    \end{enumerate}
-    
-    \item \textbf{Flujo del Host Comercial (Dueño de Local):}
-    \begin{enumerate}
-        \item \textit{Autenticación y Registro:} Inicia sesión con credenciales de host.
-        \item \textit{Panel de Recintos:} Visualiza sus locales registrados y el estado de habilitación (\texttt{'PENDIENTE'} o \texttt{'APROBADO'}).
-        \item \textit{Alta de Eventos:} Para recintos aprobados, publica eventos definiendo aforo, precios y horario.
-        \item \textit{Monitoreo:} Consulta el porcentaje de aforo ocupado y las reseñas recibidas.
+        \item \textit{Exploración Libre:} Abre el mapa (centrado en Valparaíso, Viña del Mar o Santiago) y filtra por radio, categoría o texto sin fricción de login previo.
+        \item \textit{Gatillo Unificado de Sesión:} Al tocar una burbuja de evento/local o el icono de usuario, se abre el modal de \textbf{Iniciar Sesión / Crear Cuenta / Vincular (Google / Teléfono)}.
+        \item \textit{Compra y Tarjetas:} Gestiona hasta 5 tarjetas tokenizadas (\texttt{FISICA}/\texttt{VIRTUAL}) o accede a redirección externa (registrado como \texttt{Asistido sin verificación}). Recibe sus códigos QR en billetera y correo Resend ($< 60\,\text{s}$).
+        \item \textit{Reseña Verificada:} Tras ingresar en puerta (\texttt{ASISTIDA}) y finalizar el evento (\texttt{REALIZADO}), redacta hasta 150 palabras sobre el recinto.
     \end{enumerate}
 
-    \item \textbf{Flujo del Administrador (Fiscalización):}
+    \item \textbf{Flujo del Administrador de Local (\texttt{HOST}):}
     \begin{enumerate}
-        \item \textit{Bandeja de Moderación:} Accede a la lista de recintos con solicitud de ingreso.
-        \item \textit{Auditoría Legal:} Revisa la patente municipal informada, la dirección y la razón comercial.
-        \item \textit{Resolución:} Presiona ``Aprobar Recinto'' para habilitar al host en la cartelera pública o ``Rechazar'' con motivo justificado.
+        \item \textit{Alta de Recinto y Docs Ultraligeros:} Registra su local adjuntando ficha legal con huella SHA-256 y elige boletería (\texttt{NATIVO\_DONDEE}, \texttt{HIBRIDO} o \texttt{EXTERNO}).
+        \item \textit{Ciclo de Eventos:} Crea eventos (\texttt{CREANDO}), atiende alertas de cupos en 0 para ocultar burbuja, confirma cierre exitoso (\texttt{REALIZADO}) o notifica cancelación (\texttt{CANCELADO}) con correo de reembolso externo.
+        \item \textit{Equipo de Puerta:} Asigna personal \texttt{VALIDADOR} vinculado a su recinto.
+    \end{enumerate}
+
+    \item \textbf{Flujo del Validador de Puerta (\texttt{VALIDADOR}):}
+    \begin{enumerate}
+        \item \textit{Control de Acceso:} Inicia sesión en vista compacta móvil, escanea o digita el código QR del asistente y confirma el número de cupos asociados (\texttt{VIGENTE} $\to$ \texttt{ASISTIDA}), bloqueando reingresos duplicados.
+    \end{enumerate}
+
+    \item \textbf{Flujo del Administrador Global (\texttt{ADMIN}):}
+    \begin{enumerate}
+        \item \textit{Auditoría de Locales y Eventos:} Revisa fichas SHA-256 de recintos (\texttt{PENDIENTE}) y aprueba eventos (\texttt{CREANDO}) verificando que su aforo no supere el aforo máximo del local.
+        \item \textit{Monitoreo y Alertas:} Recibe avisos automáticos de \texttt{Evento Cancelado} y supervisa PostgreSQL + MongoDB Atlas en tiempo real.
     \end{enumerate}
 \end{enumerate}
 
-\subsection{Estados de Retroalimentación y Mensajes del Sistema}
-Para asegurar que el usuario siempre comprenda la situación del sistema, la interfaz implementa cuatro componentes de retroalimentación visual:
+\subsection{Mockups y Vistas del Sistema Final}
 
-\begin{itemize}
-    \item \textbf{Estado 1 - Sin Resultados en la Zona:} \\
-    \textit{Mensaje en pantalla:} ``No encontramos eventos o locales en este radio. Prueba ampliando la distancia en el selector de kilómetros o ajusta los filtros de categoría musical.'' \\
-    \textit{Acción sugerida:} Botón directo ``Ampliar radio a 5 km''.
-
-    \item \textbf{Estado 2 - Ubicación GPS no Disponible:} \\
-    \textit{Mensaje en pantalla:} ``No pudimos obtener tu ubicación actual. Puedes ingresar una zona manualmente para explorar la cartelera.'' \\
-    \textit{Acción sugerida:} Selector rápido con accesos directos a ``Subida Ecuador'', ``Avenida Brasil'', ``Reñaca'' o ``Plaza Aníbal Pinto''.
-
-    \item \textbf{Estado 3 - Evento Agotado (Aforo Cero):} \\
-    \textit{Mensaje en pantalla:} ``¡Entradas agotadas! El aforo máximo autorizado para este evento fue completado en su totalidad.'' \\
-    \textit{Acción sugerida:} El botón de reserva se deshabilita visualmente y se sugiere ver otros eventos del mismo recinto.
-
-    \item \textbf{Estado 4 - Error de Red o Conexión:} \\
-    \textit{Mensaje en pantalla:} ``No fue posible conectar con el servidor de DondeE. Revisa tu conexión a internet.'' \\
-    \textit{Acción sugerida:} Botón de acción ``Reintentar conexión''.
-\end{itemize}
-
-\subsection{Mockups y Vistas del Sistema}
-
-A continuación se presentan las pantallas principales que componen el diseño de interfaz de DondeE:
+Las Figuras~\ref{fig:mockup-home}, \ref{fig:mockup-detalle}, \ref{fig:mockup-reserva} y \ref{fig:mockup-billetera} muestran las pantallas móviles principales de exploración, reserva y billetera QR implementadas en la aplicación, mientras que la Figura~\ref{fig:mockup-final-ui} ilustra los módulos administrativos y de autenticación de la entrega Final.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.48\textwidth, height=0.55\textheight, keepaspectratio]{HOME-MAPA.png}
-    \caption{Pantalla Móvil: Exploración Geoespacial y Mapa Interactivo (Cliente).}
+    \includegraphics[width=0.45\textwidth, height=0.48\textheight, keepaspectratio]{HOME-MAPA.png}
+    \caption{Pantalla Móvil: Exploración Geoespacial Libre y Mapa Interactivo (Valparaíso/Viña/Santiago).}
     \label{fig:mockup-home}
 \end{figure}
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth, height=0.48\textheight, keepaspectratio]{DETALLE-LOCAL-EVENTOS.png}
+    \caption{Pantalla Móvil: Ficha de Recinto, Cartelera de Eventos y Reseñas Verificadas de Asistentes.}
+    \label{fig:mockup-detalle}
+\end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.48\textwidth, height=0.55\textheight, keepaspectratio]{RESERVA.png}
-    \caption{Pantalla Móvil: Modal de Reserva y Selección de Entradas.}
+    \includegraphics[width=0.45\textwidth, height=0.48\textheight, keepaspectratio]{RESERVA.png}
+    \caption{Pantalla Móvil: Flujo de Compra de Entradas (Boletería Nativa / Redirección Segura).}
     \label{fig:mockup-reserva}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.7\textwidth, height=0.5\textheight, keepaspectratio]{ENTRADAS.png}
-    \caption{Pantalla: Billetera Digital y Ticket Electrónico con Validación QR.}
+    \includegraphics[width=0.45\textwidth, height=0.48\textheight, keepaspectratio]{ENTRADAS.png}
+    \caption{Pantalla Móvil Actualizada: Billetera Digital QR (\texttt{VIGENTE} / \texttt{ASISTIDO SIN VERIFICACIÓN}), Reenvío Resend y Tarjetas Sandbox (\texttt{HU-03}--\texttt{HU-06}).}
     \label{fig:mockup-billetera}
 \end{figure}
 
-\subsubsection{Vistas Complementarias: Roles Administrativos y Escritorio}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    win/.style={rectangle, draw=black!75, rounded corners=4pt, thick, fill=black!3, text width=6.7cm, inner sep=6pt, align=left, drop shadow},
+    hdr/.style={font=\sffamily\footnotesize\bfseries, text=blue!80!black}
+]
+    \node[win] (m1) at (0, 2.3) {
+        {\color{blue!80!black}\textbf{1. Modal Unificado Auth (\texttt{HU-01 / HU-02})}}\\
+        \rule{\linewidth}{0.4pt}\\[2pt]
+        Tabs: \textbf{[Iniciar Sesión]} | \textbf{[Crear Cuenta]} | \textbf{[Vincular]}\\
+        - Email + Contraseña (reglas visibles WCAG)\\
+        - Teléfono móvil opcional (\texttt{+56 9...})\\
+        - Botón oficial \textbf{Continuar con Google (OAuth 2.0)}\\
+        \textit{Sesión cifrada en cookie HttpOnly (sin token visible)}
+    };
 
-\begin{itemize}
-    \item \textbf{Mockup - Pantalla de Inicio de Sesión y Selección de Rol (Login):} \\
-    Presenta una tarjeta centrada y limpia sobre fondo pizarra oscuro. Contiene los campos de Correo Electrónico y Contraseña con validación en vivo, un selector de acceso rápido según rol (\textit{Asistente}, \textit{Host Comercial}, \textit{Administrador}) y botón destacado ``Ingresar a DondeE''. Incluye recuperación de contraseña y enlace de registro para nuevos asistentes.
+    \node[win] (m2) at (7.4, 2.3) {
+        {\color{teal!80!black}\textbf{2. Billetera QR y Tarjetas (\texttt{HU-03 / HU-04})}}\\
+        \rule{\linewidth}{0.4pt}\\[2pt]
+        Tabs: \textbf{[Mis Entradas QR]} | \textbf{[Mis Tarjetas (2/5)]}\\
+        - Ticket QR único (\texttt{DE-QR-5012-1}) + Reenviar Email\\
+        - Estado: \texttt{VIGENTE} / \texttt{ASISTIDA} / \texttt{ASISTIDO SIN VERIF.}\\
+        - Tarjetas Sandbox: Visa \texttt{**** 4242} (\texttt{FISICA})\\
+        - Tarjeta Virtual: Mastercard \texttt{**** 8819} (\texttt{VIRTUAL})
+    };
 
-    \item \textbf{Mockup - Panel de Gestión del Host Comercial (Dashboard Host):} \\
-    Diseñado para pantalla de escritorio y tablet. Dispone de una barra lateral de navegación con las opciones: ``Mis Recintos'', ``Publicar Evento'', ``Métricas de Aforo'' y ``Reseñas''. La vista principal muestra tarjetas de los locales registrados con un indicador visual del estado de patente (\texttt{APROBADO} en verde esmeralda o \texttt{PENDIENTE DE REVISIÓN} en ámbar). Al costado se despliega la tabla de eventos activos con barras de progreso de aforo en tiempo real (ej. ``140/250 cupos vendidos - 56\% ocupado'').
+    \node[win] (m3) at (0, -1.6) {
+        {\color{purple!80!black}\textbf{3. Escáner de Puerta (\texttt{VALIDADOR} - \texttt{HU-07})}}\\
+        \rule{\linewidth}{0.4pt}\\[2pt]
+        Recinto Asignado: \textbf{Club El Huevo (Valparaíso)}\\
+        - Lectura / ingreso código: \texttt{DE-QR-5012-1-8A91F2}\\
+        - Resultado: \textbf{VÁLIDO --- 2 Entradas asociadas}\\
+        - Botón: \textbf{[Confirmar Ingreso (\texttt{ASISTIDA})]}\\
+        \textit{Bloqueo automático ante QR ya escaneado o de otro local}
+    };
 
-    \item \textbf{Mockup - Panel de Fiscalización del Administrador (Dashboard Admin):} \\
-    Interfaz de moderación con vista en formato de tabla de control. Lista cronológicamente las solicitudes de recintos comerciales pendientes de aprobación. Cada fila exhibe: Nombre del Local, Comuna (Valparaíso/Viña del Mar), RUT/Razón Social del Host, Código de Patente Municipal adjunto y dos botones de acción inmediata: ``Validar y Aprobar'' (verde) y ``Rechazar con Observación'' (rojo).
-
-    \item \textbf{Mockup - Vista Responsiva de Escritorio para Exploración (Desktop Map):} \\
-    En pantallas anchas ($>1024$px), el layout se divide en dos columnas simultáneas y sincronizadas: una columna lateral izquierda de ancho fijo (420px) con el buscador, los filtros desplegados y la lista de resultados paginados con sus tarjetas de precio y calificación; y una columna principal derecha que ocupa el resto de la pantalla con el mapa interactivo de pantalla completa. De este modo, el usuario navega y compara locales sin perder el contexto visual del mapa.
-\end{itemize}
+    \node[win] (m4) at (7.4, -1.6) {
+        {\color{orange!85!black}\textbf{4. Gestión Local (\texttt{HOST}) y Fiscalización (\texttt{ADMIN})}}\\
+        \rule{\linewidth}{0.4pt}\\[2pt]
+        - Docs Ultraligeros: Patente Alcoholes + SHA-256 ($< 1$ KB)\\
+        - Boletería: \texttt{NATIVO\_DONDEE} / \texttt{HIBRIDO} / \texttt{EXTERNO}\\
+        - Ciclo Evento: \texttt{CREANDO} $\to$ \texttt{APROBADO} $\to$ \texttt{REALIZADO}/\texttt{CANCELADO}\\
+        - Al cancelar: Mail de reembolso externo + Alerta a \texttt{ADMIN}
+    };
+\end{tikzpicture}
+\caption{Wireframes Funcionales de los Módulos Finales: Autenticación Real, Billetera/Tarjetas, Validador de Puerta y Paneles Host/Admin.}
+\label{fig:mockup-final-ui}
+\end{figure}
 
 \end{document}

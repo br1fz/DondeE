@@ -1,17 +1,16 @@
-# Plan Maestro y Análisis Arquitectural: Migración de PostgreSQL/PostGIS a MongoDB NoSQL (Entrega 2)
+# Plan Maestro y Análisis Arquitectural: Modelo NoSQL MongoDB y Arquitectura Híbrida Final
 
 **Proyecto:** DondeE — Plataforma Geo-Social de Vida Nocturna  
 **Asignatura:** ICI 324 - Bases de Datos y Programación Web (2026)  
 **Institución:** Universidad de Valparaíso / Escuela de Ingeniería Informática  
 **Grupo de Desarrollo:** Grupo 2 (Martín Araya, Jorge Bahamondes, Bruno Díaz)  
-**Rol Profesional:** Senior NoSQL Database Architect & Full-Stack Systems Engineer  
-**Fecha:** Octubre 2026  
+**Fecha:** Noviembre 2026 (Actualizado a Entrega Final)  
 
 ---
 
 ## 1. Resumen Ejecutivo y Alcance
 
-Este documento constituye el **análisis técnico y formal de arquitectura** para ejecutar la transición de la base de datos relacional (`DondeE - BD/database/init.sql`) utilizada en la Entrega 1 hacia un motor NoSQL orientado a documentos (**MongoDB Atlas Cluster**), cumpliendo los estándares de la **Entrega 2**.
+Este documento consolida el **análisis técnico de modelado documental NoSQL** sobre **MongoDB Atlas Cluster** (Entrega 2) y su **integración definitiva en la arquitectura híbrida simultánea de la Entrega Final** junto a **PostgreSQL Cloud** (SQL parametrizado `$1, $2` para cuentas, tarjetas tokenizadas, documentos SHA-256, reservas ACID y ciclo de vida de eventos).
 
 ### Objetivos Clave:
 1. **Rediseñar el modelo relacional a un modelo documental**, aprovechando las capacidades nativas de MongoDB (embebido de subdocumentos, desnormalización estratégica y GeoJSON).
@@ -677,68 +676,49 @@ Las reseñas viven en la colección independiente `resenas`; se agregan por reci
 
 ---
 
-## 8. Plan de Migración en el Backend (`DondeE - BE`)
+## 8. Implementación Híbrida Final en el Backend (`DondeE - BE`)
 
-Para adaptar la API Express / TypeScript sin romper el frontend:
+En la versión **Final** del proyecto, el backend (`DondeE - BE`) evolucionó desde la migración NoSQL de la Entrega 2 hacia una **arquitectura de persistencia híbrida simultánea**:
 
 ```mermaid
 flowchart TD
-    subgraph Capa Backend
-        A["Driver pg (Pool PostgreSQL)"] -. "Reemplazar por" .-> B["Driver mongodb (MongoClient)"]
-        B --> C["DatabaseManager (database.ts)"]
+    subgraph CapaBackend["Capa Backend (Vercel Serverless / Express 5)"]
+        API["Controladores & AuthMiddleware (Cookie HttpOnly)"]
+        PG["PostgresRepository (SQL Parametrizado $1, $2)"]
+        MDB["MongoDB Driver (2dsphere + Pipelines MQL)"]
     end
-    subgraph Endpoints Inalterados
-        C --> D["GET /api/health"]
-        C --> E["GET /api/search?q=..."]
-        C --> F["GET /api/venues"]
-        C --> G["GET /api/events"]
-        C --> H["GET /api/analytics/*"]
+    subgraph PersistenciaSimultanea["Persistencia Dual Simultánea"]
+        PGDB[("PostgreSQL Cloud\nACID: Auth, Tarjetas, QR, Ciclo Eventos")]
+        ATLAS[("MongoDB Atlas\nNoSQL: Recintos GeoJSON, Reseñas, Analíticas")]
     end
-    subgraph Frontend
-        D & E & F & G & H --> I["DondeE - FE (React + Vite)"]
-    end
+    API --> PG --> PGDB
+    API --> MDB --> ATLAS
 ```
 
-### Pasos Técnicos para el Backend:
-1. **Instalación de Dependencias:**
-   ```bash
-   cd "DondeE - BE"
-   npm install mongodb
-   ```
-   El driver oficial `mongodb` incluye sus tipos TypeScript; no se requiere `@types/mongodb`.
-2. **Refactorización de `DondeE - BE/src/database.ts`:**
-   * Crear instancia singleton de `MongoClient` usando la URI de MongoDB Atlas.
-   * Modificar el método `search(q)` para utilizar consultas de texto o expresiones regulares optimizadas sobre las colecciones `recintos` y `eventos`.
-   * Modificar `getHealth()` para reportar el estado de la conexión a MongoDB Atlas y las versiones de motor y colecciones.
-   * Conservar los contratos REST solo después de adaptar y probar cada respuesta frente a los tipos que consume el frontend. Si MongoDB no está disponible, informar el error mediante el estado de salud y un error HTTP; no confirmar escrituras en un motor en memoria que pueda divergir silenciosamente.
-3. **Persistencia Transaccional:**
-   * `POST /api/reviews`: validar usuario y recinto; agregar reseña embebida al array `recintos.resenas[]` con `$push`, y actualizar `rating_promedio` y `reviews_count` mediante operadores atomicos en un solo documento.
-   * `POST /api/reservations`: validar usuario/evento y disponibilidad, descontar cupos con una condición atómica, insertar la reserva con sus snapshots y confirmar todo en una transacción. El driver requiere un replica set para las transacciones multi-documento; Atlas lo proporciona, pero la configuración local también debe contemplarlo.
-   * En todos los endpoints, proyectar solo campos permitidos y nunca devolver `password_hash`.
-
-> Este apartado es un plan de migración. El backend actualmente descrito en `DondeE - BE` usa PostgreSQL/SQL.js; no debe presentarse como ya conectado a MongoDB hasta implementar y probar el adaptador.
+### Arquitectura Implementada en Producción:
+1. **PostgreSQL Cloud + SQL Parametrizado (`$1, $2`):**
+   * Custodia autenticación (`usuario`), Google OAuth, tarjetas Sandbox tokenizadas (`medio_pago_usuario`), ficha ultraligera SHA-256 (`documentacion_recinto`), estado de eventos (`evento`), reservas ACID con `FOR UPDATE` (`reserva`), códigos `entrada_qr`, notificaciones y reseñas (`resena`).
+   * Implementado en `DondeE - BE/src/repositories/PostgresRepository.ts` usando exclusivamente consultas preparadas parametrizadas.
+2. **MongoDB Atlas Conectado en Simultáneo (`DondeE - BE/src/database.ts`):**
+   * Mantiene sincronizadas las 4 colecciones documentales (`recintos` con índice `2dsphere` y `resenas[]`, `eventos`, `usuarios`, `reservas`) para búsquedas geoespaciales sub-10 ms y las 10 consultas/aggregations analíticas (`$group`, `$lookup`, `$expr`).
+   * `POST /api/reviews`: tras verificar en PostgreSQL asistencia `ASISTIDA` y evento `REALIZADO` (y $\le 150$ palabras), persiste la reseña en BD relacional y sincroniza atómicamente `recintos.resenas[]` y `rating` en MongoDB.
+   * `POST /api/reservations`: descuenta aforo con bloqueo `FOR UPDATE` en PostgreSQL, genera entradas QR individuales, sincroniza `aforo_disponible` en MongoDB Atlas y despacha correo vía **Resend** (`IMailProvider`).
 
 ---
 
-## 9. Hoja de Ruta de Ejecución Recomendada
+## 9. Hoja de Ruta Cumplida (Entrega 1 → Final)
 
-```
-[Fase 1] Generación y revisión de Extended JSON v2 (recintos, eventos, usuarios, reservas — las reseñas van embebidas en recintos).
+```text
+[Etapa 1] Modelo Relacional 3FN + PostGIS + 10 Consultas SQL.
    |
    v
-[Fase 2] Creación del script de Seed / Carga automática en MongoDB Atlas con configuración de índices.
+[Entrega 2] Modelado Documental NoSQL (Extended JSON v2) + 10 Consultas MQL/Pipelines en Atlas.
    |
    v
-[Fase 3] Configuración de variables de entorno (.env) con la cadena de conexión de Atlas.
+[Control 3] Arquitectura Cloud Vercel + Selección de Resend (Patrón Adapter IMailProvider, SLA < 60s).
    |
    v
-[Fase 4] Implementación del adaptador MongoDB en DatabaseManager (database.ts).
-   |
-   v
-[Fase 5] Pruebas de integración: verificación de la búsqueda interactiva, mapa, reserva de tickets y endpoints analíticos.
-   |
-   v
-[Fase 6] Actualización del informe y documentación para la entrega final.
+[Entrega Final] Conexión simultánea PostgreSQL (SQL parametrizado $1,$2) + MongoDB Atlas + Cookie HttpOnly + HU-01..HU-08.
 ```
 
 ---

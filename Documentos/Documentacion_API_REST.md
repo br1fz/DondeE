@@ -1,67 +1,81 @@
-# Documentacion Oficial de la API REST - DondeE (Entrega 2 NoSQL)
+# Documentacion Oficial de la API REST - DondeE (Versión Final)
 
 **Proyecto:** DondeE — Plataforma Geo-Social de Vida Nocturna  
 **Asignatura:** ICI 324 - Bases de Datos y Programacion Web (2026)  
 **Institucion:** Universidad de Valparaiso / Escuela de Ingenieria Informatica  
 **Grupo de Desarrollo:** Grupo 2 (Martin Araya, Jorge Bahamondes, Bruno Diaz)  
-**Motor de Base de Datos:** MongoDB Atlas Cluster 7.0+ / Motor NoSQL GeoJSON Hibrido  
-**Servidor de Aplicaciones:** Node.js v20+, Express 5, TypeScript  
-**Fecha:** Octubre 2026  
+**Persistencia Híbrida Simultánea:** PostgreSQL Cloud (Supabase/Neon, SQL parametrizado `$1, $2`) + MongoDB Atlas Cluster 7.0+ (`2dsphere`)  
+**Servidor & Cloud:** Node.js v20+, Express 5, TypeScript, Vercel Serverless, Resend API  
+**Fecha:** Noviembre 2026  
 
 ---
 
 ## 1. Introduccion y Proposito de la API
 
-La API REST de **DondeE** es una interfaz de programacion orientada a recursos disennada para conectar de forma desacoplada la aplicacion cliente web (Frontend React 19 con Leaflet) con la capa de persistencia NoSQL basada en **MongoDB Atlas**.
+La API REST de **DondeE** es una interfaz desacoplada orientada a recursos ejecutada en Vercel Serverless Functions que conecta la aplicacion cliente (Frontend React 19 + Leaflet) con nuestra **arquitectura de persistencia híbrida simultánea** (**PostgreSQL Cloud** + **MongoDB Atlas**) y el proveedor transaccional **Resend**.
 
 ### Proposito General:
-- **Exploracion Urbana y Cartografica:** Proveer puntos de acceso de alto rendimiento para consultar recintos nocturnos (clubs, pubs, bares), eventos en vivo y sectores representativos de Valparaiso y Vinna del Mar.
-- **Geolocalizacion NoSQL de Precision:** Ejecutar consultas espaciales sobre coordenadas GeoJSON de formato `Point [longitud, latitud]` utilizando indices espaciales `2dsphere` y operadores de proximidad (`$near`, `$geoNear`).
-- **Gestion Transaccional de Aforo:** Garantizar la reserva atomica de entradas descontando cupos en tiempo real y evitando problemas de sobreventa (overselling).
-- **Comunidad y Feedback Social:** Permitir la calificacion y resenna comunitaria de los locales nocturnos con recuento y promedio ponderado dinamico.
-- **Analitica Avanzada en MongoDB:** Implementar mediante Pipelines de Agregacion (`Aggregation Pipelines`) y MQL (`MongoDB Query Language`) las metricas equivalentes a las consultas relacionales complejas de la rubrica academica (agrupaciones, rankings con filtros posagregacion, alertas de aforo critico y deteccion de inactividad).
+- **Exploracion Urbana y Cartografica:** Proveer puntos de acceso de alto rendimiento para consultar recintos aprobados, eventos en estado `APROBADO` con cupos disponibles y sectores de Valparaiso, Viña del Mar y Santiago (`HU-02`).
+- **Autenticación Segura con Cookies `HttpOnly` y Google OAuth 2.0:** Emitir y verificar sesiones JWT en cookies `HttpOnly; Secure; SameSite=Lax` contrastadas contra PostgreSQL (`HU-01`).
+- **Geolocalizacion NoSQL de Precision:** Ejecutar consultas espaciales GeoJSON `Point [longitud, latitud]` en MongoDB Atlas (`2dsphere`, `$near`).
+- **Gestion Transaccional ACID, Boleterias, Tarjetas y QR:** Garantizar reservas con bloqueo pesimista (`FOR UPDATE`) en PostgreSQL, soporte de modalidades `NATIVO_DONDEE`/`HIBRIDO`/`EXTERNO` (`Asistido sin verificación`), tarjetas Sandbox tokenizadas (`HU-04`), generacion de QR único y despacho Resend `< 60s` (`HU-03`).
+- **Ciclo de Vida, Validación en Puerta y Reseñas Verificadas:** Flujo `CREANDO -> APROBADO -> REALIZADO/CANCELADO`, rol `VALIDADOR` (`VIGENTE -> ASISTIDA`), reseñas de asistentes verificados (`<= 150` palabras) y moderación global `ADMIN` (`HU-05`–`HU-08`).
 
 ---
 
 ## 2. Arquitectura de la API y Tecnologias Base
 
 ### 2.1 Stack Tecnologico
-- **Entorno de Ejecucion:** Node.js version 20 o superior.
-- **Framework Web:** Express 5.x con tipado TypeScript estricto.
-- **Driver de Persistencia:** MongoDB Node.js Driver oficial version 7.x.
-- **Middleware:** CORS (Cross-Origin Resource Sharing) habilitado para navegadores modernos, `express.json()` para serializacion y deserializacion automatica de payloads.
-- **Estructura Modular:**
-  - `DondeE - BE/src/server.ts`: Definicion de rutas, validacion de parametros y codigos de estado HTTP.
-  - `DondeE - BE/src/database.ts`: Capa de persistencia, conexion a cluster MongoDB Atlas y motor de respaldo documental local.
-  - `DondeE - BD/nosql/`: Datasets canonicos en formato JSON (`recintos.json`, `eventos.json`, `usuarios.json`, `reservas.json`).
+- **Entorno de Ejecucion:** Node.js v20+ / Vercel Serverless Functions.
+- **Framework Web:** Express 5.x con TypeScript estricto, `cookie-parser`, `bcryptjs`, `jsonwebtoken`, `qrcode`, `resend`.
+- **Drivers de Persistencia Simultáneos:** `pg` (PostgreSQL Cloud con **100% consultas parametrizadas `$1, $2`**) y `mongodb` (MongoDB Atlas Driver oficial).
+- **Estructura Modular (`DondeE - BE/src/`):**
+  - `server.ts`: Rutas REST, validacion de payloads y codigos HTTP.
+  - `database.ts`: Orquestacion híbrida simultánea PostgreSQL + MongoDB Atlas.
+  - `repositories/PostgresRepository.ts`: Consultas SQL parametrizadas/enmascaradas (`$1, $2...`) ACID.
+  - `middleware/authMiddleware.ts`: Validacion JWT desde cookie `HttpOnly` + lookup en BD.
+  - `services/AuthService.ts`, `QrService.ts`, `ResendMailAdapter.ts` e `interfaces/IMailProvider.ts` (Patrón Adapter / DIP).
 
-### 2.2 Estrategia de Persistencia Dual y Resiliencia
-La API implementa un patron de **Resiliencia Activa**:
-1. **Modo Primario:** Conecta directamente a MongoDB Atlas Cluster (`dondee_db`) empleando una URI segura con protocolo `mongodb+srv`. Si el cluster responde, todas las operaciones de lectura, escritura y agregacion se delegan nativamente al motor de MongoDB.
-2. **Modo Fallback / Desconectado:** Si la conexion al cluster remoto no se encuentra disponible (debido a limitaciones de red o politicas de firewall perimetral), el gestor de base de datos carga de forma transparente los datasets JSON locales ubicados en `DondeE - BD/nosql/` manteniendo el servicio 100% operativo sin interrupciones para el usuario ni para el frontend.
+### 2.2 Estrategia Híbrida Simultánea (PostgreSQL + MongoDB Atlas)
+1. **PostgreSQL Cloud (Supabase / Neon):** Verdad transaccional ACID para identidades, Google OAuth, tarjetas Sandbox tokenizadas (`medio_pago_usuario`), documentación ultraligera SHA-256 (`documentacion_recinto`), eventos y estados (`evento`), reservas + `entrada_qr`, notificaciones (`notificacion`) y reseñas (`resena`).
+2. **MongoDB Atlas Cluster (`dondee_db`):** Sincronizado en tiempo real para exploración geoespacial (`2dsphere`), búsquedas multi-entidad, reseñas embebidas (`recintos.resenas[]`) y Pipelines de Agregación analíticos.
 
 ---
 
-## 3. Catalogo de Endpoints
+## 3. Catalogo de Endpoints (Versión Final)
 
-A continuacion se presenta la matriz completa de los 14 endpoints disponibles en la API REST:
+La API expone los endpoints originales de la rúbrica analítica más los endpoints transaccionales y administrativos de `HU-01` a `HU-08`:
 
-| Metodo | Endpoint | Proposito Principal | Categoria |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Estado del backend, salud de la conexion y estadisticas de colecciones | Diagnostico |
-| `GET` | `/api/search` | Busqueda multi-entidad (sectores, eventos, recintos) con debouncing | Busqueda |
-| `GET` | `/api/venues` | Catalogo completo de recintos con subdocumentos embebidos | Recintos |
-| `GET` | `/api/venues/near` | Busqueda geoespacial NoSQL por radio de proximidad (GeoJSON 2dsphere) | Geoespacial |
-| `GET` | `/api/events` | Cartelera completa de eventos con estado de aforo en vivo | Eventos |
-| `GET` | `/api/users` | Directorio de usuarios registrados (proyeccion segura sin passwords) | Usuarios |
-| `GET` | `/api/reviews` | Listado de resennas sociales globales o filtradas por recinto | Resennas |
-| `POST` | `/api/reviews` | Creacion y persistencia de una nueva resenna con calificacion | Resennas |
-| `POST` | `/api/reservations` | Registro transaccional de reserva y decremento atomico de aforo | Transaccional |
-| `GET` | `/api/analytics/venues-summary` | Agregacion NoSQL ($group): Total eventos, aforo acumulado y precio promedio | Analitica Rubrica |
-| `GET` | `/api/venues/top-rated` | Agregacion NoSQL ($match, $project, $sort): Ranking de los mejores 5 recintos | Analitica Rubrica |
-| `GET` | `/api/events/almost-sold-out` | Expresion MQL ($expr, $divide, $lte): Alerta de eventos con aforo critico <= 20% | Analitica Rubrica |
-| `GET` | `/api/users/inactive` | Agregacion NoSQL ($lookup, $match con size 0): Usuarios sin compras registradas | Analitica Rubrica |
-| `GET` | `/api/nosql/collections` | Metricas y conteo de documentos por coleccion NoSQL | Diagnostico |
+| Metodo | Endpoint | Acceso | Proposito Principal | Categoria |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Público | Salud simultánea de PostgreSQL, MongoDB Atlas y métricas | Diagnostico |
+| `POST` | `/api/auth/register` | Público | Registro email + password (`bcrypt`) + teléfono opcional (`HU-01`) | Auth |
+| `POST` | `/api/auth/login` | Público | Autenticación y emisión de JWT en cookie `HttpOnly` (`dondee_session`) | Auth |
+| `POST` | `/api/auth/google` | Público | Login o vinculación real con Google OAuth 2.0 (`HU-01`, `HU-02`) | Auth |
+| `GET` | `/api/auth/me` | Autenticado | Verifica sesión cookie `HttpOnly` contra PostgreSQL | Auth |
+| `POST` | `/api/auth/logout` | Autenticado | Cierra sesión limpiando la cookie `HttpOnly` | Auth |
+| `GET` | `/api/search` | Público | Búsqueda multi-entidad (sectores, eventos `APROBADO`, recintos) | Busqueda |
+| `GET` | `/api/venues` | Público | Catálogo de recintos aprobados, modalidad y reseñas embebidas | Recintos |
+| `GET` | `/api/venues/near` | Público | Búsqueda geoespacial NoSQL por radio (`GeoJSON 2dsphere`) | Geoespacial |
+| `GET` | `/api/events` | Público | Cartelera activa (`APROBADO`) con cupos en vivo | Eventos |
+| `GET/POST/DEL` | `/api/payment-methods` | `CLIENTE` | Tarjetas Sandbox tokenizadas (máx. 5, `FISICA`/`VIRTUAL`, sin PAN) | Pagos (`HU-04`) |
+| `POST` | `/api/reservations` | `CLIENTE` | Reserva ACID + QR único o registro `Asistido (Sin verificación)` + Resend | Transaccional |
+| `GET` | `/api/reservations/my` | `CLIENTE` | Billetera digital de boletos QR y estado de asistencia | Billetera |
+| `GET` | `/api/reservas/:id/resend-qr` | `CLIENTE` | Reenvío inmediato de código QR por correo vía Resend (`< 60s`) | Cloud Email |
+| `GET` | `/api/reviews` | Público | Listado de reseñas verificadas globales o por local | Resennas |
+| `POST/PUT/DEL` | `/api/reviews` | `CLIENTE` | Reseña ($\le 150$ pal.) exigiendo entrada `ASISTIDA` tras `REALIZADO` | Resennas (`HU-05`) |
+| `POST` | `/api/host/venues` | `HOST` | Alta de recinto + ficha ultraligera SHA-256 + modo boletería | Host (`HU-06`) |
+| `POST` | `/api/host/events` | `HOST` | Creación de evento en estado `CREANDO` (requiere aprobación `ADMIN`) | Host (`HU-07`) |
+| `PATCH` | `/api/host/events/:id/status` | `HOST` | Confirma cierre en 0 cupos, marca `REALIZADO` o `CANCELADO` (+ emails) | Host (`HU-07`) |
+| `POST` | `/api/validator/scan` | `VALIDADOR` | Validación QR en puerta del recinto (`VIGENTE -> ASISTIDA`) | Puerta (`HU-07`) |
+| `PATCH` | `/api/admin/venues/:id/validate` | `ADMIN` | Aprueba/rechaza recintos pendientes + alerta dual | Admin (`HU-08`) |
+| `PATCH` | `/api/admin/events/:id/validate` | `ADMIN` | Aprueba eventos validando `evento.aforo_total <= recinto.aforo_total` | Admin (`HU-08`) |
+| `GET` | `/api/notifications` | Autenticado | Alertas in-app (aforo 0, aprobaciones, `Evento Cancelado`) | Notificaciones |
+| `GET` | `/api/analytics/venues-summary` | `HOST`/`ADMIN` | Agregación NoSQL (`$group`): eventos, aforo y precio promedio | Analitica Rubrica |
+| `GET` | `/api/venues/top-rated` | Público | Agregación NoSQL: Top 5 recintos mejor evaluados | Analitica Rubrica |
+| `GET` | `/api/events/almost-sold-out` | Público | Expresión MQL (`$expr`): alerta de eventos con aforo `<= 20%` | Analitica Rubrica |
+| `GET` | `/api/users/inactive` | `ADMIN` | Pipeline NoSQL (`$lookup`): usuarios sin compras registradas | Analitica Rubrica |
+| `GET` | `/api/nosql/collections` | Público | Métricas y conteo de documentos por colección NoSQL | Diagnostico |
 
 ---
 
@@ -647,160 +661,97 @@ Content-Type: application/json
 
 ---
 
-## 5. Autenticacion y Autorizacion
+## 5. Autenticacion, Cookie HttpOnly y Autorizacion (RBAC)
 
-### 5.1 Jerarquia de Roles (RBAC)
-La plataforma DondeE implementa un modelo de **Control de Acceso Basado en Roles (RBAC)** con tres niveles jerarquicos bien definidos. Cada rol determina el conjunto de endpoints accesibles, las operaciones permitidas sobre recursos y la visibilidad de datos sensibles.
+### 5.1 Jerarquia de Roles (RBAC - Opcion B)
+La plataforma DondeE implementa **Control de Acceso Basado en Roles (RBAC)** con cuatro perfiles diferenciados:
 
 | Rol | Codigo Interno | Descripcion | Endpoints Principales Permitidos |
 | :--- | :--- | :--- | :--- |
-| **Administrador de Plataforma** | `ADMIN` | Superusuario con acceso total al sistema: metricas, gestion de colecciones, moderacion de contenido, validacion de locales. | `GET /api/health`, `GET /api/nosql/collections`, `GET /api/analytics/*`, `GET /api/users`, `POST /api/users` (crear hosts), `PATCH /api/venues/:id/validation` |
-| **Organizador / Host Comercial** | `ORGANIZADOR` / `HOST` | Propietario o productor autorizado de uno o mas recintos. Gestiona sus eventos, ve reservas de sus locales y responde resennas. | `GET /api/venues` (solo sus recintos), `POST /api/events`, `PATCH /api/events/:id`, `GET /api/reservations?venueId=X`, `GET /api/reviews?venueId=X`, `POST /api/reviews` (responder) |
-| **Cliente / Usuario Final** | `CLIENTE` | Consumidor de la plataforma. Explora, reserva, califica y gestiona su perfil y entradas. | `GET /api/search`, `GET /api/venues`, `GET /api/venues/near`, `GET /api/events`, `POST /api/reservations`, `POST /api/reviews`, `GET /api/users/me`, `GET /api/users/me/tickets` |
+| **Administrador Global** | `ADMIN` | Moderacion y fiscalizacion global DondeE: aprueba/rechaza recintos y eventos (`evento.aforo_total <= recinto.aforo_total`), recibe alertas de `Evento Cancelado` y monitorea PostgreSQL + MongoDB. | `PATCH /api/admin/venues/:id/validate`, `PATCH /api/admin/events/:id/validate`, `GET /api/users/inactive`, `GET /api/analytics/*` |
+| **Administrador de Local** | `HOST` | En UI mostrado como **"Administrador de Local"**. Registra recintos con ficha SHA-256 ultraligera, define boleteria (`NATIVO_DONDEE`/`HIBRIDO`/`EXTERNO`), gestiona eventos (`CREANDO → APROBADO → REALIZADO/CANCELADO`) y designa validadores. | `POST /api/host/venues`, `POST /api/host/events`, `PATCH /api/host/events/:id/status`, `GET /api/analytics/venues-summary` |
+| **Validador de Puerta** | `VALIDADOR` | Personal operativo vinculado a un `id_recinto`. Escanea y valida codigos QR y cantidad de entradas en puerta (`VIGENTE → ASISTIDA`). | `POST /api/validator/scan` |
+| **Cliente / Asistente** | `CLIENTE` | Consumidor final. Explora el mapa, gestiona hasta 5 tarjetas Sandbox tokenizadas, compra entradas/QR, solicita reenvio Resend y publica resennas verificadas ($\le 150$ pal.). | `GET/POST/DEL /api/payment-methods`, `POST /api/reservations`, `GET /api/reservations/my`, `GET /api/reservas/:id/resend-qr`, `POST/PUT/DEL /api/reviews` |
 
-> **Nota de implementacion:** El campo `rol` en la coleccion `usuarios` almacena uno de estos tres valores. El middleware de autorizacion (`authMiddleware.ts`) valida el rol contenido en el token JWT contra una matriz de permisos por endpoint antes de delegar al controlador.
+### 5.2 Mecanismo de Autenticacion (`HttpOnly` Cookie + Google OAuth 2.0)
 
-### 5.2 Mecanismo de Autenticacion
+#### 5.2.1 Registro, Telefono Opcional y Hash de Contrasennas
+- **Algoritmo:** **bcrypt** con factor de costo **10 rondas** (`$2b$10$...`).
+- **Flujo (`POST /api/auth/register` y `POST /api/auth/google`):**
+  1. Validacion de email unico (con telefono opcional `+569...` o Google OAuth 2.0 real).
+  2. Hash criptografico en PostgreSQL con SQL parametrizado (`INSERT INTO usuario ... VALUES ($1, $2, $3, $4, ...)`).
+  3. **Nunca** se almacena, retorna ni imprime en consola la contrasena, hash o token JWT.
 
-#### 5.2.1 Registro y Hash de Contrasennas
-- **Algoritmo:** **bcrypt** con factor de costo **12 rondas** (`$2b$12$...`), resistente a ataques de fuerza bruta y diccionario.
-- **Flujo de registro (`POST /api/auth/register`):**
-  1. Validacion de email unico (indice `unique: true` en `usuarios.email`).
-  2. Hash de la contrasena: `await bcrypt.hash(password, 12)`.
-  3. Insercion del documento con `password_hash` y `rol: "CLIENTE"` por defecto.
-- **Nunca** se almacena, loguea ni transmite la contrasena en texto plano.
-
-#### 5.2.2 Inicio de Sesion y Emision de JWT
-- **Endpoint:** `POST /api/auth/login`
-- **Credenciales:** `email` + `password` (JSON body).
-- **Validacion:** `await bcrypt.compare(password, user.password_hash)`.
-- **Token JWT emitido (RS256 / HS256):**
-  ```json
-  {
-    "sub": "1",                    // id_usuario (subject)
-    "email": "valen.morales@gmail.com",
-    "rol": "CLIENTE",              // ADMIN | ORGANIZADOR | CLIENTE
-    "venueIds": [1, 5, 12],        // Solo para HOST: recintos que administra
-    "iat": 1728500000,
-    "exp": 1728586400              // 24 horas de validez (configurable via JWT_TTL)
-  }
+#### 5.2.2 Emision de JWT en Cookie `HttpOnly`
+- **Endpoints:** `POST /api/auth/login` / `POST /api/auth/google` / `POST /api/auth/logout` / `GET /api/auth/me`.
+- **Cookie segura emitida:**
+  ```http
+  Set-Cookie: dondee_session=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800
   ```
-- **Firma:** Clave secreta `JWT_SECRET` (min. 32 caracteres, solo en `.env`, nunca en repo).
-- **Refresh Token:** Opcional, almacenado en coleccion `refresh_tokens` con TTL de 7 dias y rotacion por uso.
+- **Verificacion contra Base de Datos Relacional:** En cada solicitud protegida, `authMiddleware.ts` extrae `req.cookies.dondee_session`, valida la firma con `JWT_SECRET` y consulta `SELECT id_usuario, email, rol, id_recinto_asignado FROM usuario WHERE id_usuario = $1` en PostgreSQL antes de autorizar el controlador.
 
-#### 5.2.3 Encabezado de Autorizacion (Bearer Token)
-Todos los endpoints protegidos exigen la cabecera estandar RFC 6750:
-```http
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-```
-El middleware `authMiddleware.ts`:
-1. Extrae el token del header `Authorization`.
-2. Verifica firma y expiracion con `jsonwebtoken.verify()`.
-3. Adjunta `req.user = { id_usuario, email, rol, venueIds }` al objeto request.
-4. Si invalido/expirado → `401 Unauthorized` `{ "error": "Token invalido o expirado", "codigo": "ERR_AUTH_TOKEN_INVALID" }`.
-
-#### 5.2.4 Middleware de Autorizacion por Rol (`requireRole`)
-```typescript
-// Uso en definicion de rutas (server.ts)
-router.post('/api/events', requireRole(['ORGANIZADOR', 'ADMIN']), createEvent);
-router.post('/api/reservations', requireRole(['CLIENTE', 'ADMIN']), createReservation);
-router.patch('/api/venues/:id/validation', requireRole(['ADMIN']), updateValidation);
-```
-- **ADMIN** tiene acceso implícito a todo (bypass de checks especificos).
-- **HOST** solo puede modificar sus propios recintos (`req.user.venueIds.includes(venueId)`).
-- **CLIENTE** solo accede a sus propios recursos (`req.user.id_usuario === resource.userId`).
-
-#### 5.2.5 Proyeccion Segura (Data Minimization)
-En **todas** las consultas a `usuarios`, el driver aplica proyeccion estricta:
-```typescript
-const projection = { password_hash: 0, refresh_tokens: 0, __v: 0 };
-const user = await db.collection('usuarios').findOne({ email }, { projection });
-```
-- Endpoint publico `GET /api/users` **nunca** expone hashes ni tokens.
-- Endpoint privado `GET /api/users/me` devuelve solo el perfil del solicitante autenticado.
-
-#### 5.2.6 Proteccion de Endpoints Sensibles
-| Endpoint | Rol Requerido | Validacion Adicional |
-| :--- | :--- | :--- |
-| `POST /api/events` | `ORGANIZADOR`, `ADMIN` | `venueId` debe estar en `req.user.venueIds` |
-| `PATCH /api/events/:id` | `ORGANIZADOR`, `ADMIN` | Propietario del evento o ADMIN |
-| `POST /api/reservations` | `CLIENTE`, `ADMIN` | `aforo_disponible >= quantity` (atomico) |
-| `POST /api/reviews` | `CLIENTE`, `ADMIN` | Una resena por usuario por recinto (indice unico compuesto) |
-| `GET /api/analytics/*` | `ADMIN` | Solo metricas agregadas, sin PII |
-| `GET /api/nosql/collections` | `ADMIN` | Diagnostico interno |
-
-#### 5.2.7 Códigos de Error Relacionados con Auth
+#### 5.2.3 Proyeccion Segura y Codigos de Error Auth
 | HTTP | Codigo | Causa |
 | :--- | :--- | :--- |
-| `401` | `ERR_AUTH_MISSING` | Header `Authorization` ausente |
-| `401` | `ERR_AUTH_TOKEN_INVALID` | Firma invalida, token expirado, malformado |
-| `403` | `ERR_AUTH_FORBIDDEN` | Rol insuficiente para el endpoint |
-| `403` | `ERR_AUTH_VENUE_MISMATCH` | HOST intenta operar recinto ajeno |
+| `401` | `ERR_AUTH_MISSING` | Cookie `dondee_session` ausente |
+| `401` | `ERR_AUTH_TOKEN_INVALID` | Cookie/JWT invalido o expirado |
+| `403` | `ERR_AUTH_FORBIDDEN` | Rol insuficiente, dueno intentando auto-resena o falta asistencia `ASISTIDA` |
 | `409` | `ERR_AUTH_EMAIL_EXISTS` | Registro con email duplicado |
-| `400` | `ERR_AUTH_CREDENTIALS` | Email/password incorrectos en login |
+| `409` | `ERR_QR_ALREADY_USED` | QR ya escaneado (`ASISTIDA`) en puerta |
 
 ### 5.3 Flujo Completo de Autenticacion (Secuencia)
 
 ```mermaid
 sequenceDiagram
-    participant Client as Frontend (React)
-    participant API as Express API
-    participant DB as MongoDB Atlas
+    participant Client as Frontend (React + credentials: include)
+    participant API as Express API + authMiddleware
+    participant PG as PostgreSQL (SQL $1, $2)
     
     Client->>API: POST /api/auth/login {email, password}
-    API->>DB: findOne({ email }, { projection: { password_hash: 1, rol: 1, ... } })
-    DB-->>API: User document (con password_hash)
+    API->>PG: SELECT * FROM usuario WHERE email = $1
+    PG-->>API: Usuario (con password_hash)
     API->>API: bcrypt.compare(password, hash)
     alt Credenciales validas
-        API->>API: jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' })
-        API-->>Client: 200 OK { token, user: { id, nombre, email, rol } }
+        API->>API: jwt.sign(payload, JWT_SECRET, { expiresIn: '8h' })
+        API-->>Client: 200 OK + Set-Cookie: dondee_session=...; HttpOnly
     else Credenciales invalidas
         API-->>Client: 401 ERR_AUTH_CREDENTIALS
     end
     
-    Client->>API: GET /api/events Authorization: Bearer <token>
-    API->>API: jwt.verify(token, JWT_SECRET)
-    alt Token valido
-        API->>API: req.user = decoded payload
-        API->>DB: find({}) [eventos]
-        DB-->>API: Eventos
-        API-->>Client: 200 OK [eventos]
-    else Token invalido/expirado
-        API-->>Client: 401 ERR_AUTH_TOKEN_INVALID
-    end
+    Client->>API: POST /api/reservations (Cookie: dondee_session=...)
+    API->>API: jwt.verify(cookie, JWT_SECRET)
+    API->>PG: SELECT rol, activo FROM usuario WHERE id_usuario = $1
+    PG-->>API: Rol verificado en BD
+    API-->>Client: 201 Created + QR + Despacho Resend (< 60s)
 ```
 
 ### 5.4 Configuracion de Variables de Entorno (`.env`)
 ```env
-# Servidor
 PORT=3001
 NODE_ENV=production
+
+# PostgreSQL Cloud (Supabase / Neon) - SQL Parametrizado
+DATABASE_URL=postgresql://<user>:<pass>@<host>:5432/dondee_db?sslmode=require
 
 # MongoDB Atlas
 MONGODB_URI=mongodb+srv://<user>:<pass>@cluster.mongodb.net/dondee_db?retryWrites=true&w=majority
 MONGODB_DBNAME=dondee_db
 
-# JWT
+# JWT Cookie HttpOnly & OAuth
 JWT_SECRET=clave_secreta_min_32_caracteres_aleatorios
-JWT_TTL=24h                    # Access token TTL
-JWT_REFRESH_TTL=7d             # Refresh token TTL
-JWT_ISSUER=dondee-api
-JWT_AUDIENCE=dondee-frontend
+GOOGLE_CLIENT_ID=<client_id>.apps.googleusercontent.com
 
-# Bcrypt
-BCRYPT_ROUNDS=12
+# Resend Cloud Email
+RESEND_API_KEY=re_xxxxxxxxx
+RESEND_FROM_EMAIL=tickets@dondee.cl
 
-# Rate Limiting
-RATE_LIMIT_WINDOW_MS=60000
-RATE_LIMIT_MAX_READ=120
-RATE_LIMIT_MAX_WRITE=15
+# CORS Productivo (Vercel)
+ALLOWED_ORIGINS=https://dondee.vercel.app
 ```
 
-> **Seguridad:** El archivo `.env` esta en `.gitignore`. Solo se comparte `.env.example` con placeholders. En produccion, usar gestor de secretos (AWS Secrets Manager, Azure Key Vault, Doppler, etc.).
+> **Seguridad:** El archivo `.env` esta en `.gitignore`. Solo se versiona `.env.example` con placeholders.
 
 ---
-
-## 6. Manejo y Formato de Errores
 
 ## 6. Manejo y Formato de Errores
 
@@ -818,117 +769,57 @@ Todos los errores generados por la API responden con un cuerpo JSON normalizado 
 | Codigo HTTP | Nombre | Escenario de Activacion |
 | :--- | :--- | :--- |
 | `200 OK` | Exito | Peticion procesada correctamente con retorno de datos. |
-| `201 Created` | Creado | Recurso generado exitosamente (ej: resenna o reserva registrada). |
-| `400 Bad Request` | Solicitud Invalida | Faltan parametros requeridos o los tipos de datos no son validos. |
-| `401 Unauthorized` | No Autorizado | El cliente no proporciono credenciales validas para el recurso. |
-| `403 Forbidden` | Prohibido | El usuario carece de permisos de rol suficientes para la accion. |
-| `404 Not Found` | No Encontrado | La ruta o el recurso solicitado no existe en el catalogo. |
-| `409 Conflict` | Conflicto | El aforo solicitado supera los cupos disponibles en el evento. |
-| `429 Too Many Requests` | Limite Excedido | Se supero la cuota permitida de solicitudes por ventana de tiempo. |
-| `500 Internal Error` | Error Interno | Fallo no capturado en la ejecucion del servidor o persistencia. |
-
-#### Ejemplo de Error `400 Bad Request` (Parametros incompletos):
-```json
-{
-  "error": "Campos obligatorios: rating, venueId, userId"
-}
-```
-
-#### Ejemplo de Error `404 Not Found` (Ruta inexistente):
-```json
-{
-  "error": "Ruta no encontrada"
-}
-```
+| `201 Created` | Creado | Recurso generado exitosamente (reserva + QR, tarjeta, resena o evento). |
+| `400 Bad Request` | Solicitud Invalida | Faltan parametros requeridos, resena > 150 palabras o payload invalido. |
+| `401 Unauthorized` | No Autorizado | Ausencia o invalidez de cookie `dondee_session`. |
+| `403 Forbidden` | Prohibido | Rol insuficiente, local no aprobado o resena sin asistencia verificada. |
+| `404 Not Found` | No Encontrado | La ruta, evento, recinto o QR no existe. |
+| `409 Conflict` | Conflicto | Aforo excedido (`CAPACITY_EXCEEDED`), evento > aforo recinto o QR ya usado. |
+| `429 Too Many Requests` | Limite Excedido | Se supero la cuota permitida de solicitudes o intentos de login. |
+| `500 Internal Error` | Error Interno | Fallo interno controlado sin exponer trazas de servidor ni secretos. |
 
 ---
 
 ## 7. Limites y Cuotas de Solicitud (Rate Limiting)
 
-Para proteger la disponibilidad del backend y prevenir ataques de denegacion de servicio (DoS) o scraping abusivo de la cartelera, se establecen las siguientes politicas recomendadas:
-
-### 7.1 Politica por Tipo de Endpoint
-- **Endpoints de Lectura Publica (`/api/search`, `/api/venues`, `/api/events`):**
-  - Limite: **120 solicitudes por minuto por direccion IP**.
-  - Ventana deslizante: 60 segundos.
-- **Endpoints de Transaccion y Escritura (`/api/reservations`, `/api/reviews`):**
-  - Limite: **15 solicitudes por minuto por usuario autenticado o IP**.
-  - Proposito: Evitar spam en calificaciones y reservas masivas automatizadas (bots de reventa).
-
-### 7.2 Cabeceras HTTP de Control de Cuota
-Cuando se aplican limitadores de trafico, la API emite las cabeceras estandar en las respuestas:
-- `RateLimit-Limit`: Numero maximo de peticiones permitidas en la ventana.
-- `RateLimit-Remaining`: Peticiones restantes antes de aplicar bloqueo temporal.
-- `RateLimit-Reset`: Tiempo en segundos restantes para el reinicio de la ventana de conteo.
-
-En caso de superar el umbral, el servidor responde con codigo `429 Too Many Requests`:
-```json
-{
-  "error": "Demasiadas solicitudes. Por favor intente nuevamente en 60 segundos.",
-  "retryAfterSeconds": 60
-}
-```
+- **Endpoints de Lectura Publica (`/api/search`, `/api/venues`, `/api/events`):** Limite de **120 solicitudes/minuto por IP**.
+- **Endpoints Transaccionales y de Escritura (`/api/reservations`, `/api/reviews`, `/api/host/*`):** Limite de **20 solicitudes/minuto por sesion autenticada**.
+- **Autenticacion y Reenvio QR (`/api/auth/login`, `/api/reservas/:id/resend-qr`):** Ventana estricta anti-fuerza bruta y anti-spam.
 
 ---
 
 ## 8. Consideraciones de Seguridad y Buenas Practicas
 
-1. **Prevencion de Inyecciones NoSQL:**
-   - La API utiliza tipos estrictos en TypeScript y evita la ejecucion de cadenas arbitrarias o expresiones no sanitizadas en consultas a MongoDB. Se prohibe el uso de operadores evaluativos dinamicos como `$where` del lado de la base de datos.
-2. **CORS Restrictivo:**
-   - La API utiliza el middleware `cors()` configurado para responder exclusivamente a los origenes del frontend autorizados en produccion, evitando solicitudes cross-site no autorizadas.
-3. **Cifrado de Comunicacion:**
-   - Todas las conexiones salientes hacia MongoDB Atlas Cluster se realizan de manera forzosa bajo cifrado TLS/SSL criptografico con certificados actualizados.
-4. **Proteccion de Red en Atlas:**
-   - Acceso al cluster restringido mediante Network Access Whitelist (IP de conectividad local actual y gateways del servidor de produccion).
-5. **No Exposicion de Claves en Versionamiento:**
-   - Las variables sensibles se mantienen exclusivamente en el archivo de entorno `.env` (declarado en `.gitignore`), protegiendo cadenas de conexion y credenciales administrativas de subidas accidentales a repositorios publicos.
+1. **Consultas SQL Parametrizadas y Enmascaradas (`$1, $2`):**
+   - Todas las interacciones con PostgreSQL en `PostgresRepository.ts` utilizan sentencias preparadas con marcadores posicionales, impidiendo inyecciones SQL.
+2. **Cookie `HttpOnly` JWT y Cero Secretos en Navegador/Consola:**
+   - Las cookies de sesion usan `HttpOnly`, `Secure` y `SameSite=Lax`. Nunca se exponen contrasenas, hashes ni JWTs en respuestas JSON ni `console.log`.
+3. **Tokenizacion PCI-DSS Sandbox (`HU-04`) y Docs Ultraligeros (`HU-06`):**
+   - No se almacenan PAN completos ni CVV; solo tokens enmascarados y ultimos 4 digitos. Los documentos legales del `HOST` persisten unicamente metadatos, hash `SHA-256` y ficha resumen (`< 1 KB`).
+4. **Prevencion de Inyecciones NoSQL, CORS Restrictivo y TLS 1.3:**
+   - Saneamiento estricto contra operadores `$`, lista blanca CORS en Vercel con `credentials: true` y conexiones cifradas TLS hacia PostgreSQL Cloud, MongoDB Atlas y Resend.
 
 ---
 
-## 9. Instrucciones de Compilacion, Exportacion y Ejecucion
+## 9. Instrucciones de Compilacion y Ejecucion
 
-### 9.1 Instalacion de Dependencias
 ```bash
 cd "DondeE - BE"
 npm install
-```
-
-### 9.2 Generacion de Datasets NoSQL Canonicos (.json)
-Para reconstruir y regenerar los cuatro archivos JSON estructurados a partir del catalogo maestro de la aplicacion:
-```bash
-npm run export-json
-```
-Los archivos quedaran exportados en la ruta relativa del proyecto: `DondeE - BD/nosql/`.
-
-### 9.3 Poblado del Cluster MongoDB Atlas
-Para sembrar las colecciones, aplicar los esquemas NoSQL y crear los indices (`2dsphere`, indices unicos y texto) en MongoDB Atlas:
-```bash
-npm run seed
-```
-
-### 9.4 Compilacion del Backend TypeScript
-```bash
 npm run build
-```
-
-### 9.5 Puesta en Marcha del Servidor API
-```bash
 npm start
 ```
-El servicio quedara escuchando de manera continua en: **`http://localhost:3001`**.
+
+En Vercel, las rutas serverless se exponen bajo `/api/*` sin depender de URLs locales (`localhost`).
 
 ---
 
 ## 10. Trazabilidad con el Repositorio
 
-- **Codigo Fuente de Rutas:** `DondeE - BE/src/server.ts`
-- **Gestor de Persistencia y Consultas MQL:** `DondeE - BE/src/database.ts`
-- **Script de Sembrado en Atlas:** `DondeE - BE/src/seed-mongodb.ts`
-- **Exportador a JSON NoSQL:** `DondeE - BE/src/export-nosql-json.ts`
-- **Archivos de Persistencia Documental:**
-  - `DondeE - BD/nosql/recintos.json`
-  - `DondeE - BD/nosql/eventos.json`
-  - `DondeE - BD/nosql/usuarios.json`
-  - `DondeE - BD/nosql/reservas.json`
-- **Plan Maestro de Migracion NoSQL:** `Documentos/Analisis_Migracion_NoSQL_MongoDB.md`
+- **Rutas REST y Middleware:** `DondeE - BE/src/server.ts`, `DondeE - BE/src/middleware/authMiddleware.ts`
+- **Repositorio SQL Parametrizado (`$1, $2`):** `DondeE - BE/src/repositories/PostgresRepository.ts`
+- **Orquestador Híbrido (PostgreSQL + MongoDB):** `DondeE - BE/src/database.ts`
+- **Adaptador Cloud Resend & QR:** `DondeE - BE/src/interfaces/IMailProvider.ts`, `DondeE - BE/src/services/ResendMailAdapter.ts`, `DondeE - BE/src/services/QrService.ts`
+- **Servicios de Identidad:** `DondeE - BE/src/services/AuthService.ts`
+- **Historias de Usuario Cerradas:** `Documentos/Historias_de_Usuario_DondeE.md`
+- **Informe Técnico Final (LaTeX):** `Documentos/Informe_DondeE/main.tex`

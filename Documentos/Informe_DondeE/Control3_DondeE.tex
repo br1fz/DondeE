@@ -7,12 +7,13 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{float}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc, shadows}
 \usepackage{hyperref}
 \usepackage{microtype}
 \usepackage{fancyhdr}
@@ -81,7 +82,7 @@
     \begin{minipage}{0.85\textwidth}
         \centering
         \textbf{Asignatura:} ICI-324 -- Bases de Datos y Programación Web \\
-        \textbf{Profesor:} Docente de Cátedra \\
+        \textbf{Profesor:} Benjamín Serrano Barba\\
         \vspace{0.4cm}
         \textbf{Integrantes (Grupo 2):} \\
         Martín Araya Riquelme \\
@@ -147,7 +148,8 @@ El sistema \textbf{DondeE} adopta una arquitectura desacoplada orientada a servi
     \draw[arrow] (back) -- node[left, font=\tiny] {Pool ACID} (pg);
     \draw[arrow] (back) -- node[right, font=\tiny] {GeoNear / JSON} (mongo);
     \draw[arrow, line width=1.2pt, draw=orange!80!black] (back) -- node[above, font=\tiny] {Payload QR} (mail);
-    \draw[arrow, dashed, draw=gray!70] (mail) |- node[above, pos=0.75, font=\tiny] {Email SMTP Delivery} (client);
+    \coordinate (topfront) at ([yshift=0.65cm]front.north);
+    \draw[arrow, dashed, draw=gray!70] (mail.north) -- (mail.north |- topfront) -- node[above, font=\tiny] {Email SMTP Delivery (Ticket QR)} (client.north |- topfront) -- (client.north);
 
 \end{tikzpicture}
 \caption{Diagrama de arquitectura de despliegue del sistema DondeE.}
@@ -260,9 +262,11 @@ Se contrastan 3 soluciones bajo un presupuesto máximo establecido de \textbf{US
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{lccccc}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{1.2cm} >{\centering\arraybackslash}p{2.7cm} >{\centering\arraybackslash}p{2.2cm} >{\centering\arraybackslash}p{2.6cm}}
 \toprule
-\textbf{Criterio} & \textbf{Peso} & \textbf{Alt. 1: In-House (SMTP)} & \textbf{Alt. 2: Resend} & \textbf{Alt. 3: Amazon SES} \\
+\textbf{Criterio} & \textbf{Peso} & \textbf{Alt. 1: In-House} & \textbf{Alt. 2: Resend} & \textbf{Alt. 3: Amazon} \\
+ & & \textbf{(SMTP)} & & \textbf{SES} \\
 \midrule
 Costo mensual (Base y Variante) & 25\% & 2,0 & 5,0 & 5,0 \\
 Latencia de entrega ($< 60\,\text{s}$) & 25\% & 1,0 & 5,0 & 4,0 \\

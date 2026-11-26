@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Venue, City, NightEvent, ClientProfile, Review } from "../types";
+import type { AuthUser, City, NightEvent, Review, Venue } from "../types";
 import type { UserCoordinates } from "../utils/geo";
 import AddReviewModal from "../components/AddReviewModal";
 import {
+  deleteReviewApi,
   searchLocalData,
   searchDatabase,
   type DbSearchResult,
@@ -36,6 +37,11 @@ const CITY_GPS: Record<City, { address: string; centerLat: number; centerLng: nu
     address: "Borde Costero Valparaíso - Viña del Mar",
     centerLat: -33.03,
     centerLng: -71.58,
+  },
+  "Santiago": {
+    address: "Plaza Italia / Bellavista, Santiago",
+    centerLat: -33.4378,
+    centerLng: -70.6504,
   },
 };
 
@@ -79,11 +85,16 @@ interface Props {
   onReserve: (v: Venue, event?: NightEvent) => void;
   activeCity: City;
   onCityChange: (city: City) => void;
-  activeClient: ClientProfile;
+  authUser: AuthUser | null;
+  ticketsCount: number;
   userCoordinates: UserCoordinates | null;
   onRequestGeoModal: () => void;
   onOpenClientDrawer: () => void;
+  onRequireAuth: (hint?: string) => void;
   onAddReview: (venueId: string, review: Review) => void;
+  onUpdateReview?: (venueId: string, review: Review) => void;
+  onDeleteReview?: (venueId: string, reviewId: string) => void;
+  onNotify?: (title: string, message: string, type: "success" | "info" | "warning" | "error") => void;
 }
 
 export default function MapScreen({
@@ -94,11 +105,16 @@ export default function MapScreen({
   onReserve,
   activeCity,
   onCityChange,
-  activeClient,
+  authUser,
+  ticketsCount,
   userCoordinates,
   onRequestGeoModal,
   onOpenClientDrawer,
+  onRequireAuth,
   onAddReview,
+  onUpdateReview,
+  onDeleteReview,
+  onNotify,
 }: Props) {
   const [radius, setRadius] = useState(5);
   const [isUnlimitedRadius, setIsUnlimitedRadius] = useState(false);
@@ -108,6 +124,7 @@ export default function MapScreen({
   const [expanded, setExpanded] = useState(() => new URLSearchParams(window.location.search).has("expanded"));
   const [bottomTab, setBottomTab] = useState<"detail" | "events" | "reviews">("detail");
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [editingReview, setEditingReview] = useState<Review | null>(null);
   const [activeLayer, setActiveLayer] = useState<MapLayerType>("osm");
   const [showLayerPicker, setShowLayerPicker] = useState(false);
 
@@ -347,6 +364,16 @@ export default function MapScreen({
   });
 
   const pick = (v: Venue) => {
+    if (!authUser) {
+      mapInstanceRef.current?.panTo([v.lat, v.lng], { animate: true, duration: 0.45 });
+      onNotify?.(
+        "Cuenta DondeE requerida",
+        `Inicia sesión o crea tu cuenta para ver detalles, cupos y entradas de ${v.name}.`,
+        "info"
+      );
+      onRequireAuth(`Inicia sesión o crea una cuenta en DondeE para explorar eventos y entradas en ${v.name}.`);
+      return;
+    }
     onVenueSelect(v);
     setExpanded(true);
     setBottomTab("events");
@@ -688,17 +715,33 @@ export default function MapScreen({
             </button>
           )}
 
-          {/* User Profile Avatar Button */}
+          {/* User Profile Avatar / Login Button */}
           <button
-            onClick={onOpenClientDrawer}
-            title={`Perfil: ${activeClient.name} (Toca para ver tus reservas y entradas)`}
-            className="relative w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold border border-purple-500/50 shadow-md cursor-pointer flex-shrink-0 transition-transform active:scale-95"
-            style={{ background: activeClient.avatarGradient }}
+            onClick={() => {
+              if (!authUser) {
+                onRequireAuth(
+                  "Inicia sesión, crea tu cuenta o vincula Google/teléfono para acceder a tu perfil."
+                );
+                return;
+              }
+              onOpenClientDrawer();
+            }}
+            title={
+              authUser
+                ? `Perfil: ${authUser.nombre} (${authUser.rol})`
+                : "Iniciar sesión o crear cuenta"
+            }
+            className="relative px-2.5 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold border border-purple-500/50 shadow-md cursor-pointer flex-shrink-0 transition-transform active:scale-95"
+            style={{
+              background: authUser
+                ? "linear-gradient(135deg, #9333ea, #ec4899)"
+                : "rgba(255,255,255,0.08)",
+            }}
           >
-            {activeClient.name.slice(0, 1)}
-            {activeClient.activeTickets.length > 0 && (
+            {authUser ? authUser.nombre.slice(0, 2).toUpperCase() : "Ingresar"}
+            {ticketsCount > 0 && (
               <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[8px] font-bold flex items-center justify-center border border-black shadow">
-                {activeClient.activeTickets.length}
+                {ticketsCount}
               </span>
             )}
           </button>
@@ -708,7 +751,7 @@ export default function MapScreen({
         <div className="flex items-center justify-between gap-2">
           {/* City switcher pills */}
           <div className="flex p-0.5 rounded-xl bg-[#0b0b24]/92 backdrop-blur-md border border-purple-500/30 shadow-lg">
-            {(["Valparaíso", "Viña del Mar"] as City[]).map((c) => {
+            {(["Valparaíso", "Viña del Mar", "Santiago"] as City[]).map((c) => {
               const isActive = activeCity === c && !isUnlimitedRadius;
               return (
                 <button
@@ -717,13 +760,13 @@ export default function MapScreen({
                     onCityChange(c);
                     setIsUnlimitedRadius(false);
                   }}
-                  className={`px-3 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
                     isActive
                       ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md"
                       : "text-white/55 hover:text-white"
                   }`}
                 >
-                  {c === "Valparaíso" ? "📍 Valparaíso" : "🌊 Viña"}
+                  {c === "Valparaíso" ? "📍 Valpo" : c === "Viña del Mar" ? "🌊 Viña" : "🏙️ Santiago"}
                 </button>
               );
             })}
@@ -731,7 +774,7 @@ export default function MapScreen({
               onClick={() => {
                 setIsUnlimitedRadius(true);
                 onCityChange("Gran Valparaíso");
-                mapInstanceRef.current?.flyTo([-33.03, -71.58], 11, { duration: 1.2 });
+                mapInstanceRef.current?.flyTo([-33.23, -71.15], 9, { duration: 1.2 });
               }}
               title="Ver todas las ciudades sin límites"
               className={`px-2.5 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
@@ -828,7 +871,7 @@ export default function MapScreen({
             { id: "Bares", icon: "🍸", label: "Bares" },
             { id: "Pubs", icon: "🍻", label: "Pubs" },
             { id: "Clubs", icon: "🪩", label: "Clubs" },
-            { id: "Eventos", icon: "🎉", label: "Eventos (126)" },
+            { id: "Eventos", icon: "🎉", label: `Eventos (${events.length})` },
           ].map((item) => {
             const isSelected = chip === item.id;
             return (
@@ -1573,6 +1616,9 @@ export default function MapScreen({
                                   🎟️ {active.ticketProvider}
                                 </span>
                               )}
+                              <span className="font-mono text-[8px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold uppercase">
+                                ✓ QR Inmediato
+                              </span>
                               {active.hot && (
                                 <span className="font-mono text-[8px] px-1.5 py-0.2 rounded-full bg-orange-500/25 border border-orange-500/50 text-orange-300 font-bold uppercase">
                                   🔥 Trending
@@ -1762,10 +1808,18 @@ export default function MapScreen({
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-mono text-[10px] uppercase tracking-wider text-pink-300 font-bold">
-                          Reseñas del Ambiente Nocturno ({active.reviews.length})
+                          Reseñas Verificadas ({active.reviews.length})
                         </p>
                         <button
-                          onClick={() => setShowReviewModal(true)}
+                          onClick={() => {
+                            if (!authUser) {
+                              onNotify?.("Inicia sesión", "Ingresa a tu cuenta para publicar una reseña.", "info");
+                              onRequireAuth("Inicia sesión para publicar una reseña verificada.");
+                              return;
+                            }
+                            setEditingReview(null);
+                            setShowReviewModal(true);
+                          }}
                           className="px-2.5 py-1 rounded-full bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-[9px] font-mono font-semibold cursor-pointer"
                         >
                           + Dejar Reseña
@@ -1773,46 +1827,86 @@ export default function MapScreen({
                       </div>
 
                       <div className="space-y-2">
-                        {active.reviews.map((r) => (
-                          <div
-                            key={r.id}
-                            className="p-2.5 rounded-2xl border"
-                            style={{
-                              background: "rgba(255,255,255,0.03)",
-                              borderColor: "rgba(255,255,255,0.07)",
-                            }}
-                          >
-                            <div className="flex items-center justify-between mb-1">
-                              <div className="flex items-center gap-1.5">
-                                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-[9px] font-bold text-white">
-                                  {r.userName[0]}
+                        {active.reviews.map((r) => {
+                          const isOwner = Boolean(authUser && r.userId && r.userId === authUser.id_usuario);
+                          return (
+                            <div
+                              key={r.id}
+                              className="p-2.5 rounded-2xl border"
+                              style={{
+                                background: "rgba(255,255,255,0.03)",
+                                borderColor: "rgba(255,255,255,0.07)",
+                              }}
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <div className="flex items-center gap-1.5">
+                                  <div className="w-5 h-5 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-[9px] font-bold text-white">
+                                    {r.userName[0]}
+                                  </div>
+                                  <span className="text-xs font-semibold text-white/90">
+                                    {r.userName}
+                                  </span>
                                 </div>
-                                <span className="text-xs font-semibold text-white/90">
-                                  {r.userName}
-                                </span>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono text-[8px] text-white/35">{r.timeAgo}</span>
+                                  {isOwner && (
+                                    <div className="flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingReview(r);
+                                          setShowReviewModal(true);
+                                        }}
+                                        className="font-mono text-[9px] text-cyan-300 hover:text-white underline cursor-pointer"
+                                      >
+                                        Editar
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          const numId = Number(r.id);
+                                          if (!Number.isFinite(numId)) return;
+                                          try {
+                                            await deleteReviewApi(numId);
+                                            onDeleteReview?.(active.id, r.id);
+                                            onNotify?.("Reseña eliminada", "Tu comentario fue eliminado.", "info");
+                                          } catch (err: unknown) {
+                                            onNotify?.(
+                                              "No se pudo eliminar",
+                                              err instanceof Error ? err.message : "Error inesperado",
+                                              "error"
+                                            );
+                                          }
+                                        }}
+                                        className="font-mono text-[9px] text-rose-300 hover:text-rose-200 underline cursor-pointer"
+                                      >
+                                        Eliminar
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                              <span className="font-mono text-[8px] text-white/35">{r.timeAgo}</span>
-                            </div>
 
-                            <div className="flex gap-0.5 mb-1 ml-6">
-                              {Array.from({ length: 5 }, (_, j) => (
-                                <span
-                                  key={j}
-                                  className="text-[10px]"
-                                  style={{
-                                    color: j < r.rating ? "#fbbf24" : "rgba(255,255,255,0.15)",
-                                  }}
-                                >
-                                  ★
-                                </span>
-                              ))}
-                            </div>
+                              <div className="flex gap-0.5 mb-1 ml-6">
+                                {Array.from({ length: 5 }, (_, j) => (
+                                  <span
+                                    key={j}
+                                    className="text-[10px]"
+                                    style={{
+                                      color: j < r.rating ? "#fbbf24" : "rgba(255,255,255,0.15)",
+                                    }}
+                                  >
+                                    ★
+                                  </span>
+                                ))}
+                              </div>
 
-                            <p className="text-[10px] text-white/60 ml-6 leading-relaxed font-sans">
-                              {r.comment}
-                            </p>
-                          </div>
-                        ))}
+                              <p className="text-[10px] text-white/60 ml-6 leading-relaxed font-sans">
+                                {r.comment}
+                              </p>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1827,15 +1921,24 @@ export default function MapScreen({
       )}
 
       {/* Review Modal */}
-      {showReviewModal && active && (
+      {showReviewModal && active && authUser && (
         <AddReviewModal
           venue={active}
-          activeClient={activeClient}
+          authUser={authUser}
+          editingReview={editingReview}
           isOpen={showReviewModal}
-          onClose={() => setShowReviewModal(false)}
-          onAddReview={(newReview) => {
-            onAddReview(active.id, newReview);
+          onClose={() => {
+            setShowReviewModal(false);
+            setEditingReview(null);
           }}
+          onSaveReview={(savedReview, isEdit) => {
+            if (isEdit) {
+              onUpdateReview?.(active.id, savedReview);
+            } else {
+              onAddReview(active.id, savedReview);
+            }
+          }}
+          onNotify={onNotify}
         />
       )}
     </div>

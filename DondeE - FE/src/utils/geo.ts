@@ -26,13 +26,16 @@ export interface UserCoordinates {
   label?: string;
 }
 
-// Centros de referencia en V Región
+// Centros de referencia urbanos (HU-02: Valparaíso, Viña del Mar, Santiago)
 export const VALPARAISO_CENTER = { lat: -33.044, lng: -71.624, name: "Plaza Aníbal Pinto, Valparaíso" };
 export const VINA_DEL_MAR_CENTER = { lat: -33.019, lng: -71.555, name: "Plaza Sucre / 1 Poniente, Viña del Mar" };
+export const SANTIAGO_CENTER = { lat: -33.4378, lng: -70.6504, name: "Santiago Centro / Bellavista" };
 
-// Determina si las coordenadas del usuario están más cerca de Valparaíso o de Viña del Mar
-export function getClosestCity(lat: number, lng: number): "Valparaíso" | "Viña del Mar" {
+export function getClosestCity(lat: number, lng: number): "Valparaíso" | "Viña del Mar" | "Santiago" {
   const distToValpo = calculateDistanceKm(lat, lng, VALPARAISO_CENTER.lat, VALPARAISO_CENTER.lng);
   const distToVina = calculateDistanceKm(lat, lng, VINA_DEL_MAR_CENTER.lat, VINA_DEL_MAR_CENTER.lng);
+  const distToStgo = calculateDistanceKm(lat, lng, SANTIAGO_CENTER.lat, SANTIAGO_CENTER.lng);
+
+  if (distToStgo <= distToValpo && distToStgo <= distToVina) return "Santiago";
   return distToValpo <= distToVina ? "Valparaíso" : "Viña del Mar";
 }

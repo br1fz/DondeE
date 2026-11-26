@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from "react";
-import type { Venue, NightEvent, ClientProfile, ReservationTicket, TicketProvider } from "../types";
+import type { AuthUser, NightEvent, PaymentMethod, ReservationTicket, TicketProvider, Venue } from "../types";
+import { createReservationApi, fetchPaymentMethodsApi, resendReservationQrApi, type MailDeliveryStatus } from "../api";
 import { fireConfetti } from "../utils/confetti";
 
 interface Props {
   venue: Venue;
   event?: NightEvent;
-  activeClient: ClientProfile;
+  authUser: AuthUser;
   onBack: () => void;
-  onConfirmReservation: (ticket: ReservationTicket) => void;
+  onConfirmReservation: (ticket: ReservationTicket, remainingStock: number) => void;
   onViewWallet?: () => void;
+  onNotify?: (title: string, message: string, type: "success" | "info" | "warning" | "error") => void;
 }
 
 type Phase =
@@ -104,23 +106,37 @@ const PROVIDER_METAS: Record<TicketProvider, ProviderMeta> = {
 export default function ReservationScreen({
   venue,
   event,
-  activeClient,
+  authUser,
   onBack,
   onConfirmReservation,
   onViewWallet,
+  onNotify,
 }: Props) {
   const providerKey: TicketProvider =
     event?.ticketProvider || venue.ticketProvider || "Passline";
   const provider = PROVIDER_METAS[providerKey] || PROVIDER_METAS.Passline;
 
-  const [qty, setQty] = useState(2);
+  const ticketingMode = venue.modalidadEntradas ?? "NATIVO_DONDEE";
+  const [qty, setQty] = useState(() => {
+    const initialAvail = event ? event.availableCapacity : venue.available;
+    return initialAvail >= 2 ? 2 : Math.max(1, initialAvail);
+  });
   const [avail, setAvail] = useState(event ? event.availableCapacity : venue.available);
   const [phase, setPhase] = useState<Phase>("selection");
   const [payMethod, setPayMethod] = useState<"webpay" | "cuentarut" | "mercadopago">("webpay");
+  const [savedCards, setSavedCards] = useState<PaymentMethod[]>([]);
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
+  const [modalidadQr, setModalidadQr] = useState<"INDIVIDUAL" | "CONSOLIDADA">("INDIVIDUAL");
+  const [purchasePath, setPurchasePath] = useState<"DONDEE" | "EXTERNO">(
+    ticketingMode === "EXTERNO" ? "EXTERNO" : "DONDEE"
+  );
+  const [submittingExternal, setSubmittingExternal] = useState(false);
   const [payStepText, setPayStepText] = useState("Conectando con Transbank Webpay Plus...");
   const [payProgress, setPayProgress] = useState(0);
   const [countdown, setCountdown] = useState(3);
   const [generatedTicket, setGeneratedTicket] = useState<ReservationTicket | null>(null);
+  const [mailStatus, setMailStatus] = useState<MailDeliveryStatus | null>(null);
+  const [resendingMail, setResendingMail] = useState(false);
 
   const [orderId] = useState(
     () => `ORD-${Math.floor(100000 + Math.random() * 900000)}`
@@ -131,19 +147,39 @@ export default function ReservationScreen({
 
   const MAX = 5; // DB check constraint: cantidad_entradas <= 5
   const unitPrice = event ? event.price : venue.price;
-  const service = Math.round(unitPrice * qty * 0.05);
+  const service = purchasePath === "EXTERNO" ? 0 : Math.round(unitPrice * qty * 0.05);
   const total = unitPrice * qty + service;
   const capacity = event ? event.totalCapacity : venue.capacity;
-  const availPct = (avail / capacity) * 100;
+  const availPct = (avail / Math.max(1, capacity)) * 100;
 
-  // Occasional simulated live seat decrease
   useEffect(() => {
-    if (phase !== "selection") return;
-    const t = setInterval(() => {
-      setAvail((a) => Math.max(0, a - (Math.random() < 0.35 ? 1 : 0)));
-    }, 4500);
-    return () => clearInterval(t);
-  }, [phase]);
+    const nextAvail = event ? event.availableCapacity : venue.available;
+    setAvail(nextAvail);
+    setQty((prev) => Math.max(1, Math.min(prev, Math.max(1, Math.min(MAX, nextAvail)))));
+  }, [event, venue]);
+
+  useEffect(() => {
+    setPurchasePath(ticketingMode === "EXTERNO" ? "EXTERNO" : "DONDEE");
+  }, [ticketingMode]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPaymentMethodsApi()
+      .then((cards) => {
+        if (!active) return;
+        const activeCards = cards.filter((c) => c.activa);
+        setSavedCards(activeCards);
+        if (activeCards.length > 0) {
+          setSelectedCardId(activeCards[0].id_medio_pago);
+        }
+      })
+      .catch(() => {
+        // Ignore gracefully if user uses external method or sandbox cards unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [authUser.id_usuario]);
 
   // Phase transition: Redirection to external ticketing platform
   useEffect(() => {
@@ -204,35 +240,87 @@ export default function ReservationScreen({
     return () => clearInterval(interval);
   }, [phase]);
 
-  // Complete return callback to DondeE
-  const completeCallbackToDondeE = () => {
-    const cityPrefix = venue.city === "Valparaíso" ? "VALP" : "VINA";
-    const venueSlug = venue.name.replace(/[^a-zA-Z]/g, "").slice(0, 4).toUpperCase();
-    const randomCode = Math.floor(1000 + Math.random() * 9000);
-    const ticketId = `${cityPrefix}-${venueSlug}-${randomCode}`;
+  // Complete return callback to DondeE con persistencia ACID + Email QR Resend
+  const completeCallbackToDondeE = async (forceExternalAssist = false) => {
+    const targetEventId = event?.id_evento ?? venue.id_recinto;
+    if (forceExternalAssist) setSubmittingExternal(true);
+    try {
+      const apiRes = await createReservationApi(targetEventId, qty, {
+        id_medio_pago: forceExternalAssist ? null : selectedCardId,
+        modalidadQr,
+        forceExternalAssist,
+      });
+      const r = apiRes.reservation;
+      const tipoRegistro =
+        r.tipo_registro ?? (forceExternalAssist ? "ASISTIDO_SIN_VERIFICACION" : "DONDEE_VERIFICABLE");
 
-    const newTicket: ReservationTicket = {
-      ticketId,
-      venueId: venue.id,
-      venueName: venue.name,
-      city: venue.city,
-      address: venue.address,
-      eventTitle: event ? event.title : `Entrada General · ${venue.name}`,
-      eventDate: event ? `${event.date} · ${event.time}` : "Hoy · 22:00",
-      quantity: qty,
-      unitPrice,
-      serviceFee: service,
-      totalPaid: total,
-      purchaseDate: "Hoy, Ahora",
-      provider: provider.name,
-      transactionToken: `${provider.partnerCode}-${authCode}`,
-      status: "PAGADO",
-    };
+      const newTicket: ReservationTicket = {
+        ticketId: r.ticket_code,
+        ticketCodes: r.ticket_codes,
+        entradasQr: r.entradas_qr,
+        tipoRegistro,
+        id_reserva: r.id_reserva,
+        venueId: venue.id,
+        venueName: r.nombre_local,
+        city: venue.city,
+        address: venue.address,
+        eventTitle: r.titulo_evento,
+        eventDate: r.fecha_evento,
+        quantity: r.cantidad_entradas,
+        unitPrice,
+        serviceFee: service,
+        totalPaid: r.total_pagado,
+        purchaseDate: "Hoy, Ahora",
+        qrCodeUrl: r.qrDataUrl ?? null,
+        provider: provider.name,
+        status: "PAGADO",
+      };
 
-    setGeneratedTicket(newTicket);
-    onConfirmReservation(newTicket);
-    fireConfetti();
-    setPhase("success");
+      setAvail(apiRes.aforo_remanente);
+      setMailStatus(apiRes.mailStatus);
+      setGeneratedTicket(newTicket);
+      onConfirmReservation(newTicket, apiRes.aforo_remanente);
+      fireConfetti();
+      if (tipoRegistro === "ASISTIDO_SIN_VERIFICACION") {
+        onNotify?.(
+          "Registro asistido guardado",
+          "Ticket externo anotado en tu historial. Sin QR DondeE ni reseña verificada.",
+          "info"
+        );
+      } else {
+        const qrCount = r.ticket_codes?.length || 1;
+        onNotify?.(
+          "¡Reserva lista!",
+          `${qrCount > 1 ? `${qrCount} QRs únicos despachados` : "Tu entrada con código QR fue despachada"} a ${authUser.email} en menos de 1 minuto.`,
+          "success"
+        );
+      }
+      setPhase("success");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "No se pudo confirmar la reserva.";
+      onNotify?.("Reserva no procesada", msg, "error");
+      setPhase("selection");
+    } finally {
+      setSubmittingExternal(false);
+    }
+  };
+
+  const handleResendEmailQr = async () => {
+    if (!generatedTicket?.id_reserva || resendingMail) return;
+    setResendingMail(true);
+    try {
+      const res = await resendReservationQrApi(generatedTicket.id_reserva);
+      setMailStatus(res.mailStatus);
+      onNotify?.(
+        "QR Reenviado",
+        `Comprobante ${generatedTicket.ticketId} reenviado a ${authUser.email}.`,
+        "success"
+      );
+    } catch (err: unknown) {
+      onNotify?.("Error al reenviar", err instanceof Error ? err.message : "Error inesperado", "error");
+    } finally {
+      setResendingMail(false);
+    }
   };
 
   const avColor = availPct > 40 ? "#22c55e" : availPct > 15 ? "#f59e0b" : "#ef4444";
@@ -453,7 +541,7 @@ export default function ReservationScreen({
               </div>
 
               <button
-                onClick={completeCallbackToDondeE}
+                onClick={() => completeCallbackToDondeE(false)}
                 className="w-full py-3 rounded-xl font-display text-xs font-bold text-white transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                 style={{
                   background: "linear-gradient(135deg, #22c55e, #16a34a)",
@@ -487,15 +575,15 @@ export default function ReservationScreen({
                 <div className="p-2.5 rounded-xl bg-black/30 border border-white/5 space-y-1 text-[11px] font-mono">
                   <div className="flex justify-between text-white/60">
                     <span>Titular:</span>
-                    <span className="text-white font-semibold">{activeClient.name}</span>
+                    <span className="text-white font-semibold">{authUser.nombre}</span>
                   </div>
                   <div className="flex justify-between text-white/60">
                     <span>Email de envío:</span>
-                    <span className="text-white font-semibold">{activeClient.email}</span>
+                    <span className="text-white font-semibold">{authUser.email}</span>
                   </div>
                   <div className="flex justify-between text-white/60">
-                    <span>RUT Verificado:</span>
-                    <span className="text-white font-semibold">18.492.381-K</span>
+                    <span>Sesión Verificada:</span>
+                    <span className="text-emerald-300 font-semibold">{authUser.rol}</span>
                   </div>
                 </div>
 
@@ -519,10 +607,56 @@ export default function ReservationScreen({
                 </div>
               </div>
 
-              {/* Payment Methods */}
-              <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-2">
-                <span className="font-mono text-[10px] text-white/40 uppercase tracking-wider">
-                  Selecciona Medio de Pago Seguro (Chile)
+              {/* Saved Sandbox Cards + External Payment Methods */}
+              <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-2.5">
+                {savedCards.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="font-mono text-[10px] text-emerald-300 uppercase tracking-wider block">
+                      Tarjetas Tokenizadas Guardadas (Sandbox HU-04)
+                    </span>
+                    {savedCards.map((card) => (
+                      <button
+                        key={card.id_medio_pago}
+                        type="button"
+                        disabled={phase === "gateway_paying"}
+                        onClick={() => setSelectedCardId(card.id_medio_pago)}
+                        className={`w-full text-left p-2.5 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${
+                          selectedCardId === card.id_medio_pago
+                            ? "bg-emerald-500/20 border-emerald-400 text-white"
+                            : "bg-black/20 border-white/5 text-white/60 hover:bg-black/40"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-lg">{card.tipo === "VIRTUAL" ? "📲" : "💳"}</span>
+                          <div>
+                            <p className="font-display font-bold text-xs text-white leading-tight">
+                              {card.alias || `${card.marca} •••• ${card.ultimos_4}`}
+                            </p>
+                            <p className="font-mono text-[10px] text-white/50">
+                              {card.marca} •••• {card.ultimos_4} · {card.tipo}
+                            </p>
+                          </div>
+                        </div>
+                        <div
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                            selectedCardId === card.id_medio_pago
+                              ? "border-emerald-400 bg-emerald-500"
+                              : "border-white/20"
+                          }`}
+                        >
+                          {selectedCardId === card.id_medio_pago && (
+                            <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <span className="font-mono text-[10px] text-white/40 uppercase tracking-wider block pt-1">
+                  {savedCards.length > 0
+                    ? "O selecciona otro medio Chile"
+                    : "Selecciona Medio de Pago Seguro (Chile)"}
                 </span>
 
                 <div className="space-y-1.5">
@@ -545,36 +679,42 @@ export default function ReservationScreen({
                       desc: "Saldo en cuenta o dinero disponible",
                       icon: "📱",
                     },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      disabled={phase === "gateway_paying"}
-                      onClick={() => setPayMethod(m.id as any)}
-                      className={`w-full text-left p-3 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${
-                        payMethod === m.id
-                          ? "bg-purple-500/20 border-purple-400 text-white"
-                          : "bg-black/20 border-white/5 text-white/60 hover:bg-black/40"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-xl">{m.icon}</span>
-                        <div>
-                          <p className="font-display font-bold text-xs text-white leading-tight">
-                            {m.name}
-                          </p>
-                          <p className="font-mono text-[10px] text-white/40">{m.desc}</p>
-                        </div>
-                      </div>
-                      <div
-                        className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                          payMethod === m.id ? "border-purple-400 bg-purple-500" : "border-white/20"
+                  ].map((m) => {
+                    const isSelected = selectedCardId === null && payMethod === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={phase === "gateway_paying"}
+                        onClick={() => {
+                          setSelectedCardId(null);
+                          setPayMethod(m.id as "webpay" | "cuentarut" | "mercadopago");
+                        }}
+                        className={`w-full text-left p-3 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-purple-500/20 border-purple-400 text-white"
+                            : "bg-black/20 border-white/5 text-white/60 hover:bg-black/40"
                         }`}
                       >
-                        {payMethod === m.id && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                      </div>
-                    </button>
-                  ))}
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-xl">{m.icon}</span>
+                          <div>
+                            <p className="font-display font-bold text-xs text-white leading-tight">
+                              {m.name}
+                            </p>
+                            <p className="font-mono text-[10px] text-white/40">{m.desc}</p>
+                          </div>
+                        </div>
+                        <div
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                            isSelected ? "border-purple-400 bg-purple-500" : "border-white/20"
+                          }`}
+                        >
+                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -630,6 +770,9 @@ export default function ReservationScreen({
   // VIEW 3: SUCCESS CONFIRMATION IN DONDE-E (Returned from External Gateway)
   // =========================================================================
   if (phase === "success" && generatedTicket) {
+    const isExternalAssist =
+      generatedTicket.tipoRegistro === "ASISTIDO_SIN_VERIFICACION";
+    const qrCount = generatedTicket.ticketCodes?.length ?? 1;
     return (
       <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden p-4 select-none">
         <Backdrop />
@@ -681,9 +824,15 @@ export default function ReservationScreen({
               </div>
 
               <div className="absolute bottom-3 left-4 right-4">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <span className="font-mono text-[9px] text-green-400 font-bold uppercase tracking-widest">
-                    ✓ Compra Exitosa Confirmada
+                <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                  <span
+                    className={`font-mono text-[9px] font-bold uppercase tracking-widest ${
+                      isExternalAssist ? "text-amber-300" : "text-green-400"
+                    }`}
+                  >
+                    {isExternalAssist
+                      ? "↗ Registro Asistido Externo"
+                      : "✓ Compra Exitosa Confirmada"}
                   </span>
                   <span
                     className="font-mono text-[8px] px-1.5 py-0.2 rounded font-bold"
@@ -693,7 +842,7 @@ export default function ReservationScreen({
                       border: `1px solid ${provider.badgeBorder}`,
                     }}
                   >
-                    Vía {provider.name}
+                    {isExternalAssist ? "Boletería Externa" : `Vía ${provider.name}`}
                   </span>
                 </div>
                 <h2 className="font-display text-xl font-extrabold text-white leading-tight">
@@ -723,54 +872,48 @@ export default function ReservationScreen({
 
             {/* QR Code & Transaction Details */}
             <div className="p-5 flex gap-4 items-start">
-              {/* Dynamic QR Code mockup with DondeE emblem */}
-              <div className="w-[88px] h-[88px] flex-shrink-0 bg-white rounded-2xl p-2 relative shadow-md">
-                <svg viewBox="0 0 80 80" className="w-full h-full">
-                  <rect x="4" y="4" width="26" height="26" fill="none" stroke="#000" strokeWidth="5" rx="3" />
-                  <rect x="11" y="11" width="12" height="12" fill="#000" rx="1" />
-                  <rect x="50" y="4" width="26" height="26" fill="none" stroke="#000" strokeWidth="5" rx="3" />
-                  <rect x="57" y="11" width="12" height="12" fill="#000" rx="1" />
-                  <rect x="4" y="50" width="26" height="26" fill="none" stroke="#000" strokeWidth="5" rx="3" />
-                  <rect x="11" y="57" width="12" height="12" fill="#000" rx="1" />
-                  {[
-                    [36, 6], [42, 6], [36, 12], [42, 12], [36, 18], [42, 18],
-                    [6, 36], [12, 36], [6, 42], [12, 42], [36, 36], [42, 36],
-                    [42, 42], [50, 42], [50, 50], [56, 50], [56, 56], [62, 56]
-                  ].map(([x, y], i) => (
-                    <rect key={i} x={x} y={y} width="5" height="5" fill="#000" rx="0.5" />
-                  ))}
-                </svg>
-                {/* Center Badge */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div
-                    className="w-6 h-6 rounded-lg flex items-center justify-center shadow"
-                    style={{ background: "linear-gradient(135deg,#9333ea,#db2777)" }}
-                  >
-                    <span className="font-display font-extrabold text-white text-[10px]">D</span>
-                  </div>
+              {!isExternalAssist && generatedTicket.qrCodeUrl ? (
+                <div className="w-[94px] h-[94px] flex-shrink-0 bg-white rounded-2xl p-1.5 relative shadow-md flex items-center justify-center">
+                  <img
+                    src={generatedTicket.qrCodeUrl}
+                    alt={`Código QR ${generatedTicket.ticketId}`}
+                    className="w-full h-full object-contain rounded-lg"
+                  />
                 </div>
-              </div>
+              ) : (
+                <div className="w-[94px] h-[94px] flex-shrink-0 rounded-2xl p-2 border border-amber-400/40 bg-amber-500/10 flex flex-col items-center justify-center text-center">
+                  <span className="text-xl mb-1">🔗</span>
+                  <span className="font-mono text-[9px] font-bold text-amber-200 leading-tight">
+                    Ticket Externo (Sin QR DondeE)
+                  </span>
+                </div>
+              )}
 
               {/* Text metadata */}
               <div className="flex-1 min-w-0">
                 <p className="font-mono text-[9px] text-white/40 uppercase tracking-widest mb-0.5">
                   Ticket Identificador
                 </p>
-                <p className="font-mono text-xs font-bold text-purple-300 tracking-wider mb-2">
+                <p className="font-mono text-xs font-bold text-purple-300 tracking-wider mb-1">
                   {generatedTicket.ticketId}
                 </p>
+                {!isExternalAssist && qrCount > 1 && (
+                  <p className="font-mono text-[9px] text-cyan-300 mb-1.5">
+                    🎟️ {qrCount} códigos QR individuales emitidos
+                  </p>
+                )}
 
                 <div className="space-y-1">
                   {[
-                    ["Titular", activeClient.name.split(" ")[0] + " " + (activeClient.name.split(" ")[1] || "")],
-                    ["Boletería", provider.name],
-                    ["Token Webpay", generatedTicket.transactionToken || "TBK-OK"],
+                    ["Titular", authUser.nombre],
+                    ["Canal", isExternalAssist ? "Externo" : provider.name],
+                    ["Registro", isExternalAssist ? "Sin verificación QR" : "Verificable DondeE"],
                     ["Entradas", `${qty}× general`],
-                    ["Total Pagado", `$${Math.round(total).toLocaleString("es-CL")} CLP`],
+                    ["Total", `$${Math.round(generatedTicket.totalPaid).toLocaleString("es-CL")} CLP`],
                   ].map(([k, val], i) => (
                     <div key={i} className="flex justify-between text-[10px] font-mono">
-                      <span className="text-white/35">{k}:</span>
-                      <span className={i === 4 ? "text-emerald-300 font-bold" : "text-white/70"}>
+                      <span className="text-white/40">{k}:</span>
+                      <span className={i === 4 ? "text-emerald-300 font-bold" : "text-white/80 truncate max-w-[140px]"}>
                         {val}
                       </span>
                     </div>
@@ -779,21 +922,58 @@ export default function ReservationScreen({
               </div>
             </div>
 
+            {/* Banner Control 3: Confirmación de envío QR vía Resend o aviso externo HU-06 */}
+            {isExternalAssist ? (
+              <div className="mx-4 mb-3 px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 space-y-1">
+                <p className="font-display font-bold text-xs text-amber-200">
+                  ⚠️ Asistido sin verificación en DondeE
+                </p>
+                <p className="font-mono text-[9px] text-white/75 leading-relaxed">
+                  Tu acceso en puerta depende del ticket emitido por la boletería externa y no habilita reseñas verificadas.
+                </p>
+              </div>
+            ) : (
+              <div className="mx-4 mb-3 px-3 py-2.5 rounded-xl bg-purple-500/15 border border-purple-400/35 space-y-1">
+                <p className="font-display font-bold text-xs text-purple-200">
+                  ✉️ ¡Reserva lista! Tu entrada con código QR ha sido despachada a tu correo en menos de 1 minuto
+                </p>
+                <p className="font-mono text-[9px] text-white/60">
+                  Destinatario: {authUser.email} {mailStatus?.simulated ? "· (Modo simulación activo sin dominio SMTP)" : ""}
+                </p>
+              </div>
+            )}
+
             {/* Validity status footer */}
             <div
               className="mx-4 mb-4 flex items-center justify-between px-3 py-2 rounded-xl"
-              style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.25)" }}
+              style={{
+                background: isExternalAssist ? "rgba(245,158,11,0.10)" : "rgba(34,197,94,0.08)",
+                border: isExternalAssist ? "1px solid rgba(245,158,11,0.3)" : "1px solid rgba(34,197,94,0.25)",
+              }}
             >
               <div className="flex items-center gap-1.5">
                 <div
-                  className="w-1.5 h-1.5 rounded-full bg-green-400"
-                  style={{ boxShadow: "0 0 6px rgba(34,197,94,0.9)" }}
+                  className={`w-1.5 h-1.5 rounded-full ${isExternalAssist ? "bg-amber-400" : "bg-green-400"}`}
+                  style={{ boxShadow: isExternalAssist ? "0 0 6px rgba(245,158,11,0.9)" : "0 0 6px rgba(34,197,94,0.9)" }}
                 />
-                <span className="font-mono text-[9px] text-green-400 font-semibold uppercase tracking-wider">
-                  Válido · Transacción Aprobada
+                <span
+                  className={`font-mono text-[9px] font-semibold uppercase tracking-wider ${
+                    isExternalAssist ? "text-amber-300" : "text-green-400"
+                  }`}
+                >
+                  {isExternalAssist ? "Asistido Externo · Sin QR" : "Válido · Stock Actualizado"}
                 </span>
               </div>
-              <span className="font-mono text-[9px] text-white/40">Guardado en Billetera</span>
+              {!isExternalAssist && generatedTicket.id_reserva && (
+                <button
+                  type="button"
+                  onClick={handleResendEmailQr}
+                  disabled={resendingMail}
+                  className="font-mono text-[9px] text-cyan-300 hover:text-white underline cursor-pointer disabled:opacity-50"
+                >
+                  {resendingMail ? "Reenviando..." : "Reenviar QR"}
+                </button>
+              )}
             </div>
           </div>
 
@@ -863,9 +1043,9 @@ export default function ReservationScreen({
       </div>
 
       {/* Center modal card */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 -mt-3">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 -mt-3 overflow-y-auto py-3">
         <div
-          className="w-full max-w-[390px] rounded-[30px] overflow-hidden border border-purple-500/30"
+          className="w-full max-w-[390px] max-h-[88vh] overflow-y-auto rounded-[30px] border border-purple-500/30"
           style={{
             background: "linear-gradient(145deg,rgba(18,10,38,0.92) 0%,rgba(10,5,22,0.95) 100%)",
             backdropFilter: "blur(32px) saturate(160%)",
@@ -1060,6 +1240,66 @@ export default function ReservationScreen({
               )}
             </div>
 
+            {/* ── TICKETING PATH (HIBRIDO) & QR MODE (HU-03 / HU-06) ── */}
+            {ticketingMode === "HIBRIDO" && (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPurchasePath("DONDEE")}
+                  className={`py-1.5 px-2 rounded-xl font-mono text-[10px] font-bold border cursor-pointer transition-all ${
+                    purchasePath === "DONDEE"
+                      ? "bg-purple-500/25 border-purple-400 text-purple-100"
+                      : "bg-white/5 border-white/10 text-white/60"
+                  }`}
+                >
+                  🎟️ Compra en DondeE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPurchasePath("EXTERNO")}
+                  className={`py-1.5 px-2 rounded-xl font-mono text-[10px] font-bold border cursor-pointer transition-all ${
+                    purchasePath === "EXTERNO"
+                      ? "bg-amber-500/25 border-amber-400 text-amber-100"
+                      : "bg-white/5 border-white/10 text-white/60"
+                  }`}
+                >
+                  ↗ Boletería Externa
+                </button>
+              </div>
+            )}
+
+            {purchasePath === "DONDEE" && qty > 1 && (
+              <div className="rounded-xl p-2 bg-white/5 border border-white/10 space-y-1">
+                <span className="font-mono text-[9px] text-white/60 uppercase tracking-wider block">
+                  Emisión de Códigos QR ({qty} entradas)
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setModalidadQr("INDIVIDUAL")}
+                    className={`py-1 px-2 rounded-lg font-mono text-[9px] font-bold border cursor-pointer ${
+                      modalidadQr === "INDIVIDUAL"
+                        ? "bg-cyan-500/25 border-cyan-400 text-cyan-100"
+                        : "bg-black/25 border-white/10 text-white/60"
+                    }`}
+                  >
+                    1 QR por entrada (Defecto)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalidadQr("CONSOLIDADA")}
+                    className={`py-1 px-2 rounded-lg font-mono text-[9px] font-bold border cursor-pointer ${
+                      modalidadQr === "CONSOLIDADA"
+                        ? "bg-purple-500/25 border-purple-400 text-purple-100"
+                        : "bg-black/25 border-white/10 text-white/60"
+                    }`}
+                  >
+                    1 QR grupal único
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* ── PRICE SUMMARY ── */}
             <div
               className="rounded-2xl p-2.5 space-y-1"
@@ -1069,39 +1309,81 @@ export default function ReservationScreen({
                 <span className="text-white/45">{qty}× general</span>
                 <span className="text-white/70">${Math.round(unitPrice * qty).toLocaleString("es-CL")}</span>
               </div>
-              <div className="flex justify-between items-center font-mono text-[10px]">
-                <span className="text-white/45">Cargo de servicio {provider.name} (5%)</span>
-                <span className="text-white/70">${Math.round(service).toLocaleString("es-CL")}</span>
-              </div>
+              {purchasePath === "DONDEE" && (
+                <div className="flex justify-between items-center font-mono text-[10px]">
+                  <span className="text-white/45">Cargo de servicio {provider.name} (5%)</span>
+                  <span className="text-white/70">${Math.round(service).toLocaleString("es-CL")}</span>
+                </div>
+              )}
               <div className="h-px bg-white/10 my-0.5" />
               <div className="flex justify-between items-center">
-                <span className="font-display text-xs font-bold text-white">Total a Pagar</span>
+                <span className="font-display text-xs font-bold text-white">
+                  {purchasePath === "EXTERNO" ? "Referencia Externa" : "Total a Pagar"}
+                </span>
                 <span className="font-display text-base font-extrabold text-purple-300">
                   ${Math.round(total).toLocaleString("es-CL")} CLP
                 </span>
               </div>
             </div>
 
-            {/* ── REDIRECTION ACTION BUTTON ── */}
-            <div>
-              <button
-                onClick={() => setPhase("redirecting")}
-                disabled={avail === 0}
-                className="w-full py-3 rounded-2xl font-display text-xs font-bold text-white flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xl disabled:opacity-50"
-                style={{
-                  background: "linear-gradient(135deg,#9333ea 0%,#a855f7 45%,#db2777 100%)",
-                  boxShadow: "0 0 25px rgba(168,85,247,0.5), 0 8px 24px rgba(0,0,0,0.5)",
-                }}
-              >
-                <span>🔒 Pagar vía {provider.name} (Redirección Segura) ↗️</span>
-              </button>
-            </div>
+            {purchasePath === "EXTERNO" ? (
+              <div className="space-y-2">
+                <div className="rounded-xl p-2.5 bg-amber-500/15 border border-amber-400/35">
+                  <p className="font-mono text-[9px] text-amber-200 leading-relaxed">
+                    ⚠️ Este local opera con boletería externa ({venue.urlBoleteriaExterna || provider.domain}). Al confirmar aquí anotamos tu asistencia como{" "}
+                    <strong>Asistido sin verificación</strong> (no emite QR ni habilita reseñas verificadas).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={avail === 0 || submittingExternal}
+                  onClick={() => {
+                    if (venue.urlBoleteriaExterna && /^https?:\/\//i.test(venue.urlBoleteriaExterna)) {
+                      window.open(venue.urlBoleteriaExterna, "_blank", "noopener,noreferrer");
+                    }
+                    completeCallbackToDondeE(true);
+                  }}
+                  className="w-full py-3 rounded-2xl font-display text-xs font-bold text-white flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xl disabled:opacity-50"
+                  style={{
+                    background: "linear-gradient(135deg,#d97706 0%,#ea580c 100%)",
+                    boxShadow: "0 0 20px rgba(245,158,11,0.35)",
+                  }}
+                >
+                  <span>
+                    {submittingExternal
+                      ? "Registrando asistencia..."
+                      : "↗️ Ir a Boletería Externa y Anotar Asistencia"}
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* ── ACTION BUTTON ── */}
+                <div>
+                  <button
+                    onClick={() => setPhase(ticketingMode === "NATIVO_DONDEE" ? "gateway" : "redirecting")}
+                    disabled={avail === 0}
+                    className="w-full py-3 rounded-2xl font-display text-xs font-bold text-white flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xl disabled:opacity-50"
+                    style={{
+                      background: "linear-gradient(135deg,#9333ea 0%,#a855f7 45%,#db2777 100%)",
+                      boxShadow: "0 0 25px rgba(168,85,247,0.5), 0 8px 24px rgba(0,0,0,0.5)",
+                    }}
+                  >
+                    <span>
+                      {ticketingMode === "NATIVO_DONDEE"
+                        ? "💳 Pagar en DondeE (Sandbox / Webpay)"
+                        : `🔒 Pagar vía ${provider.name} (Redirección Segura) ↗️`}
+                    </span>
+                  </button>
+                </div>
 
-            {/* Redirection Security Note */}
-            <p className="font-mono text-[8px] text-white/40 text-center leading-normal">
-              Serás redirigido a la pasarela de <strong>{provider.name}</strong> para el pago en Webpay.
-              Al finalizar, serás devuelto automáticamente a DondeE con tus entradas activas.
-            </p>
+                <p className="font-mono text-[8px] text-white/40 text-center leading-normal">
+                  {ticketingMode === "NATIVO_DONDEE"
+                    ? "Checkout directo DondeE con tarjetas Sandbox tokenizadas o Webpay. Recibirás tu QR en menos de 1 minuto."
+                    : `Serás redirigido a la pasarela de ${provider.name} y volverás automáticamente con tus QRs activos.`}
+                </p>
+              </>
+            )}
           </div>
         </div>
       </div>
