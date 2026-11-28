@@ -39,6 +39,16 @@ const DEFAULT_VENUE_IMAGE =
 const DEFAULT_EVENT_IMAGE =
   "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&h=600&fit=crop&auto=format";
 
+function resolveVenueCity(city: string | undefined, fallback: Venue["city"]): Venue["city"] {
+  const value = city?.trim().toLowerCase() ?? "";
+  const normalized = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  if (normalized === "santiago") return "Santiago";
+  if (normalized === "vina del mar" || value === "viã±a del mar") return "Viña del Mar";
+  if (normalized === "valparaiso") return "Valparaíso";
+  return fallback;
+}
+
 function hydrateVenues(dbVenues: DbVenueItem[], refLat: number, refLng: number): Venue[] {
   const mockById = new Map(MOCK_VENUES.map((v) => [v.id_recinto, v]));
   return dbVenues.map((dv) => {
@@ -59,12 +69,7 @@ function hydrateVenues(dbVenues: DbVenueItem[], refLat: number, refLng: number):
         }))
       : mock?.reviews ?? [];
 
-    const city: Venue["city"] =
-      dv.ciudad === "Santiago"
-        ? "Santiago"
-        : dv.ciudad === "Viña del Mar"
-        ? "Viña del Mar"
-        : "Valparaíso";
+    const city = resolveVenueCity(dv.ciudad, mock?.city ?? "Valparaíso");
 
     return {
       id: mock?.id ?? `recinto-${dv.id_recinto}`,

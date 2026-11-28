@@ -152,7 +152,6 @@ export default function MapScreen({
   layoutPreview,
   onToggleLayoutPreview,
 }: Props) {
-  const [isAllZones, setIsAllZones] = useState(false);
   const [showCitySelector, setShowCitySelector] = useState(false);
   const [chip, setChip] = useState("Todos");
   const [desktopCatalogTab, setDesktopCatalogTab] = useState<"events" | "venues">("events");
@@ -357,9 +356,8 @@ export default function MapScreen({
     onReserve(venue, nightEvent);
   };
 
-  // Filter venues by selected area, type, and search text.
+  // Filter venues by type and search text; the selected city only changes map framing.
   const filteredVenues = venues.filter((v) => {
-    if (!isAllZones && activeCity !== "Gran Valparaíso" && v.city !== activeCity) return false;
     if (chip === "Clubs" && v.type !== "club") return false;
     if (chip === "Bares" && v.type !== "bar") return false;
     if (chip === "Pubs" && v.type !== "pub") return false;
@@ -392,12 +390,9 @@ export default function MapScreen({
   // 3 events for active venue
   const activeVenueEvents = active ? events.filter((e) => e.venueId === active.id) : [];
 
-  // All events for the current city / selection
-  const cityEvents = events.filter((e) => {
-    if (activeCity === "Gran Valparaíso" || isAllZones) return true;
-    return e.city === activeCity;
-  });
-  const desktopEvents = cityEvents
+  // The selected city changes the map view, not which events are available.
+  const allEvents = events;
+  const desktopEvents = allEvents
     .map((event, index) => ({ event, index, timestamp: getEventTimestamp(event) }))
     .filter(({ event, timestamp }) => {
       if (timestamp < Date.now()) return false;
@@ -829,7 +824,7 @@ export default function MapScreen({
                 <circle cx="12" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.8" />
               </svg>
               <span className="font-display text-[10px] font-bold truncate">
-                {isAllZones || activeCity === "Gran Valparaíso" ? "Toda la zona" : activeCity}
+                {activeCity === "Gran Valparaíso" ? "Toda la zona" : activeCity}
               </span>
               <span className="text-[9px] text-white/50">⌄</span>
             </button>
@@ -851,23 +846,15 @@ export default function MapScreen({
                     { city: "Gran Valparaíso", label: "Toda la zona" },
                   ] as { city: City; label: string }[]
                 ).map(({ city, label }) => {
-                  const isSelected =
-                    city === "Gran Valparaíso"
-                      ? isAllZones || activeCity === "Gran Valparaíso"
-                      : activeCity === city && !isAllZones;
+                  const isSelected = activeCity === city;
                   return (
                     <button
                       key={city}
                       type="button"
                       role="menuitem"
                       onClick={() => {
-                        const isWholeArea = city === "Gran Valparaíso";
-                        setIsAllZones(isWholeArea);
                         onCityChange(city);
                         setShowCitySelector(false);
-                        if (isWholeArea) {
-                          mapInstanceRef.current?.flyTo([-33.23, -71.15], 9, { duration: 1.2 });
-                        }
                       }}
                       className={`min-h-9 px-2.5 rounded-lg text-left font-display text-[11px] font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                         isSelected
@@ -967,7 +954,7 @@ export default function MapScreen({
           <div className="flex items-end justify-between gap-2">
             <div>
               <p className="text-[10px] uppercase tracking-[0.18em] text-purple-300 font-bold">Explorar</p>
-              <h2 className="font-display text-xl font-bold text-white">{activeCity}</h2>
+              <h2 className="font-display text-xl font-bold text-white">Todas las ciudades</h2>
             </div>
             <span className="text-xs text-white/45">
               {desktopCatalogTab === "events" ? desktopEvents.length : filteredVenues.length} resultados
@@ -1033,7 +1020,7 @@ export default function MapScreen({
               })
             ) : (
               <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-white/55">
-                No encontramos eventos con estos filtros. Prueba otra ciudad o búsqueda.
+                No encontramos eventos con estos filtros. Prueba otra búsqueda.
               </p>
             )
           ) : filteredVenues.length > 0 ? (
@@ -1058,7 +1045,7 @@ export default function MapScreen({
             ))
           ) : (
             <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-white/55">
-              No encontramos locales con estos filtros. Amplía el radio o cambia de ciudad.
+              No encontramos locales con estos filtros. Prueba otro filtro o búsqueda.
             </p>
           )}
         </div>
@@ -1137,11 +1124,11 @@ export default function MapScreen({
               </div>
             ) : chip === "Eventos" && !active ? (
               <span className="font-mono text-[9px] text-pink-300 uppercase tracking-wider font-bold">
-                🎉 Cartelera: {cityEvents.length} Eventos en {activeCity}
+                🎉 Cartelera: {allEvents.length} Eventos en todas las ciudades
               </span>
             ) : (
               <span className="font-mono text-[9px] text-white/50 uppercase tracking-wider">
-                {filteredVenues.length} locales en {activeCity}
+                {filteredVenues.length} locales en todas las ciudades
               </span>
             )}
             <div className="flex items-center gap-1.5">
@@ -1666,10 +1653,10 @@ export default function MapScreen({
               <div className="flex items-center justify-between mb-2 flex-shrink-0">
                 <div>
                   <span className="font-mono text-[9px] uppercase tracking-wider text-pink-300 font-bold">
-                    🎉 Cartelera en Vivo · {activeCity}
+                    🎉 Cartelera en Vivo · Todas las ciudades
                   </span>
                   <h3 className="font-display font-bold text-white text-sm">
-                    {cityEvents.length} Eventos Disponibles para Reserva
+                    {allEvents.length} Eventos Disponibles para Reserva
                   </h3>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -1681,7 +1668,7 @@ export default function MapScreen({
               </div>
 
               <div className="flex-1 overflow-y-auto space-y-2 pb-6">
-                {cityEvents.map((evt) => {
+                {allEvents.map((evt) => {
                   const host = venues.find((v) => v.id === evt.venueId) || venues[0];
                   return (
                     <div
