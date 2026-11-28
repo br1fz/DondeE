@@ -3,7 +3,8 @@
   "services": {
     "dondee-be": {
       "root": "DondeE - BE",
-      "framework": "express"
+      "framework": "express",
+      "entrypoint": "src/server.ts"
     },
     "dondee-fe": {
       "root": "DondeE - FE",
