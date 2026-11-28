@@ -95,7 +95,7 @@ BEGIN
         VALUES (
             'Noche Estelar en ' || rec.nombre_local,
             'Evento principal de fin de semana con producción especial de ' || rec.nombre_local,
-            '2026-10-10 22:30:00',
+            '2026-12-04 22:30:00',
             8000.00,
             'Hits & Bailable',
             250,
@@ -108,7 +108,7 @@ BEGIN
         VALUES (
             'Productora Transistor & Fauna presentan: Live Session en ' || rec.nombre_local,
             'Gira de DJs y bandas invitadas con alta fidelidad y ambientación de productora externa.',
-            '2026-10-17 21:00:00',
+            '2026-12-11 21:00:00',
             12000.00,
             'Indie · Electrónica',
             200,
@@ -121,7 +121,7 @@ BEGIN
         VALUES (
             'Fiesta Universitaria & Sunset en ' || rec.nombre_local,
             'Ambiente juvenil con promociones en barra para universitarios de la V Región.',
-            '2026-10-24 20:00:00',
+            '2026-12-18 20:00:00',
             5000.00,
             'Ultrabailable · Pop Latino',
             180,

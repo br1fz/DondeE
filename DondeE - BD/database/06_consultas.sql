@@ -35,7 +35,7 @@ INSERT INTO evento (titulo, descripcion, fecha_hora, precio_entrada, categoria_m
 VALUES (
     'Noche de Synthwave & Indie',
     'Lanzamiento exclusivo con bandas emergentes y sesión de sintetizadores en vivo.',
-    '2026-11-15 21:00:00',
+    '2026-12-11 21:00:00',
     12500.00,
     'Indie / Electrónica',
     200,

@@ -11,6 +11,19 @@ function makeObjectId(prefix: string, idNum: number): string {
   return `${prefix.padEnd(16, "0").slice(0, 16)}${hexNum}`;
 }
 
+function getEventDateTime(dateLabel: string, timeRange: string): string {
+  const dateMatch = dateLabel.match(/(\d{1,2})\s+(Dic|Ene)\b/);
+  const timeMatch = timeRange.match(/\b(\d{2}:\d{2})\b/);
+  if (!dateMatch || !timeMatch) {
+    throw new Error(`Fecha u horario de evento no reconocido: ${dateLabel} · ${timeRange}`);
+  }
+
+  const [, day, monthLabel] = dateMatch;
+  const month = monthLabel === "Dic" ? "12" : "01";
+  const year = monthLabel === "Dic" ? "2026" : "2027";
+  return `${year}-${month}-${day.padStart(2, "0")}T${timeMatch[1]}:00.000Z`;
+}
+
 // 1. USUARIOS (Clientes + Hosts Comerciales + Admin)
 const HOSTS = [
   {
@@ -181,7 +194,7 @@ const eventosData = MOCK_EVENTS.map((e) => {
     id_evento: e.id_evento,
     titulo: e.title,
     descripcion: e.description,
-    fecha_hora: "2026-10-10T22:30:00.000Z",
+    fecha_hora: getEventDateTime(e.date, e.time),
     fecha_display: e.date,
     horario: e.time,
     precio_entrada: e.price,
