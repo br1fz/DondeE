@@ -6,6 +6,9 @@ Aplicación web SPA para **DondeE**, plataforma geo-social nocturna desarrollada
 
 ## Características Integradas (Versión Final)
 
+### Interfaz adaptable
+- La interfaz se ajusta automáticamente al ancho disponible: ocupa la pantalla en móviles y se centra con un ancho máximo cómodo en escritorio. No hace falta elegir manualmente un modo de dispositivo.
+
 ### 1. Exploración Cartográfica Libre y Filtros Geoespaciales (`HU-02`)
 - **Inicio Multi-Ciudad**: Permite iniciar centrado en **Valparaíso**, **Viña del Mar** o **Santiago**, navegar libremente con teselas Dark Matter, controlar escala de zoom y configurar radio territorial (`3 km`, `8 km`, `15 km`, `30 km`, `50 km`, `Sin Límite`).
 - **Búsqueda Multi-Entidad Conectada (`GET /api/search`)**: Localidades con vuelo animado (`flyTo`), eventos activos (`APROBADO`) y recintos validados con aforo en vivo.

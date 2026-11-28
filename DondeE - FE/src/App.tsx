@@ -159,7 +159,6 @@ export default function App() {
 
   const [isGeoModalOpen, setIsGeoModalOpen] = useState(true);
   const [userCoordinates, setUserCoordinates] = useState<UserCoordinates | null>(null);
-  const [deviceMode, setDeviceMode] = useState<"mobile" | "desktop">("mobile");
 
   const pushNotification = useCallback(
     (title: string, message: string, type: AppNotification["type"] = "info") => {
@@ -243,11 +242,6 @@ export default function App() {
       setIsClientDrawerOpen(true);
     }
   }, [loadCatalogFromApi, loadMyTickets]);
-
-  const toggleDeviceMode = () => {
-    setDeviceMode((prev) => (prev === "mobile" ? "desktop" : "mobile"));
-    setTimeout(() => window.dispatchEvent(new Event("resize")), 150);
-  };
 
   const handleVenueSelect = (venue: Venue | null) => {
     setSelectedVenue(venue);
@@ -383,13 +377,7 @@ export default function App() {
         onDismiss={(id) => setNotifications((prev) => prev.filter((n) => n.id !== id))}
       />
 
-      <div
-        className={`relative w-full h-full mx-auto overflow-hidden transition-all duration-300 shadow-2xl ${
-          deviceMode === "mobile"
-            ? "max-w-[430px] border-x border-purple-500/10"
-            : "max-w-[1240px] border-x border-purple-500/20"
-        }`}
-      >
+      <div className="relative w-full h-full max-w-[1240px] mx-auto overflow-hidden shadow-2xl">
         {screen === "map" ? (
           <MapScreen
             venues={venues}
@@ -445,14 +433,6 @@ export default function App() {
             }`}
           >
             Mapa
-          </button>
-
-          <button
-            onClick={toggleDeviceMode}
-            className="font-mono text-[9px] px-2 py-1 rounded-full text-cyan-300 hover:text-white transition-colors cursor-pointer"
-            title="Alternar entre vista Móvil y Escritorio"
-          >
-            {deviceMode === "mobile" ? "📱 Móvil" : "💻 Desktop"}
           </button>
 
           {authUser && (authUser.rol === "HOST" || authUser.rol === "ADMIN") && (
