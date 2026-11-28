@@ -96,7 +96,7 @@ export default function GeolocationModal({
           ¿Dónde quieres explorar?
         </h3>
         <p className="font-mono text-xs text-white/60 leading-relaxed mb-4">
-          Activa tu GPS o elige tu ciudad inicial: <strong className="text-white/90">Valparaíso</strong>, <strong className="text-white/90">Viña del Mar</strong> o <strong className="text-white/90">Santiago</strong>.
+          Tu ubicación es opcional. Usa el GPS o elige una ciudad para empezar; podrás cambiar la zona después.
         </p>
 
         {errorMsg && (
@@ -132,7 +132,7 @@ export default function GeolocationModal({
           onClick={onLocationDismiss}
           className="font-mono text-[11px] text-white/45 hover:text-white/80 cursor-pointer"
         >
-          Explorar mapa libremente →
+          Continuar sin compartir ubicación →
         </button>
       </div>
     </div>

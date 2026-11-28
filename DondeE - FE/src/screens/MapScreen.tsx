@@ -152,9 +152,8 @@ export default function MapScreen({
   layoutPreview,
   onToggleLayoutPreview,
 }: Props) {
-  const [radius, setRadius] = useState(5);
-  const [isUnlimitedRadius, setIsUnlimitedRadius] = useState(false);
-  const [showRadiusSelector, setShowRadiusSelector] = useState(false);
+  const [isAllZones, setIsAllZones] = useState(false);
+  const [showCitySelector, setShowCitySelector] = useState(false);
   const [chip, setChip] = useState("Todos");
   const [desktopCatalogTab, setDesktopCatalogTab] = useState<"events" | "venues">("events");
   const [isMobileCatalogOpen, setIsMobileCatalogOpen] = useState(false);
@@ -180,7 +179,6 @@ export default function MapScreen({
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersGroupRef = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
-  const userCircleRef = useRef<L.Circle | null>(null);
   const sectorMarkerRef = useRef<L.Marker | null>(null);
   const sectorCircleRef = useRef<L.Circle | null>(null);
 
@@ -359,10 +357,9 @@ export default function MapScreen({
     onReserve(venue, nightEvent);
   };
 
-  // Filter venues by city, chip, radius, and search text
+  // Filter venues by selected area, type, and search text.
   const filteredVenues = venues.filter((v) => {
-    if (!isUnlimitedRadius && activeCity !== "Gran Valparaíso" && v.city !== activeCity) return false;
-    if (!isUnlimitedRadius && v.distanceKm > radius) return false;
+    if (!isAllZones && activeCity !== "Gran Valparaíso" && v.city !== activeCity) return false;
     if (chip === "Clubs" && v.type !== "club") return false;
     if (chip === "Bares" && v.type !== "bar") return false;
     if (chip === "Pubs" && v.type !== "pub") return false;
@@ -397,7 +394,7 @@ export default function MapScreen({
 
   // All events for the current city / selection
   const cityEvents = events.filter((e) => {
-    if (activeCity === "Gran Valparaíso" || isUnlimitedRadius) return true;
+    if (activeCity === "Gran Valparaíso" || isAllZones) return true;
     return e.city === activeCity;
   });
   const desktopEvents = cityEvents
@@ -514,7 +511,7 @@ export default function MapScreen({
     tileLayerRef.current = newTileLayer;
   }, [activeLayer]);
 
-  // 2. Render neon cyber pins for all venues
+  // 2. Render venue pins.
   useEffect(() => {
     const map = mapInstanceRef.current;
     const group = markersGroupRef.current;
@@ -522,49 +519,48 @@ export default function MapScreen({
 
     group.clearLayers();
 
-    filteredVenues.forEach((v) => {
+    const addVenueMarker = (v: Venue) => {
       const c = PIN_COLOR[v.type];
       const isActive = active?.id === v.id;
-
       const iconHtml = `
-        <div style="position: relative; width: 36px; height: 43px; display: flex; justify-content: center; align-items: flex-end; cursor: pointer; user-select: none;">
-          ${
-            isActive
-              ? `<div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 99px; font-size: 9px; font-family: monospace; font-weight: bold; white-space: nowrap; background: rgba(8,8,24,0.96); border: 1px solid ${c.ring}; color: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.8), 0 0 12px ${c.ring};">
+          <div style="position: relative; width: 36px; height: 43px; display: flex; justify-content: center; align-items: flex-end; cursor: pointer; user-select: none;">
+            ${
+              isActive
+                ? `<div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 99px; font-size: 9px; font-family: monospace; font-weight: bold; white-space: nowrap; background: rgba(8,8,24,0.96); border: 1px solid ${c.ring}; color: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.8), 0 0 12px ${c.ring};">
                   ${v.name}
                  </div>`
-              : ""
-          }
-          <div style="filter: drop-shadow(0 3px 5px rgba(0,0,0,0.9)) ${isActive ? `drop-shadow(0 0 12px ${c.ring})` : `drop-shadow(0 0 7px ${c.glow})`}; transform: scale(${isActive ? "1.12" : "1"}); transition: transform 0.2s ease;">
-            <svg width="${isActive ? 35 : 30}" height="${isActive ? 42 : 36}" viewBox="0 0 36 44" fill="none">
-              ${
-                isActive
-                  ? `<circle cx="18" cy="18" r="18" fill="${c.ring}25">
+                : ""
+            }
+            <div style="filter: drop-shadow(0 3px 5px rgba(0,0,0,0.9)) ${isActive ? `drop-shadow(0 0 12px ${c.ring})` : `drop-shadow(0 0 7px ${c.glow})`}; transform: scale(${isActive ? "1.12" : "1"}); transition: transform 0.2s ease;">
+              <svg width="${isActive ? 35 : 30}" height="${isActive ? 42 : 36}" viewBox="0 0 36 44" fill="none">
+                ${
+                  isActive
+                    ? `<circle cx="18" cy="18" r="18" fill="${c.ring}25">
                       <animate attributeName="r" values="14;21;14" dur="2s" repeatCount="indefinite" />
                       <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite" />
                     </circle>`
-                  : ""
-              }
-              <path d="M18 2C11.373 2 6 7.373 6 14C6 22 18 34 18 34C18 34 30 22 30 14C30 7.373 24.627 2 18 2Z"
-                    fill="${c.ring}"
-                    stroke="#ffffff"
-                    stroke-width="${isActive ? "3" : "2.6"}" />
-              <circle cx="18" cy="14" r="${isActive ? 5.5 : 5}" fill="#ffffff" stroke="${c.ring}" stroke-width="2" />
-            </svg>
+                    : ""
+                }
+                <path d="M18 2C11.373 2 6 7.373 6 14C6 22 18 34 18 34C18 34 30 22 30 14C30 7.373 24.627 2 18 2Z"
+                      fill="${c.ring}"
+                      stroke="#ffffff"
+                      stroke-width="${isActive ? "3" : "2.6"}" />
+                <circle cx="18" cy="14" r="${isActive ? 5.5 : 5}" fill="#ffffff" stroke="${c.ring}" stroke-width="2" />
+              </svg>
+            </div>
+            ${
+              chip === "Eventos"
+                ? `<div style="position: absolute; top: 1px; right: 0; width: 16px; height: 16px; border-radius: 99px; background: #9333ea; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.9), 0 0 10px #ec4899;">
+                    🎉
+                   </div>`
+                : v.hot
+                ? `<div style="position: absolute; top: 1px; right: 0; width: 15px; height: 15px; border-radius: 99px; background: #f97316; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 7px; box-shadow: 0 2px 6px rgba(0,0,0,0.9);">
+                    🔥
+                   </div>`
+                : ""
+            }
           </div>
-          ${
-            chip === "Eventos"
-              ? `<div style="position: absolute; top: 1px; right: 0; width: 16px; height: 16px; border-radius: 99px; background: #9333ea; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.9), 0 0 10px #ec4899;">
-                  🎉
-                 </div>`
-              : v.hot
-              ? `<div style="position: absolute; top: 1px; right: 0; width: 15px; height: 15px; border-radius: 99px; background: #f97316; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 7px; box-shadow: 0 2px 6px rgba(0,0,0,0.9);">
-                  🔥
-                 </div>`
-              : ""
-          }
-        </div>
-      `;
+        `;
 
       const customIcon = L.divIcon({
         html: iconHtml,
@@ -573,25 +569,28 @@ export default function MapScreen({
         iconAnchor: [18, 43],
       });
 
-      const marker = L.marker([v.lat, v.lng], { icon: customIcon });
+      const marker = L.marker([v.lat, v.lng], {
+        icon: customIcon,
+        zIndexOffset: isActive ? 1000 : 0,
+      });
       marker.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
         pick(v);
       });
       group.addLayer(marker);
-    });
+    };
+
+    filteredVenues.forEach(addVenueMarker);
   }, [filteredVenues, active, chip]);
 
-  // 3. User location marker and PostGIS distance coverage circle
+  // 3. User location marker
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
 
+    if (userMarkerRef.current) map.removeLayer(userMarkerRef.current);
     const userLat = userCoordinates ? userCoordinates.latitude : CITY_GPS[activeCity].centerLat;
     const userLng = userCoordinates ? userCoordinates.longitude : CITY_GPS[activeCity].centerLng;
-
-    if (userMarkerRef.current) map.removeLayer(userMarkerRef.current);
-    if (userCircleRef.current) map.removeLayer(userCircleRef.current);
 
     const userDotHtml = `
       <div style="transform: translate(-50%, -50%); position: relative; width: 22px; height: 22px;">
@@ -614,19 +613,7 @@ export default function MapScreen({
       interactive: false,
       zIndexOffset: 1000,
     }).addTo(map);
-
-    if (!isUnlimitedRadius) {
-      userCircleRef.current = L.circle([userLat, userLng], {
-        radius: radius * 1000,
-        color: "#a855f7",
-        weight: 1.5,
-        dashArray: "6, 6",
-        fillColor: "#a855f7",
-        fillOpacity: 0.05,
-        interactive: false,
-      }).addTo(map);
-    }
-  }, [userCoordinates, activeCity, radius, isUnlimitedRadius]);
+  }, [userCoordinates, activeCity]);
 
   // 4. City change animation
   useEffect(() => {
@@ -812,120 +799,96 @@ export default function MapScreen({
           </button>
         </div>
 
-        {/* Row 2: City Selector & GPS Limit */}
+        {/* Row 2: Location and area status */}
         <div className="flex items-center justify-between gap-2">
-          {/* City switcher pills */}
-          <div className="flex p-0.5 rounded-xl bg-[#0b0b24]/92 backdrop-blur-md border border-purple-500/30 shadow-lg">
-            {(["Valparaíso", "Viña del Mar", "Santiago"] as City[]).map((c) => {
-              const isActive = activeCity === c && !isUnlimitedRadius;
-              return (
-                <button
-                  key={c}
-                  onClick={() => {
-                    onCityChange(c);
-                    setIsUnlimitedRadius(false);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md"
-                      : "text-white/55 hover:text-white"
-                  }`}
-                >
-                  {c === "Valparaíso" ? "📍 Valpo" : c === "Viña del Mar" ? "🌊 Viña" : "🏙️ Santiago"}
-                </button>
-              );
-            })}
-            <button
-              onClick={() => {
-                setIsUnlimitedRadius(true);
-                onCityChange("Gran Valparaíso");
-                mapInstanceRef.current?.flyTo([-33.23, -71.15], 9, { duration: 1.2 });
-              }}
-              title="Ver todas las ciudades sin límites"
-              className={`px-2.5 py-1 rounded-lg font-display text-[10px] font-bold transition-all cursor-pointer ${
-                isUnlimitedRadius
-                  ? "bg-cyan-500 text-black shadow-md"
-                  : "text-cyan-400/80 hover:text-cyan-300"
-              }`}
-            >
-              🌐 Todo
-            </button>
-          </div>
-
-          {/* GPS Status & Limit Button */}
           <div className="relative">
             <button
-              onClick={() => setShowRadiusSelector(!showRadiusSelector)}
-              className={`font-mono text-[10px] px-2.5 py-1 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer shadow-lg backdrop-blur-md ${
-                isUnlimitedRadius
-                  ? "bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold"
-                  : "bg-[#0b0b24]/92 border-purple-500/35 text-purple-200 font-bold"
-              }`}
-              title="Configurar radio de búsqueda"
+              type="button"
+              onClick={() => {
+                const nextOpen = !showCitySelector;
+                setShowCitySelector(nextOpen);
+              }}
+              aria-haspopup="menu"
+              aria-expanded={showCitySelector}
+              title="Cambiar zona sin compartir tu ubicación"
+              className="min-h-9 max-w-[190px] px-3 py-1.5 rounded-xl bg-[#0b0b24]/92 backdrop-blur-md border border-purple-500/30 shadow-md text-white/90 flex items-center gap-2 cursor-pointer"
             >
-              <span>🛰️</span>
-              <span>{isUnlimitedRadius ? "Sin Límite" : `${radius} km`}</span>
-              <span className="text-[8px] text-white/50">⚙️</span>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="flex-shrink-0 text-purple-300"
+              >
+                <path
+                  d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+                <circle cx="12" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+              <span className="font-display text-[10px] font-bold truncate">
+                {isAllZones || activeCity === "Gran Valparaíso" ? "Toda la zona" : activeCity}
+              </span>
+              <span className="text-[9px] text-white/50">⌄</span>
             </button>
 
-            {/* Radius Selector Dropdown */}
-            {showRadiusSelector && (
-              <div className="absolute right-0 top-full mt-2 p-2.5 rounded-2xl bg-[#09091e]/98 backdrop-blur-2xl border border-purple-500/40 shadow-2xl z-40 flex flex-col gap-2 min-w-[220px]">
-                <div className="flex items-center justify-between text-[10px] font-mono pb-1 border-b border-white/10">
-                  <span className="font-bold text-purple-300">Radio de Búsqueda</span>
-                  <button
-                    onClick={() => setShowRadiusSelector(false)}
-                    className="text-white/40 hover:text-white cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1">
-                  {[
-                    { label: "3 km", km: 3, unl: false },
-                    { label: "8 km", km: 8, unl: false },
-                    { label: "15 km", km: 15, unl: false },
-                    { label: "30 km", km: 30, unl: false },
-                    { label: "50 km", km: 50, unl: false },
-                    { label: "∞ Global", km: 50, unl: true },
-                  ].map((p) => (
+            {showCitySelector && (
+              <div
+                role="menu"
+                aria-label="Elegir zona de exploración"
+                className="absolute left-0 top-full mt-2 p-2 rounded-2xl bg-[#09091e]/98 backdrop-blur-2xl border border-purple-500/40 shadow-2xl z-40 flex flex-col gap-1 min-w-[220px]"
+              >
+                <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-white/45">
+                  Elegir zona
+                </p>
+                {(
+                  [
+                    { city: "Valparaíso", label: "Valparaíso" },
+                    { city: "Viña del Mar", label: "Viña del Mar" },
+                    { city: "Santiago", label: "Santiago" },
+                    { city: "Gran Valparaíso", label: "Toda la zona" },
+                  ] as { city: City; label: string }[]
+                ).map(({ city, label }) => {
+                  const isSelected =
+                    city === "Gran Valparaíso"
+                      ? isAllZones || activeCity === "Gran Valparaíso"
+                      : activeCity === city && !isAllZones;
+                  return (
                     <button
-                      key={p.label}
+                      key={city}
+                      type="button"
+                      role="menuitem"
                       onClick={() => {
-                        setIsUnlimitedRadius(p.unl);
-                        if (!p.unl) setRadius(p.km);
-                        setShowRadiusSelector(false);
+                        const isWholeArea = city === "Gran Valparaíso";
+                        setIsAllZones(isWholeArea);
+                        onCityChange(city);
+                        setShowCitySelector(false);
+                        if (isWholeArea) {
+                          mapInstanceRef.current?.flyTo([-33.23, -71.15], 9, { duration: 1.2 });
+                        }
                       }}
-                      className={`py-1 px-1 rounded-lg text-[9px] font-mono font-bold transition-all cursor-pointer text-center ${
-                        (p.unl && isUnlimitedRadius) || (!p.unl && !isUnlimitedRadius && radius === p.km)
-                          ? "bg-purple-600 text-white shadow-md shadow-purple-500/40 border border-purple-400"
-                          : "bg-white/5 text-white/70 hover:bg-white/10 border border-white/5"
+                      className={`min-h-9 px-2.5 rounded-lg text-left font-display text-[11px] font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-purple-600/80 text-white"
+                          : "text-white/70 hover:bg-white/10 hover:text-white"
                       }`}
                     >
-                      {p.label}
+                      <span>{label}</span>
+                      {isSelected && <span aria-hidden="true">✓</span>}
                     </button>
-                  ))}
-                </div>
-
-                {!isUnlimitedRadius && (
-                  <div className="pt-1 flex items-center gap-2 border-t border-white/5 mt-1">
-                    <span className="font-mono text-[9px] text-white/40">Manual:</span>
-                    <input
-                      type="range"
-                      min={1}
-                      max={50}
-                      value={radius}
-                      onChange={(e) => setRadius(Number(e.target.value))}
-                      className="w-full"
-                    />
-                    <span className="font-mono text-[9px] text-purple-300 font-bold w-8 text-right">
-                      {radius}km
-                    </span>
-                  </div>
-                )}
+                  );
+                })}
+                <p className="px-2 pt-1 font-mono text-[9px] leading-relaxed text-white/40 border-t border-white/10">
+                  Puedes elegir una zona sin compartir tu GPS.
+                </p>
               </div>
             )}
+          </div>
+          <div className="flex items-center gap-1.5 px-2 text-[9px] font-mono text-white/45">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
+            <span>Sin límite de distancia</span>
           </div>
         </div>
 
@@ -1178,7 +1141,7 @@ export default function MapScreen({
               </span>
             ) : (
               <span className="font-mono text-[9px] text-white/50 uppercase tracking-wider">
-                {filteredVenues.length} locales en {activeCity} ({radius} km)
+                {filteredVenues.length} locales en {activeCity}
               </span>
             )}
             <div className="flex items-center gap-1.5">
