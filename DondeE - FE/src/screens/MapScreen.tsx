@@ -77,6 +77,38 @@ const MAP_LAYERS: Record<
   },
 };
 
+const SPANISH_MONTHS: Record<string, number> = {
+  Ene: 0,
+  Feb: 1,
+  Mar: 2,
+  Abr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Ago: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dic: 11,
+};
+
+function getEventTimestamp(event: NightEvent): number {
+  const dateMatch = event.date.match(/(\d{1,2})\s+([A-Za-zÁÉÍÓÚáéíóú]{3})\s+(\d{4})/);
+  if (!dateMatch) {
+    const parsedDate = Date.parse(event.date);
+    return Number.isNaN(parsedDate) ? Number.POSITIVE_INFINITY : parsedDate;
+  }
+
+  const [, dayText, monthLabel, yearText] = dateMatch;
+  const month = SPANISH_MONTHS[monthLabel];
+  if (month === undefined) return Number.POSITIVE_INFINITY;
+
+  const timeMatch = event.time.match(/(\d{1,2}):(\d{2})/);
+  const hour = timeMatch ? Number(timeMatch[1]) : 0;
+  const minute = timeMatch ? Number(timeMatch[2]) : 0;
+  return Date.UTC(Number(yearText), month, Number(dayText), hour, minute);
+}
+
 interface Props {
   venues: Venue[];
   events: NightEvent[];
@@ -95,6 +127,8 @@ interface Props {
   onUpdateReview?: (venueId: string, review: Review) => void;
   onDeleteReview?: (venueId: string, reviewId: string) => void;
   onNotify?: (title: string, message: string, type: "success" | "info" | "warning" | "error") => void;
+  layoutPreview: "mobile" | "desktop";
+  onToggleLayoutPreview: () => void;
 }
 
 export default function MapScreen({
@@ -115,11 +149,15 @@ export default function MapScreen({
   onUpdateReview,
   onDeleteReview,
   onNotify,
+  layoutPreview,
+  onToggleLayoutPreview,
 }: Props) {
   const [radius, setRadius] = useState(5);
   const [isUnlimitedRadius, setIsUnlimitedRadius] = useState(false);
   const [showRadiusSelector, setShowRadiusSelector] = useState(false);
   const [chip, setChip] = useState("Todos");
+  const [desktopCatalogTab, setDesktopCatalogTab] = useState<"events" | "venues">("events");
+  const [isMobileCatalogOpen, setIsMobileCatalogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [expanded, setExpanded] = useState(() => new URLSearchParams(window.location.search).has("expanded"));
   const [bottomTab, setBottomTab] = useState<"detail" | "events" | "reviews">("detail");
@@ -362,6 +400,20 @@ export default function MapScreen({
     if (activeCity === "Gran Valparaíso" || isUnlimitedRadius) return true;
     return e.city === activeCity;
   });
+  const desktopEvents = cityEvents
+    .map((event, index) => ({ event, index, timestamp: getEventTimestamp(event) }))
+    .filter(({ event, timestamp }) => {
+      if (timestamp < Date.now()) return false;
+      if (!searchQuery.trim()) return true;
+      const query = searchQuery.toLowerCase();
+      return (
+        event.title.toLowerCase().includes(query) ||
+        event.venueName.toLowerCase().includes(query) ||
+        event.genre.toLowerCase().includes(query)
+      );
+    })
+    .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
+    .map(({ event }) => event);
 
   const pick = (v: Venue) => {
     if (!authUser) {
@@ -378,6 +430,13 @@ export default function MapScreen({
     setExpanded(true);
     setBottomTab("events");
     mapInstanceRef.current?.panTo([v.lat, v.lng], { animate: true, duration: 0.5 });
+  };
+
+  const focusVenue = (venue: Venue) => {
+    onVenueSelect(venue);
+    setExpanded(true);
+    setBottomTab("events");
+    mapInstanceRef.current?.flyTo([venue.lat, venue.lng], 16, { duration: 0.8 });
   };
 
   const cfg = PIN_COLOR[active?.type || "club"];
@@ -586,16 +645,16 @@ export default function MapScreen({
   return (
     <div className="relative w-full h-full select-none overflow-hidden bg-[#07071a]">
       {/* ── REAL LEAFLET MAP CANVAS (WORLDWIDE ZOOM & PAN) ── */}
-      <div ref={mapContainerRef} className="absolute inset-0 z-0 bg-[#07071a]" />
+      <div ref={mapContainerRef} className="absolute inset-0 z-0 bg-[#07071a] map-canvas-layout" />
 
       {/* ── FLOATING MAP NAVIGATION CONTROLS (DEEP ZOOM, SCALE & LAYER PICKER) ── */}
-      <div className="absolute right-3.5 top-36 z-20 flex flex-col gap-2 pointer-events-auto">
+      <div className="absolute right-3.5 top-36 z-20 flex flex-col gap-2 pointer-events-auto map-controls-layout">
         {/* Layer Selector button */}
         <div className="relative">
           <button
             onClick={() => setShowLayerPicker(!showLayerPicker)}
             title="Cambiar capa del mapa"
-            className="w-8 h-8 rounded-xl bg-[#0d0d26]/90 backdrop-blur-md border border-emerald-500/50 text-emerald-300 hover:text-white hover:border-emerald-400 flex items-center justify-center text-xs font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-[#0d0d26]/90 backdrop-blur-md border border-emerald-500/50 text-emerald-300 hover:text-white hover:border-emerald-400 flex items-center justify-center text-sm font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
           >
             {MAP_LAYERS[activeLayer].icon}
           </button>
@@ -651,7 +710,7 @@ export default function MapScreen({
             map.flyTo(target as [number, number], 14, { duration: 0.9 });
           }}
           title="Centrar en ubicación"
-          className="w-8 h-8 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-purple-500/30 text-purple-300 hover:text-white hover:border-purple-400 flex items-center justify-center text-xs shadow-lg transition-all active:scale-95 cursor-pointer"
+          className="w-10 h-10 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-purple-500/30 text-purple-300 hover:text-white hover:border-purple-400 flex items-center justify-center text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
         >
           🎯
         </button>
@@ -660,7 +719,7 @@ export default function MapScreen({
         <button
           onClick={() => mapInstanceRef.current?.zoomIn()}
           title="Acercar mapa (+)"
-          className="w-8 h-8 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-purple-500/30 text-white/80 hover:text-white hover:border-purple-400 flex items-center justify-center text-sm font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
+          className="w-10 h-10 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-purple-500/30 text-white/80 hover:text-white hover:border-purple-400 flex items-center justify-center text-base font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
         >
           +
         </button>
@@ -669,7 +728,7 @@ export default function MapScreen({
         <button
           onClick={() => mapInstanceRef.current?.zoomOut()}
           title="Alejar mapa (-)"
-          className="w-8 h-8 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-purple-500/30 text-white/80 hover:text-white hover:border-purple-400 flex items-center justify-center text-sm font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
+          className="w-10 h-10 rounded-xl bg-[#0d0d26]/85 backdrop-blur-md border border-purple-500/30 text-white/80 hover:text-white hover:border-purple-400 flex items-center justify-center text-base font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
         >
           −
         </button>
@@ -677,7 +736,7 @@ export default function MapScreen({
       </div>
 
       {/* ── TOP FLOATING CONTROL BAR ── */}
-      <div className="absolute top-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-20 pt-4 px-3 pointer-events-auto flex flex-col gap-2">
+      <div className="absolute top-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-20 pt-4 px-3 pointer-events-auto flex flex-col gap-2 map-header-layout">
         {/* Row 1: Unified Floating Search & Profile Bar */}
         <div
           className="rounded-2xl border flex items-center gap-2 p-1.5 pl-3 shadow-2xl transition-all"
@@ -688,12 +747,18 @@ export default function MapScreen({
             boxShadow: "0 10px 32px rgba(0,0,0,0.65)",
           }}
         >
+          <div className="desktop-brand hidden min-[700px]:flex items-center gap-2 pr-2 border-r border-white/10 flex-shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-display font-extrabold shadow-lg">
+              D
+            </span>
+            <span className="font-display text-sm font-extrabold tracking-tight text-white">DondeE</span>
+          </div>
           <span className="text-purple-400 text-xs">🔍</span>
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar evento, bar o sector (ej: Cerro Alegre, OVO, Reñaca)..."
+            placeholder="Buscar local, evento o sector..."
             className="w-full bg-transparent text-white text-xs placeholder-white/40 focus:outline-none font-sans"
           />
           {isSearchingDb && (
@@ -871,13 +936,15 @@ export default function MapScreen({
             { id: "Bares", icon: "🍸", label: "Bares" },
             { id: "Pubs", icon: "🍻", label: "Pubs" },
             { id: "Clubs", icon: "🪩", label: "Clubs" },
-            { id: "Eventos", icon: "🎉", label: `Eventos (${events.length})` },
           ].map((item) => {
             const isSelected = chip === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => setChip(item.id)}
+                onClick={() => {
+                  setChip(item.id);
+                  setDesktopCatalogTab("venues");
+                }}
                 className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-display font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-lg backdrop-blur-md ${
                   isSelected
                     ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold border border-pink-400 shadow-[0_0_12px_rgba(168,85,247,0.6)]"
@@ -892,10 +959,167 @@ export default function MapScreen({
         </div>
       </div>
 
+      <aside
+        role={isMobileCatalogOpen ? "dialog" : undefined}
+        aria-modal={isMobileCatalogOpen || undefined}
+        aria-label="Catálogo de eventos y locales"
+        className={`explore-sidebar hidden flex-col bg-[#0b0b16]/95 backdrop-blur-xl border-l border-white/10 shadow-2xl ${
+          isMobileCatalogOpen ? "mobile-catalog-open animate-fade-in" : ""
+        }`}
+      >
+        <div className="px-5 pt-6 pb-4 border-b border-white/10">
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-lg font-display font-extrabold shadow-lg flex-shrink-0">
+                D
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-lg font-extrabold text-white leading-tight">DondeE</p>
+                <p className="text-[11px] text-white/45 truncate">Tu próxima salida empieza aquí</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {layoutPreview === "mobile" && (
+                <button
+                  onClick={() => setIsMobileCatalogOpen(false)}
+                  aria-label="Cerrar catálogo"
+                  className="w-9 h-9 rounded-xl border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setIsMobileCatalogOpen(false);
+                  onToggleLayoutPreview();
+                }}
+                aria-label={`Cambiar a vista ${layoutPreview === "desktop" ? "móvil" : "de escritorio"}`}
+                className="flex-shrink-0 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-[11px] font-semibold text-white/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                title={`Modo de prueba: ${layoutPreview === "desktop" ? "escritorio" : "móvil"}`}
+              >
+                {layoutPreview === "desktop" ? "📱 Móvil" : "🖥️ Escritorio"}
+              </button>
+            </div>
+          </div>
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.18em] text-purple-300 font-bold">Explorar</p>
+              <h2 className="font-display text-xl font-bold text-white">{activeCity}</h2>
+            </div>
+            <span className="text-xs text-white/45">
+              {desktopCatalogTab === "events" ? desktopEvents.length : filteredVenues.length} resultados
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 p-1.5 mx-4 mt-4 rounded-xl bg-white/5 border border-white/10">
+          <button
+            onClick={() => setDesktopCatalogTab("events")}
+            className={`py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              desktopCatalogTab === "events" ? "bg-purple-600 text-white shadow" : "text-white/55 hover:text-white"
+            }`}
+          >
+            Eventos
+          </button>
+          <button
+            onClick={() => setDesktopCatalogTab("venues")}
+            className={`py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              desktopCatalogTab === "venues" ? "bg-purple-600 text-white shadow" : "text-white/55 hover:text-white"
+            }`}
+          >
+            Locales
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+          {desktopCatalogTab === "events" ? (
+            desktopEvents.length > 0 ? (
+              desktopEvents.map((event) => {
+                const venue = venues.find((item) => item.id === event.venueId);
+                return (
+                  <article key={event.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 hover:border-purple-400/40 transition-colors">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-[11px] font-semibold text-purple-200 bg-purple-500/15 border border-purple-400/20 rounded-full px-2 py-1">
+                        {event.date}
+                      </span>
+                      <span className="text-xs font-bold text-emerald-300">
+                        {event.price === 0 ? "Gratis" : `$${Math.round(event.price).toLocaleString("es-CL")}`}
+                      </span>
+                    </div>
+                    <h3 className="font-display font-bold text-white leading-snug">{event.title}</h3>
+                    <p className="mt-1 text-xs text-white/50">{event.venueName} · {event.time}</p>
+                    <p className="mt-2 text-xs text-white/65 line-clamp-2">{event.description}</p>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <button
+                        onClick={() => venue && focusVenue(venue)}
+                        disabled={!venue}
+                        className="text-xs font-semibold text-purple-200 hover:text-white disabled:opacity-40 cursor-pointer"
+                      >
+                        Ver en mapa
+                      </button>
+                      <button
+                        onClick={() => venue && onReserve(venue, event)}
+                        disabled={!venue}
+                        className="rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-3 py-2 text-xs font-bold text-white shadow-lg disabled:opacity-40 cursor-pointer"
+                      >
+                        Reservar
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
+              <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-white/55">
+                No encontramos eventos con estos filtros. Prueba otra ciudad o búsqueda.
+              </p>
+            )
+          ) : filteredVenues.length > 0 ? (
+            filteredVenues.map((venue) => (
+              <article key={venue.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 hover:border-purple-400/40 transition-colors">
+                <img src={venue.image} alt="" className="w-16 h-16 rounded-xl object-cover flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-1">
+                    <h3 className="font-display font-bold text-sm text-white truncate">{venue.name}</h3>
+                    <span className="text-xs text-amber-300 flex-shrink-0">★ {venue.rating}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-white/50 truncate">{venue.sector} · {venue.type}</p>
+                  <p className="mt-1 text-xs text-white/65">{venue.available} cupos · {venue.price === 0 ? "Gratis" : `$${Math.round(venue.price).toLocaleString("es-CL")}`}</p>
+                  <button
+                    onClick={() => focusVenue(venue)}
+                    className="mt-2 text-xs font-semibold text-purple-200 hover:text-white cursor-pointer"
+                  >
+                    Ver local en el mapa
+                  </button>
+                </div>
+              </article>
+            ))
+          ) : (
+            <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-white/55">
+              No encontramos locales con estos filtros. Amplía el radio o cambia de ciudad.
+            </p>
+          )}
+        </div>
+      </aside>
+
+      {layoutPreview === "mobile" &&
+        !isMobileCatalogOpen &&
+        !isSheetOpen &&
+        !window.location.search.includes("clean") && (
+          <button
+            onClick={() => {
+              setDesktopCatalogTab("events");
+              setIsMobileCatalogOpen(true);
+            }}
+            className="mobile-events-button absolute bottom-5 left-1/2 -translate-x-1/2 z-20 items-center gap-2 rounded-full border border-purple-300/40 bg-gradient-to-r from-purple-600 to-pink-600 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-purple-950/40 cursor-pointer"
+          >
+            🎉 Eventos
+          </button>
+      )}
+
       {/* ── BOTTOM SHEET (LOCAL + 3 EVENTOS + RESEÑAS O RESULTADOS DE BD) ── */}
       {isSheetOpen && (
         <div
-          className="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-2xl z-20 transition-all duration-300 animate-slide-up"
+          className="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-2xl z-20 transition-all duration-300 animate-slide-up map-sheet-layout"
           style={{
             height: expanded || searchQuery.trim().length > 0 || activeSector !== null || chip === "Eventos" ? "78%" : "auto",
           }}

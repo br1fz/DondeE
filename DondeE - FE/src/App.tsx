@@ -32,6 +32,7 @@ import ValidatorScannerModal from "./components/ValidatorScannerModal";
 import ToastNotifications from "./components/ToastNotifications";
 
 type Screen = "map" | "reservation";
+type LayoutPreview = "mobile" | "desktop";
 
 const DEFAULT_VENUE_IMAGE =
   "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&h=600&fit=crop&auto=format";
@@ -159,6 +160,9 @@ export default function App() {
 
   const [isGeoModalOpen, setIsGeoModalOpen] = useState(true);
   const [userCoordinates, setUserCoordinates] = useState<UserCoordinates | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+  const [previewMode, setPreviewMode] = useState<LayoutPreview | null>(null);
+  const activeLayout = previewMode ?? (viewportWidth >= 700 ? "desktop" : "mobile");
 
   const pushNotification = useCallback(
     (title: string, message: string, type: AppNotification["type"] = "info") => {
@@ -242,6 +246,12 @@ export default function App() {
       setIsClientDrawerOpen(true);
     }
   }, [loadCatalogFromApi, loadMyTickets]);
+
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", updateViewportWidth);
+    return () => window.removeEventListener("resize", updateViewportWidth);
+  }, []);
 
   const handleVenueSelect = (venue: Venue | null) => {
     setSelectedVenue(venue);
@@ -371,13 +381,17 @@ export default function App() {
   };
 
   return (
-    <div className="relative w-full h-full bg-[#06060f] overflow-hidden font-display text-[#f0eeff]">
+    <div
+      className={`relative w-full h-full bg-[#06060f] overflow-hidden font-display text-[#f0eeff] ${
+        previewMode ? `layout-preview-${previewMode}` : ""
+      }`}
+    >
       <ToastNotifications
         notifications={notifications}
         onDismiss={(id) => setNotifications((prev) => prev.filter((n) => n.id !== id))}
       />
 
-      <div className="relative w-full h-full max-w-[1240px] mx-auto overflow-hidden shadow-2xl">
+      <div className="app-content relative w-full h-full max-w-[1240px] mx-auto overflow-hidden shadow-2xl">
         {screen === "map" ? (
           <MapScreen
             venues={venues}
@@ -401,6 +415,10 @@ export default function App() {
             onUpdateReview={handleUpdateReview}
             onDeleteReview={handleDeleteReview}
             onNotify={pushNotification}
+            layoutPreview={activeLayout}
+            onToggleLayoutPreview={() =>
+              setPreviewMode(activeLayout === "desktop" ? "mobile" : "desktop")
+            }
           />
         ) : authUser ? (
           <ReservationScreen
@@ -417,68 +435,6 @@ export default function App() {
           />
         ) : null}
       </div>
-
-      {/* Floating Navigation & Role Bar */}
-      {!window.location.search.includes("clean") && (
-        <div
-          className="fixed bottom-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 rounded-full bg-black/85 backdrop-blur-lg border border-purple-500/40 shadow-2xl"
-          style={{ maxWidth: "calc(100vw - 24px)" }}
-        >
-          <button
-            onClick={() => setScreen("map")}
-            className={`font-mono text-[9px] px-2.5 py-1 rounded-full transition-all cursor-pointer ${
-              screen === "map"
-                ? "bg-purple-600 text-white font-bold shadow-md shadow-purple-500/40"
-                : "text-white/65 hover:text-white"
-            }`}
-          >
-            Mapa
-          </button>
-
-          {authUser && (authUser.rol === "HOST" || authUser.rol === "ADMIN") && (
-            <button
-              onClick={() => setIsHostPanelOpen(true)}
-              className="font-mono text-[9px] px-2 py-1 rounded-full bg-pink-600/30 text-pink-200 hover:bg-pink-600/50 border border-pink-400/30 cursor-pointer"
-            >
-              🏛️ Local
-            </button>
-          )}
-
-          {authUser &&
-            (authUser.rol === "VALIDADOR" || authUser.rol === "HOST" || authUser.rol === "ADMIN") && (
-              <button
-                onClick={() => setIsValidatorPanelOpen(true)}
-                className="font-mono text-[9px] px-2 py-1 rounded-full bg-emerald-600/30 text-emerald-200 hover:bg-emerald-600/50 border border-emerald-400/30 cursor-pointer"
-              >
-                📱 Puerta
-              </button>
-            )}
-
-          {authUser && authUser.rol === "ADMIN" && (
-            <button
-              onClick={() => setIsAdminPanelOpen(true)}
-              className="font-mono text-[9px] px-2 py-1 rounded-full bg-cyan-600/30 text-cyan-200 hover:bg-cyan-600/50 border border-cyan-400/30 cursor-pointer"
-            >
-              🛡️ Admin
-            </button>
-          )}
-
-          <button
-            onClick={() => {
-              if (authUser) {
-                setIsClientDrawerOpen(true);
-              } else {
-                setAuthMode("login");
-                setAuthHint(null);
-                setIsAuthModalOpen(true);
-              }
-            }}
-            className="font-mono text-[9px] px-2.5 py-1 rounded-full text-purple-200 hover:text-white transition-colors cursor-pointer"
-          >
-            {authUser ? `🎟️ ${authUser.nombre.split(" ")[0]}` : "🔐 Acceder"}
-          </button>
-        </div>
-      )}
 
       <GeolocationModal
         isOpen={isGeoModalOpen}
