@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { MongoClient, type Db } from "mongodb";
 import { ALL_EVENTS } from "./eventsData.js";
 
@@ -10,7 +9,7 @@ function readJsonWithoutBom<T>(filePath: string): T {
 }
 
 function resolveNosqlBaseDir(): string | null {
-  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const currentDir = typeof __dirname !== "undefined" ? __dirname : process.cwd();
   const candidates = [
     path.resolve(process.cwd(), "..", "DondeE - BD", "nosql"),
     path.resolve(process.cwd(), "DondeE - BD", "nosql"),
