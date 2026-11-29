@@ -718,7 +718,7 @@ export default function MapScreen({
       </div>
 
       {/* ── TOP FLOATING CONTROL BAR ── */}
-      <div className="absolute top-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-20 pt-4 px-3 pointer-events-auto flex flex-col gap-2 map-header-layout">
+      <div className="absolute top-0 left-0 right-0 z-20 pt-4 px-3 pointer-events-auto flex flex-col gap-2 map-header-layout">
         {/* Row 1: Unified Floating Search & Profile Bar */}
         <div
           className="rounded-2xl border flex items-center gap-2 p-1.5 pl-3 shadow-2xl transition-all"
