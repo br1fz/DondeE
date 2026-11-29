@@ -540,7 +540,14 @@ export class PostgresRepository implements IRelationalRepository {
           ]
         );
       }
+      const seededVenues = await this.pool.query("SELECT id_recinto FROM recinto");
+      const venueIds = new Set(seededVenues.rows.map((row) => Number(row.id_recinto)));
+      let skippedEvents = 0;
       for (const e of this.memEvents) {
+        if (!venueIds.has(Number(e.id_recinto))) {
+          skippedEvents += 1;
+          continue;
+        }
         await this.pool.query(
           `INSERT INTO evento (id_evento, titulo, descripcion, fecha_hora, precio_entrada, categoria_musical, estado_evento, aforo_total, aforo_disponible, productora, ticket_provider, id_recinto)
            VALUES ($1, $2, $3, $4, $5, $6, 'APROBADO', $7, $8, $9, $10, $11) ON CONFLICT (id_evento) DO NOTHING`,
@@ -558,6 +565,9 @@ export class PostgresRepository implements IRelationalRepository {
             e.id_recinto,
           ]
         );
+      }
+      if (skippedEvents > 0) {
+        console.warn(`[PostgreSQL] Se omitieron ${skippedEvents} eventos semilla porque no tienen un recinto disponible.`);
       }
       await this.pool.query(`
         SELECT setval(pg_get_serial_sequence('usuario', 'id_usuario'), COALESCE((SELECT MAX(id_usuario) FROM usuario), 1));

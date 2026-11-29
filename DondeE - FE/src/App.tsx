@@ -186,8 +186,12 @@ export default function App() {
     try {
       const [dbVenues, dbEvents] = await Promise.all([fetchVenuesApi(), fetchEventsApi()]);
       const hydratedVenues = hydrateVenues(dbVenues, refLat, refLng);
-      const hydratedEvents = hydrateEvents(dbEvents, hydratedVenues);
-      setVenues(hydratedVenues);
+      if (hydratedVenues.length === 0) {
+        console.warn("[DondeE] La API no devolvió locales; se mostrarán los locales de demostración.");
+      }
+      const catalogVenues = hydratedVenues.length > 0 ? hydratedVenues : MOCK_VENUES;
+      const hydratedEvents = hydrateEvents(dbEvents, catalogVenues);
+      setVenues(catalogVenues);
       setEvents(hydratedEvents);
     } catch {
       // Mantiene datos locales resilientes si la API está en arranque o modo offline
