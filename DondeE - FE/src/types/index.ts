@@ -1,4 +1,4 @@
-export type City = "Valparaíso" | "Viña del Mar" | "Gran Valparaíso" | "Santiago";
+export type City = "Valparaíso" | "Viña del Mar" | "Gran Valparaíso";
 
 export type VenueType = "club" | "bar" | "pub";
 
@@ -69,7 +69,7 @@ export interface Venue {
   id: string;
   id_recinto: number;
   name: string;
-  city: "Valparaíso" | "Viña del Mar" | "Santiago";
+  city: "Valparaíso" | "Viña del Mar";
   sector: string;
   address: string;
   type: VenueType;
@@ -103,7 +103,7 @@ export interface NightEvent {
   id_evento: number;
   venueId: string;
   venueName: string;
-  city: "Valparaíso" | "Viña del Mar" | "Santiago";
+  city: "Valparaíso" | "Viña del Mar";
   title: string;
   description: string;
   date: string;
@@ -147,7 +147,7 @@ export interface ClientProfile {
   name: string;
   email: string;
   role: UserRole;
-  city: "Valparaíso" | "Viña del Mar" | "Santiago";
+  city: "Valparaíso" | "Viña del Mar";
   bio: string;
   avatarGradient: string;
   activeTickets: ReservationTicket[];
@@ -161,7 +161,7 @@ export interface ReservationTicket {
   id_reserva?: number;
   venueId: string;
   venueName: string;
-  city: "Valparaíso" | "Viña del Mar" | "Santiago";
+  city: "Valparaíso" | "Viña del Mar";
   address: string;
   eventTitle: string;
   eventDate: string;

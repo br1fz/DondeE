@@ -32,8 +32,6 @@ import ValidatorScannerModal from "./components/ValidatorScannerModal";
 import ToastNotifications from "./components/ToastNotifications";
 
 type Screen = "map" | "reservation";
-type LayoutPreview = "mobile" | "desktop";
-
 const DEFAULT_VENUE_IMAGE =
   "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&h=600&fit=crop&auto=format";
 const DEFAULT_EVENT_IMAGE =
@@ -43,7 +41,6 @@ function resolveVenueCity(city: string | undefined, fallback: Venue["city"]): Ve
   const value = city?.trim().toLowerCase() ?? "";
   const normalized = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-  if (normalized === "santiago") return "Santiago";
   if (normalized === "vina del mar" || value === "viã±a del mar") return "Viña del Mar";
   if (normalized === "valparaiso") return "Valparaíso";
   return fallback;
@@ -113,9 +110,7 @@ function hydrateEvents(dbEvents: DbEventItem[], venuesList: Venue[]): NightEvent
     const mock = mockById.get(de.id_evento);
     const v = venueById.get(de.id_recinto);
     const city: NightEvent["city"] =
-      de.ciudad === "Santiago" || v?.city === "Santiago"
-        ? "Santiago"
-        : de.ciudad === "Viña del Mar" || v?.city === "Viña del Mar"
+      de.ciudad === "Viña del Mar" || v?.city === "Viña del Mar"
         ? "Viña del Mar"
         : "Valparaíso";
     return {
@@ -166,8 +161,7 @@ export default function App() {
   const [isGeoModalOpen, setIsGeoModalOpen] = useState(true);
   const [userCoordinates, setUserCoordinates] = useState<UserCoordinates | null>(null);
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
-  const [previewMode, setPreviewMode] = useState<LayoutPreview | null>(null);
-  const activeLayout = previewMode ?? (viewportWidth >= 700 ? "desktop" : "mobile");
+  const activeLayout = viewportWidth >= 700 ? "desktop" : "mobile";
 
   const pushNotification = useCallback(
     (title: string, message: string, type: AppNotification["type"] = "info") => {
@@ -211,9 +205,7 @@ export default function App() {
           venueId: `recinto-${r.id_recinto}`,
           venueName: r.nombre_local,
           city:
-            r.ciudad_local === "Santiago"
-              ? "Santiago"
-              : r.ciudad_local === "Viña del Mar"
+            r.ciudad_local === "Viña del Mar"
               ? "Viña del Mar"
               : "Valparaíso",
           address: r.direccion_local,
@@ -298,13 +290,10 @@ export default function App() {
 
     const distToValpo = calculateDistanceKm(coords.latitude, coords.longitude, -33.044, -71.624);
     const distToVina = calculateDistanceKm(coords.latitude, coords.longitude, -33.019, -71.555);
-    const distToScl = calculateDistanceKm(coords.latitude, coords.longitude, -33.4378, -70.6504);
-    const isLocalToRegion = Math.min(distToValpo, distToVina, distToScl) <= 35;
+    const isLocalToRegion = Math.min(distToValpo, distToVina) <= 35;
 
     const fallbackCityCoords =
-      closestCity === "Santiago"
-        ? { lat: -33.4378, lng: -70.6504 }
-        : closestCity === "Viña del Mar"
+      closestCity === "Viña del Mar"
         ? { lat: -33.019, lng: -71.555 }
         : { lat: -33.044, lng: -71.624 };
 
@@ -390,11 +379,7 @@ export default function App() {
   };
 
   return (
-    <div
-      className={`relative w-full h-full bg-[#06060f] overflow-hidden font-display text-[#f0eeff] ${
-        previewMode ? `layout-preview-${previewMode}` : ""
-      }`}
-    >
+    <div className="relative w-full h-full bg-[#06060f] overflow-hidden font-display text-[#f0eeff]">
       <ToastNotifications
         notifications={notifications}
         onDismiss={(id) => setNotifications((prev) => prev.filter((n) => n.id !== id))}
@@ -425,9 +410,6 @@ export default function App() {
             onDeleteReview={handleDeleteReview}
             onNotify={pushNotification}
             layoutPreview={activeLayout}
-            onToggleLayoutPreview={() =>
-              setPreviewMode(activeLayout === "desktop" ? "mobile" : "desktop")
-            }
           />
         ) : authUser ? (
           <ReservationScreen

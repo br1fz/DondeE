@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { UserCoordinates } from "../utils/geo";
-import { SANTIAGO_CENTER, VALPARAISO_CENTER, VINA_DEL_MAR_CENTER } from "../utils/geo";
+import { VALPARAISO_CENTER, VINA_DEL_MAR_CENTER } from "../utils/geo";
 
 interface Props {
   isOpen: boolean;
@@ -40,7 +40,7 @@ export default function GeolocationModal({
       (error) => {
         setLoading(false);
         if (error.code === error.PERMISSION_DENIED) {
-          setErrorMsg("Permiso denegado. Selecciona Valparaíso, Viña del Mar o Santiago abajo.");
+          setErrorMsg("Permiso denegado. Selecciona Valparaíso o Viña del Mar abajo.");
         } else {
           setErrorMsg("No se pudo obtener la señal GPS. Elige una ciudad.");
         }
@@ -49,7 +49,7 @@ export default function GeolocationModal({
     );
   };
 
-  const handleSelectCity = (city: "Valparaíso" | "Viña del Mar" | "Santiago") => {
+  const handleSelectCity = (city: "Valparaíso" | "Viña del Mar") => {
     if (city === "Valparaíso") {
       onLocationGranted({
         latitude: VALPARAISO_CENTER.lat,
@@ -64,9 +64,9 @@ export default function GeolocationModal({
       });
     } else {
       onLocationGranted({
-        latitude: SANTIAGO_CENTER.lat,
-        longitude: SANTIAGO_CENTER.lng,
-        label: "Santiago (Bellavista / Centro)",
+        latitude: VINA_DEL_MAR_CENTER.lat,
+        longitude: VINA_DEL_MAR_CENTER.lng,
+        label: "Viña del Mar (1 Poniente)",
       });
     }
   };
@@ -114,8 +114,8 @@ export default function GeolocationModal({
           {loading ? "Obteniendo señal GPS..." : "📍 Usar mi ubicación GPS actual"}
         </button>
 
-        <div className="grid grid-cols-3 gap-2 mb-3">
-          {(["Valparaíso", "Viña del Mar", "Santiago"] as const).map((c) => (
+        <div className="grid grid-cols-2 gap-2 mb-3">
+          {(["Valparaíso", "Viña del Mar"] as const).map((c) => (
             <button
               key={c}
               type="button"

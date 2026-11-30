@@ -22,10 +22,9 @@ interface Props {
   onNotify: (title: string, message: string, type: "success" | "info" | "warning" | "error") => void;
 }
 
-const CITY_COORDS: Record<"Valparaíso" | "Viña del Mar" | "Santiago", { lat: number; lng: number }> = {
+const CITY_COORDS: Record<"Valparaíso" | "Viña del Mar", { lat: number; lng: number }> = {
   "Valparaíso": { lat: -33.0442, lng: -71.6247 },
   "Viña del Mar": { lat: -33.0185, lng: -71.5552 },
-  "Santiago": { lat: -33.4378, lng: -70.6504 },
 };
 
 export default function HostDashboardModal({
@@ -46,7 +45,7 @@ export default function HostDashboardModal({
   const [venueName, setVenueName] = useState("");
   const [venueAddress, setVenueAddress] = useState("");
   const [venueSector, setVenueSector] = useState("Cerro Alegre");
-  const [venueCity, setVenueCity] = useState<"Valparaíso" | "Viña del Mar" | "Santiago">("Valparaíso");
+  const [venueCity, setVenueCity] = useState<"Valparaíso" | "Viña del Mar">("Valparaíso");
   const [venueType, setVenueType] = useState<"club" | "pub" | "bar">("pub");
   const [venuePatent, setVenuePatent] = useState("");
   const [venueMode, setVenueMode] = useState<TicketingMode>("HIBRIDO");
@@ -345,12 +344,11 @@ export default function HostDashboardModal({
                   />
                   <select
                     value={venueCity}
-                    onChange={(e) => setVenueCity(e.target.value as "Valparaíso" | "Viña del Mar" | "Santiago")}
+                    onChange={(e) => setVenueCity(e.target.value as "Valparaíso" | "Viña del Mar")}
                     className="px-3 py-2 rounded-xl bg-[#0e0921] border border-white/15 text-xs text-white"
                   >
                     <option value="Valparaíso">Valparaíso</option>
                     <option value="Viña del Mar">Viña del Mar</option>
-                    <option value="Santiago">Santiago</option>
                   </select>
                   <select
                     value={venueType}

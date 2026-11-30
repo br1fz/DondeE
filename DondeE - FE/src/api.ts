@@ -137,7 +137,6 @@ const LOCAL_SECTORS: DbSectorItem[] = [
   { name: "1 Poniente", city: "Viña del Mar", lat: -33.0205, lng: -71.5552, venuesCount: 2 },
   { name: "Valparaíso", city: "Valparaíso", lat: -33.044, lng: -71.624, venuesCount: 21 },
   { name: "Viña del Mar", city: "Viña del Mar", lat: -33.019, lng: -71.555, venuesCount: 21 },
-  { name: "Santiago", city: "Santiago", lat: -33.4378, lng: -70.6504, venuesCount: 0 },
 ];
 
 function normalizeSearchText(value: string): string {

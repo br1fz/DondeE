@@ -317,7 +317,7 @@ export default function ClientDrawer({
                 </div>
                 <h4 className="font-display font-bold text-white text-sm mb-1">Sin entradas registradas</h4>
                 <p className="font-mono text-xs text-white/45 max-w-[250px]">
-                  Reserva en los locales de Valparaíso, Viña del Mar o Santiago para recibir tus QR únicos aquí y por email.
+                  Reserva en los locales de Valparaíso o Viña del Mar para recibir tus QR únicos aquí y por email.
                 </p>
               </div>
             ) : (

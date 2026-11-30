@@ -38,11 +38,6 @@ const CITY_GPS: Record<City, { address: string; centerLat: number; centerLng: nu
     centerLat: -33.03,
     centerLng: -71.58,
   },
-  "Santiago": {
-    address: "Plaza Italia / Bellavista, Santiago",
-    centerLat: -33.4378,
-    centerLng: -70.6504,
-  },
 };
 
 export type MapLayerType = "osm" | "satellite";
@@ -128,7 +123,6 @@ interface Props {
   onDeleteReview?: (venueId: string, reviewId: string) => void;
   onNotify?: (title: string, message: string, type: "success" | "info" | "warning" | "error") => void;
   layoutPreview: "mobile" | "desktop";
-  onToggleLayoutPreview: () => void;
 }
 
 export default function MapScreen({
@@ -150,7 +144,6 @@ export default function MapScreen({
   onDeleteReview,
   onNotify,
   layoutPreview,
-  onToggleLayoutPreview,
 }: Props) {
   const [showCitySelector, setShowCitySelector] = useState(false);
   const [chip, setChip] = useState("Todos");
@@ -842,7 +835,6 @@ export default function MapScreen({
                   [
                     { city: "Valparaíso", label: "Valparaíso" },
                     { city: "Viña del Mar", label: "Viña del Mar" },
-                    { city: "Santiago", label: "Santiago" },
                     { city: "Gran Valparaíso", label: "Toda la zona" },
                   ] as { city: City; label: string }[]
                 ).map(({ city, label }) => {
@@ -938,17 +930,6 @@ export default function MapScreen({
                   ✕
                 </button>
               )}
-              <button
-                onClick={() => {
-                  setIsMobileCatalogOpen(false);
-                  onToggleLayoutPreview();
-                }}
-                aria-label={`Cambiar a vista ${layoutPreview === "desktop" ? "móvil" : "de escritorio"}`}
-                className="flex-shrink-0 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-[11px] font-semibold text-white/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-                title={`Modo de prueba: ${layoutPreview === "desktop" ? "escritorio" : "móvil"}`}
-              >
-                {layoutPreview === "desktop" ? "📱 Móvil" : "🖥️ Escritorio"}
-              </button>
             </div>
           </div>
           <div className="flex items-end justify-between gap-2">
