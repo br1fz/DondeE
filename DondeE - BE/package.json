@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && esbuild src/server.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/server.js",
     "start": "node dist/server.js",
     "seed": "tsx src/seed-mongodb.ts",
+    "seed:demo": "tsx src/seed-demo-data.ts",
     "export-json": "tsx src/export-nosql-json.ts"
   },
   "dependencies": {

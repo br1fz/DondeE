@@ -70,3 +70,16 @@ npm start
 
 Para desarrollo local, el puerto por defecto es `process.env.PORT || 3001`; en producción corre como Serverless Function en **Vercel**.
 
+### Carga inicial de datos de demostración
+
+Para poblar Atlas y PostgreSQL con los locales y eventos de demostración, configura `MONGODB_URI`, `MONGODB_DBNAME` y `DATABASE_URL` en el `.env` local del backend. No compartas esos valores ni los subas al repositorio.
+
+Desde `DondeE - BE`, ejecuta primero el preflight de solo lectura y, si no informa conflictos, confirma la carga:
+
+```bash
+npm run seed:demo
+npm run seed:demo -- --apply
+```
+
+La carga inserta locales/eventos demo en ambas bases, limita el aforo de eventos a la capacidad de su local y no borra ni importa usuarios o reservas. No la ejecutes para una boletería real: los eventos incluidos son datos de demostración.
+
