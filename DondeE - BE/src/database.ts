@@ -85,11 +85,71 @@ export interface SearchResult {
   sectors: SectorRow[];
 }
 
+interface MongoConnectionErrorInfo {
+  message: string;
+  code?: string | number;
+  name?: string;
+}
+
+const globalForMongo = globalThis as typeof globalThis & {
+  _mongoClientPromise?: Promise<MongoClient>;
+  _mongoClientUri?: string;
+};
+
+function extractDbNameFromUri(uri: string): string | null {
+  try {
+    const parsed = new URL(uri);
+    const pathname = parsed.pathname.replace(/^\/+/, "").trim();
+    if (!pathname) return null;
+    return decodeURIComponent(pathname.split("/")[0]);
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeMongoError(err: unknown, uri?: string): MongoConnectionErrorInfo {
+  const rawMessage = err instanceof Error ? err.message : String(err ?? "Error desconocido en MongoDB");
+  let safeMessage = rawMessage
+    .replace(/mongodb(\+srv)?:\/\/[^\s'"]+/gi, "mongodb://<redacted>")
+    .replace(/\/\/[^/\s@]+@/g, "//<redacted>@");
+
+  if (uri) {
+    try {
+      const parsed = new URL(uri);
+      if (parsed.password) {
+        safeMessage = safeMessage.split(parsed.password).join("<redacted>");
+        safeMessage = safeMessage.split(decodeURIComponent(parsed.password)).join("<redacted>");
+      }
+    } catch {
+      // Ignorar si la URI no es parseable como URL
+    }
+  }
+
+  const errObj = typeof err === "object" && err !== null ? (err as Record<string, unknown>) : {};
+  const code =
+    typeof errObj.code === "string" || typeof errObj.code === "number"
+      ? errObj.code
+      : typeof errObj.codeName === "string"
+        ? errObj.codeName
+        : undefined;
+  const name = err instanceof Error ? err.name : typeof errObj.name === "string" ? errObj.name : undefined;
+
+  return {
+    message: safeMessage,
+    ...(code !== undefined ? { code } : {}),
+    ...(name ? { name } : {}),
+  };
+}
+
 class DatabaseManager {
   private mongoClient: MongoClient | null = null;
   private db: Db | null = null;
+  private dbName = "dondee_db";
   private isMongoAvailable = false;
   private isInitialized = false;
+  private mongoError: MongoConnectionErrorInfo | null = null;
+  private connectInFlight: Promise<void> | null = null;
+  private lastConnectAttemptAt = 0;
 
   private venues: VenueRow[] = [];
   private events: EventRow[] = [];
@@ -97,38 +157,85 @@ class DatabaseManager {
   private users: any[] = [];
   private reservations: any[] = [];
 
-  constructor() {
-    const uri = process.env.MONGODB_URI?.trim();
-    if (uri) {
-      try {
-        this.mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 3000 });
-      } catch {
-        this.mongoClient = null;
-      }
+  private async connectMongo(): Promise<void> {
+    if (this.connectInFlight) {
+      return this.connectInFlight;
     }
+
+    this.connectInFlight = (async () => {
+      this.lastConnectAttemptAt = Date.now();
+      const uri = process.env.MONGODB_URI?.trim();
+
+      if (!uri) {
+        this.isMongoAvailable = false;
+        this.db = null;
+        this.mongoClient = null;
+        this.mongoError = {
+          message: "MONGODB_URI no está definida o está vacía en el entorno.",
+          code: "MISSING_MONGODB_URI",
+        };
+        console.error("[MongoDB Atlas] MONGODB_URI no definida. Motor NoSQL local JSON activo.");
+        return;
+      }
+
+      const resolvedDbName =
+        process.env.MONGODB_DBNAME?.trim() || extractDbNameFromUri(uri) || "dondee_db";
+      this.dbName = resolvedDbName;
+
+      let createdClient: MongoClient | null = null;
+      try {
+        if (!globalForMongo._mongoClientPromise || globalForMongo._mongoClientUri !== uri) {
+          createdClient = new MongoClient(uri, {
+            serverSelectionTimeoutMS: 8000,
+            connectTimeoutMS: 10000,
+            socketTimeoutMS: 45000,
+            maxPoolSize: 10,
+          });
+          globalForMongo._mongoClientUri = uri;
+          globalForMongo._mongoClientPromise = createdClient.connect();
+        }
+
+        this.mongoClient = await globalForMongo._mongoClientPromise;
+        const database = this.mongoClient.db(resolvedDbName);
+        await database.command({ ping: 1 });
+
+        this.db = database;
+        this.isMongoAvailable = true;
+        this.mongoError = null;
+        console.log(`[MongoDB Atlas] Conectado al Cluster NoSQL (${resolvedDbName}).`);
+      } catch (err: unknown) {
+        const clientToClose = createdClient ?? this.mongoClient;
+        globalForMongo._mongoClientPromise = undefined;
+        globalForMongo._mongoClientUri = undefined;
+        this.mongoClient = null;
+        this.db = null;
+        this.isMongoAvailable = false;
+        this.mongoError = sanitizeMongoError(err, uri);
+        console.error("[MongoDB Atlas] Error al conectar (usando fallback local):", {
+          name: this.mongoError.name,
+          code: this.mongoError.code,
+          message: this.mongoError.message,
+        });
+        if (clientToClose) {
+          void clientToClose.close().catch(() => {});
+        }
+      }
+    })().finally(() => {
+      this.connectInFlight = null;
+    });
+
+    return this.connectInFlight;
   }
 
   async init(): Promise<void> {
-    if (this.isInitialized) return;
-
-    this.loadLocalDatasets();
-
-    if (this.mongoClient) {
-      try {
-        await this.mongoClient.connect();
-        const dbName = process.env.MONGODB_DBNAME ?? "dondee_db";
-        this.db = this.mongoClient.db(dbName);
-        this.isMongoAvailable = true;
-        console.log("[MongoDB Atlas] Conectado al Cluster NoSQL (dondee_db).");
-      } catch {
-        this.isMongoAvailable = false;
-        console.log("[MongoDB Atlas] No alcanzable en este entorno. Motor NoSQL local JSON activo.");
-      }
-    } else {
-      console.log("[MongoDB Atlas] MONGODB_URI no definida. Motor NoSQL local JSON activo.");
+    if (!this.isInitialized) {
+      this.loadLocalDatasets();
+      this.isInitialized = true;
     }
 
-    this.isInitialized = true;
+    if (!this.isMongoAvailable) {
+      await this.connectMongo();
+    }
   }
 
   private loadLocalDatasets(): void {
@@ -317,12 +424,24 @@ class DatabaseManager {
   }
 
   async getHealth(relationalStatus?: { connected: boolean; mode: string; pgVersion: string }) {
+    if (!this.isMongoAvailable && Date.now() - this.lastConnectAttemptAt > 5000) {
+      await this.connectMongo();
+    }
+
     return {
       ok: true,
       database: "connected",
       nosql_connected: this.isMongoAvailable,
+      ...(!this.isMongoAvailable
+        ? {
+            nosql_error: this.mongoError ?? {
+              message: "Conexión a MongoDB Atlas no inicializada",
+              code: "NOT_INITIALIZED",
+            },
+          }
+        : {}),
       engine: this.isMongoAvailable
-        ? "MongoDB Atlas 7.0+ (NoSQL Cluster dondee_db / GeoJSON 2dsphere)"
+        ? `MongoDB Atlas 7.0+ (NoSQL Cluster ${this.dbName} / GeoJSON 2dsphere)`
         : "Motor Documental NoSQL DondeE (Local GeoJSON/JSON Engine)",
       relational_database: relationalStatus ?? {
         connected: false,
