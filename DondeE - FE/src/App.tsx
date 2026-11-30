@@ -53,18 +53,25 @@ function hydrateVenues(dbVenues: DbVenueItem[], refLat: number, refLng: number):
     const lat = Number(dv.lat ?? mock?.lat ?? -33.044);
     const lng = Number(dv.lng ?? mock?.lng ?? -71.624);
     const dist = calculateDistanceKm(refLat, refLng, lat, lng);
-    const reviews: Review[] = dv.resenas
-      ? dv.resenas.map((r, idx) => ({
-          id: String(r.id_resena ?? `r-${dv.id_recinto}-${idx}`),
-          userId: r.usuario?.id_usuario ? Number(r.usuario.id_usuario) : undefined,
-          userName: r.usuario?.nombre ?? "Usuario DondeE",
-          userEmail: "",
-          rating: r.calificacion,
-          comment: r.comentario,
-          timeAgo: "verificada",
-          date: r.fecha ?? "Reciente",
-        }))
-      : mock?.reviews ?? [];
+    const databaseReviews: Review[] = (dv.resenas ?? []).map((r, idx) => ({
+      id: String(r.id_resena ?? `r-${dv.id_recinto}-${idx}`),
+      userId: r.usuario?.id_usuario ? Number(r.usuario.id_usuario) : undefined,
+      userName: r.usuario?.nombre ?? "Usuario DondeE",
+      userEmail: "",
+      rating: r.calificacion,
+      comment: r.comentario,
+      timeAgo: "verificada",
+      date: r.fecha ?? "Reciente",
+    }));
+    const reviews =
+      databaseReviews.length > 0
+        ? databaseReviews
+        : (mock?.reviews ?? []).map((review) => ({ ...review, isDemo: true }));
+    const reviewAverage =
+      reviews.length > 0
+        ? Number((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1))
+        : 0;
+    const rating = Number(dv.rating) > 0 ? Number(dv.rating) : reviewAverage || mock?.rating || 4.6;
 
     const city = resolveVenueCity(dv.ciudad, mock?.city ?? "Valparaíso");
 
@@ -76,8 +83,8 @@ function hydrateVenues(dbVenues: DbVenueItem[], refLat: number, refLng: number):
       sector: dv.sector || mock?.sector || "Centro",
       address: dv.direccion,
       type: (dv.tipo || mock?.type || "pub") as "club" | "bar" | "pub",
-      rating: Number(dv.rating ?? mock?.rating ?? 4.6),
-      reviewsCount: Number(dv.reviews_count ?? reviews.length),
+      rating,
+      reviewsCount: Number(dv.reviews_count) > 0 ? Number(dv.reviews_count) : reviews.length,
       distance: `${dist} km`,
       distanceKm: dist,
       capacity: Number(dv.aforo_total ?? mock?.capacity ?? 150),

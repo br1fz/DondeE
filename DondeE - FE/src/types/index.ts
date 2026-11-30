@@ -131,6 +131,7 @@ export interface Review {
   comment: string;
   timeAgo: string;
   date: string;
+  isDemo?: boolean;
 }
 
 export interface EntradaQrItem {

@@ -1963,7 +1963,10 @@ export default function MapScreen({
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-mono text-[10px] uppercase tracking-wider text-pink-300 font-bold">
-                          Reseñas Verificadas ({active.reviews.length})
+                          {active.reviews.some((review) => review.isDemo)
+                            ? "Reseñas (demo)"
+                            : "Reseñas Verificadas"}{" "}
+                          ({active.reviews.length})
                         </p>
                         <button
                           onClick={() => {
