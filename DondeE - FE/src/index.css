@@ -195,14 +195,14 @@ input[type="range"]::-webkit-slider-thumb:hover {
   }
 
   .map-sheet-layout {
-    left: 16px;
-    right: calc(min(340px, 42vw) + 16px);
+    left: calc((100% - min(340px, 42vw)) / 2);
+    right: auto;
     bottom: 16px;
-    width: auto;
-    max-width: none;
+    width: min(680px, calc(100% - min(340px, 42vw) - 32px));
+    max-width: 680px;
     max-height: 56%;
     transform: none;
-    translate: none;
+    translate: -50% 0;
   }
 
   .explore-sidebar {
