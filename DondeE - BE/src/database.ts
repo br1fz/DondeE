@@ -428,6 +428,21 @@ class DatabaseManager {
       await this.connectMongo();
     }
 
+    let venuesCount = this.venues.length;
+    let eventsCount = this.events.length;
+    if (this.isMongoAvailable && this.db) {
+      try {
+        const [vCount, eCount] = await Promise.all([
+          this.db.collection("recintos").countDocuments(),
+          this.db.collection("eventos").countDocuments(),
+        ]);
+        venuesCount = vCount;
+        eventsCount = eCount;
+      } catch {
+        // Mantener conteo local si falla countDocuments
+      }
+    }
+
     return {
       ok: true,
       database: "connected",
@@ -450,8 +465,8 @@ class DatabaseManager {
       },
       now: new Date().toISOString(),
       driver: "mongodb native driver + pg parameterized pool",
-      venues_count: this.venues.length,
-      events_count: this.events.length,
+      venues_count: venuesCount,
+      events_count: eventsCount,
       collections: ["recintos", "eventos", "usuarios", "reservas"],
     };
   }
@@ -555,7 +570,7 @@ class DatabaseManager {
           { id_recinto: data.venueId },
           {
             $push: { resenas: newReview } as any,
-            $set: v ? { rating: v.rating, reviews_count: v.reviews_count } : {},
+            ...(v ? { $set: { rating: v.rating, reviews_count: v.reviews_count } } : {}),
           }
         );
       } catch (e) {
@@ -608,7 +623,7 @@ class DatabaseManager {
           { id_recinto: venueId },
           {
             $pull: { resenas: { id_resena: reviewId } } as any,
-            $set: v ? { rating: v.rating, reviews_count: v.reviews_count } : {},
+            ...(v ? { $set: { rating: v.rating, reviews_count: v.reviews_count } } : {}),
           }
         );
       } catch (e) {
@@ -993,6 +1008,26 @@ class DatabaseManager {
   }
 
   async getCollectionsStats(): Promise<any> {
+    if (this.isMongoAvailable && this.db) {
+      try {
+        const [recintos, eventos, usuarios, reservas] = await Promise.all([
+          this.db.collection("recintos").countDocuments(),
+          this.db.collection("eventos").countDocuments(),
+          this.db.collection("usuarios").countDocuments(),
+          this.db.collection("reservas").countDocuments(),
+        ]);
+        return {
+          recintos,
+          eventos,
+          usuarios,
+          reservas,
+          isMongoAvailable: this.isMongoAvailable,
+        };
+      } catch {
+        // Fallback to local counts
+      }
+    }
+
     return {
       recintos: this.venues.length,
       eventos: this.events.length,
